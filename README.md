@@ -127,6 +127,8 @@ linked into `~/.config` by `install.sh`.
 | --- | --- |
 | Terminal (joins zellij's `main`) | `Super Return` |
 | Files (Dolphin) | `Super E` |
+| Emacs (a frame on the daemon started at login) | `Super C` |
+| Firefox | `Super B` |
 | Launch an app (wofi) | `Super P` or `Super Space` |
 | Lock | `Super L`; also after 10 min idle and before every suspend |
 | Lock, suspend, log out, reboot, shut down | `Super Escape`, or the bar's power button |

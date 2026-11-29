@@ -186,6 +186,9 @@ hl.bind(key("Return"), hl.dsp.exec_cmd("alacritty"))
 hl.bind(key("Q"), hl.dsp.window.close())
 hl.bind(key("M"), hl.dsp.exit())
 hl.bind(key("E"), hl.dsp.exec_cmd("dolphin"))
+-- A frame on the Emacs daemon started above, so it opens at once
+hl.bind(key("C"), hl.dsp.exec_cmd("emacsclient -c"))
+hl.bind(key("B"), hl.dsp.exec_cmd("firefox"))
 hl.bind(key("V"), hl.dsp.window.float({ action = "toggle" }))
 hl.bind(key("P"), hl.dsp.exec_cmd("wofi --show drun"))
 -- Same launcher on Space too: the Plasma/macOS habit

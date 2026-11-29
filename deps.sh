@@ -110,6 +110,8 @@ pkgs_arch() {
   pacman_install lazygit
   # File manager: Super+E in Hyprland (hypr/hyprland.lua) and Meta+E in Plasma open it
   pacman_install dolphin
+  # Browser: Super+B in Hyprland opens it
+  pacman_install firefox
   # emacs-wayland is the pure-GTK build for Wayland (KDE); swap in emacs on X11.
   # Skip when any variant already provides emacs: they conflict with each other,
   # and pacman would ask to remove the installed one.
@@ -152,6 +154,13 @@ pkgs_apt() {
   apt_install fonts-noto-color-emoji
   # emacs-pgtk is for Wayland, swap in emacs-gtk on X11; lazygit is a terminal git UI
   apt_install emacs-pgtk lazygit
+  # Browser: Super+B in Hyprland opens it. Debian packages only the ESR;
+  # Ubuntu's firefox deb installs the snap.
+  if [[ "$distro" == debian ]]; then
+    apt_install firefox-esr
+  else
+    apt_install firefox
+  fi
   # Languages and LSP servers; zellij is not packaged, so build it with cargo
   apt_install pipx rustup shellcheck shfmt clang clangd
   run rustup default stable
@@ -388,8 +397,8 @@ hyprland() {
   # Everything hypr/ and waybar/ start or bind: the compositor, its lock and
   # idle daemons, the bar, the launcher and power menu (wofi), screenshots
   # (grim, slurp; wl-clipboard is in the base set), the wifi tray applet,
-  # a polkit agent, Super+E's Dolphin (also in the base set, but here for
-  # --skip-base --hyprland), the audio mixer and power profiles,
+  # a polkit agent, Super+E's Dolphin and Super+B's Firefox (also in the base
+  # set, but here for --skip-base --hyprland), the audio mixer and power profiles,
   # whose daemon must also be running for the bar to switch them, and the
   # notification daemon (mako; Plasma's only runs inside Plasma) with the
   # notify-send that the battery alerts use (libnotify), and btop, which a
@@ -397,7 +406,7 @@ hyprland() {
   # Waybar and mako, Noto Sans as Waybar's fallback, and hyprlock's FiraCode
   # Nerd Font (in the base set too, but here for --skip-base --hyprland).
   pacman_install hyprland hyprlock hypridle hyprpaper waybar wofi grim slurp \
-    network-manager-applet polkit-gnome dolphin pavucontrol power-profiles-daemon \
+    network-manager-applet polkit-gnome dolphin firefox pavucontrol power-profiles-daemon \
     mako libnotify btop ttf-jetbrains-mono-nerd noto-fonts ttf-firacode-nerd
   run sudo systemctl enable --now power-profiles-daemon
 }
