@@ -49,6 +49,11 @@ link agents/AGENTS.md "$HOME/.claude/AGENTS.md"
 link agents/CLAUDE.md "$HOME/.claude/CLAUDE.md"
 link agents/subagents "$HOME/.claude/agents"
 link agents/statusline.sh "$HOME/.claude/statusline.sh"
+# User settings: model, plugins, the deny rules and hooks. Claude Code writes
+# to it too (/model, /effort, /config), so its changes show up as a diff to
+# review. The repo is public: never put a key or token here (no env block);
+# those go in ~/.extra_config.
+link agents/claude-settings.json "$HOME/.claude/settings.json"
 # Keeps Claude Code out of ~/org/secrets (README, "Secrets"); ~/.claude/hooks
 # also holds rtk's hook, so the file is linked
 link agents/hooks/secrets-guard.sh "$HOME/.claude/hooks/secrets-guard.sh"

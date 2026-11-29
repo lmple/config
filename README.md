@@ -25,8 +25,15 @@
   of the context used, plan usage (the 5-hour limit with its reset time, the
   weekly one; shown on Pro/Max plans once the session has a reply),
   directory and branch. When the context share climbs, `/clear` before
-  starting the next task. `statusLine` in
-  `~/.claude/settings.json` points at it (set by hand, that file isn't linked).
+  starting the next task. `statusLine` in the user settings points at it.
+- Claude Code's user settings are `agents/claude-settings.json`, linked to
+  `~/.claude/settings.json`: model, effort, plugins, permission rules, hooks
+  and the status line. Claude Code writes to it as well (`/model`, `/effort`,
+  `/config`), so check `git diff` for what changed, its own edits to its
+  permissions or hooks included. The repo is public: never put a key or token
+  in it; an API key goes in `~/.extra_config`. Its first hook is rtk's
+  (`~/.claude/hooks/rtk-rewrite.sh`), which `rtk init -g` installs; without
+  rtk, every Bash call reports a hook error.
 - `deps.sh` registers the Lean MCP server `lean-lsp` (lean-lsp-mcp, pinned)
   for Claude Code at user scope: proof goals, diagnostics and local search
   without a full `lake build`. Its remote search tools (LeanSearch, Loogle,
@@ -293,18 +300,8 @@ against:
   `.gpg`/`.age` file, and any Bash command naming them, gpg or
   `emacsclient --eval`. In Emacs, claude-code-ide doesn't send the selection
   or current file from these buffers, and its tools refuse to open them.
-  `~/.claude/settings.json` isn't linked, so on a new machine add, next to
-  rtk's hook:
-
-  ```json
-  "permissions": { "deny": ["Read(~/org/secrets/**)", "Edit(~/org/secrets/**)", "Read(**/*.gpg)"] },
-  "hooks": { "PreToolUse": [{
-    "matcher": "Bash|Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|mcp__ide__executeCode",
-    "hooks": [{ "type": "command", "command": "~/.claude/hooks/secrets-guard.sh" }]
-  }] }
-  ```
-
-  Since the hook matches words, a commit message naming gpg is refused as
+  The rules and the hook are in `agents/claude-settings.json`, which
+  `install.sh` links. Since the hook matches words, a commit message naming gpg is refused as
   well: Claude writes it to a file and uses `git commit -F`.
 - **pi-local** refuses encrypted files, as before. opencode and pi on a cloud
   model only get the rule in `agents/AGENTS.md`.
