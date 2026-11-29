@@ -399,6 +399,30 @@ starts again on the project's latest conversation (`my/project-claude-ide')."
 ;; which `my/project-terminals' still calls first.
 (setq +workspaces-switch-project-function #'my/project-terminals)
 
+(defun my/project-file-and-treemacs (&optional dir)
+  "Pick a file in the project at DIR, with treemacs on the left.
+`my/project-terminals' without the agent and the shell.  The workspace's
+windows stay as they are, so the terminals of a project already open
+keep their place; \\[keyboard-quit] in the picker still opens treemacs."
+  (let ((default-directory (or dir default-directory)))
+    (condition-case nil
+        (doom-project-find-file default-directory)
+      (quit nil))
+    (my/project-show-treemacs)))
+
+(defun my/switch-project-without-terminals ()
+  "Switch to a project as \\[projectile-switch-project] does, without terminals.
+Doom calls `+workspaces-switch-project-function' from within the switch,
+so binding it here is enough."
+  (interactive)
+  (let ((+workspaces-switch-project-function #'my/project-file-and-treemacs))
+    (call-interactively #'projectile-switch-project)))
+
+;; Over projectile's `projectile-test-project'
+(map! :after projectile
+      :map projectile-command-map
+      "P" #'my/switch-project-without-terminals)
+
 ;; Doom reuses and renames the current workspace on project switch when it
 ;; holds no file buffers, which is always true of a fresh `main' because
 ;; *scratch* never counts. Always open a new workspace so `main' and its

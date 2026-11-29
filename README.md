@@ -107,6 +107,8 @@ them:
   `my/project-agents` in `doom/lisp/terminals.el`; `my/project-agent` (per
   machine, in `extra_config.el`) is the one offered first. Treemacs opens on
   the left, on the file you picked, and follows the files you open next.
+  `C-c p P` opens a project the same way without the agent and the shell:
+  only the file picker and treemacs.
 - The agents list sits in `main`, above the `~` shell; `C-c o a` goes there
   from anywhere (`doom/lisp/agents.el`). It shows every agent: Emacs's Claude
   sessions, from the state Claude Code reports to ghostel, and the agents in
