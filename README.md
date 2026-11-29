@@ -269,17 +269,66 @@ Confidential notes go in `~/org/secrets`, one `*.org.gpg` file each: Emacs
 encrypts them to your GPG key on save and decrypts them on open, asking for
 the passphrase in the minibuffer. Only the local model may read them.
 
-Once per machine, create the key (pick a strong passphrase), then export a
-backup of it somewhere safe and offline: without the key, the notes are lost.
+Each machine has its own key, so notes stay on the machine that wrote them:
+a note from home doesn't open at work, and the other way round.
 
-```sh
-gpg --quick-generate-key 'Your Name <you@example.org>' default default 2y
-gpg --export-secret-keys --armor 'you@example.org' > /safe/place/secrets-key.asc
-```
+### Set up a machine
 
-With several secret keys, set `my/secrets-recipient` in
-`doom/extra_config.el` to the one to use; with none, saving a note says so
-rather than falling back to a passphrase.
+1. Run `./install.sh` and check that it got to the end. If Claude Code ran
+   there before, `~/.claude/settings.json` is a plain file and the script
+   stops at it: move it away and run it again. Anything in the old file that
+   holds a credential (an `env` block with an API key) goes in
+   `~/.extra_config`, never in the committed `agents/claude-settings.json`.
+2. Run `rtk init -g` if rtk's hook isn't in `~/.claude/hooks` yet.
+3. Create the key. Pick a strong passphrase, and name the machine in the
+   comment so the keys are easy to tell apart:
+
+   ```sh
+   gpg --quick-generate-key 'Your Name (secrets, work) <you@example.org>' default default 2y
+   gpg --list-secret-keys --keyid-format long
+   ```
+
+4. If that list shows more than one key (an older or work key), tell Emacs
+   which one encrypts the notes, in `doom/extra_config.el`. Use the new key's
+   fingerprint, the long hex line under `sec`; an email shared by several
+   keys is ambiguous:
+
+   ```elisp
+   (setq my/secrets-recipient "0123456789ABCDEF0123456789ABCDEF01234567")
+   ```
+
+   With a single key there is nothing to set. With none, or several and no
+   setting, saving a note stops and says so, rather than falling back to a
+   passphrase.
+5. Back the key up somewhere safe and offline (a USB stick, a password
+   manager): without it, that machine's notes are lost. Keep the revocation
+   certificate gpg made in `~/.gnupg/openpgp-revocs.d/` with it.
+
+   ```sh
+   gpg --export-secret-keys --armor FINGERPRINT > /safe/place/secrets-key-work.asc
+   ```
+
+6. Restart the Emacs daemon, so `doom/lisp/secrets.el` loads.
+7. Check what the protection assumes of the machine: `findmnt /tmp` should
+   say `tmpfs` (notes pass through `/tmp` while decrypting), and `lsblk -f`
+   should show the disk and swap on `crypto_LUKS` (decrypted text in memory
+   can be swapped out).
+8. Check it works: saving `~/org/secrets/plain.org` is refused; a
+   `~/org/secrets/test.org.gpg` saves without asking for a key and asks for
+   the passphrase when opened again; gptel on llama-cpp answers from it; in
+   Claude Code, reading `~/org/secrets` is refused.
+
+### Use
+
+- `C-x C-f ~/org/secrets/NAME.org.gpg` creates or opens a note; any name
+  ending in `.gpg` is encrypted on save.
+- In a gptel chat on llama-cpp, ask about your private notes: the model
+  searches them with `search_secrets` and opens them with `read_file`.
+- To restore a key on a reinstalled machine:
+  `gpg --import /safe/place/secrets-key-work.asc`, then trust it with
+  `gpg --edit-key FINGERPRINT`, `trust`, `5`, `quit`.
+
+### What protects them
 
 gpg-agent forgets the passphrase 10 minutes after its last use and an hour
 after you typed it (`gnupg/gpg-agent.conf`). While it remembers, any process
