@@ -92,6 +92,8 @@ so reaching an open one took a close and a reopen."
 (load! "lisp/agents")
 (load! "lisp/remote")
 (load! "lisp/documents")
+;; Before lisp/llm-tools, whose tools ask it what is secret
+(load! "lisp/secrets")
 (load! "lisp/lang-python")
 (load! "lisp/lang-js")
 (load! "lisp/llm")

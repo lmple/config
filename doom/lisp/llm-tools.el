@@ -4,6 +4,9 @@
 ;; writing asks before every call (gptel's `:confirm'). Because reading never
 ;; asks, a prompt injected into any file or note the model reads could ask
 ;; for credentials, so no tool touches remote files or the paths below.
+;; The one exception is `my/secrets-dir' (lisp/secrets.el): the encrypted
+;; notes are there for the local model, so the tools decrypt them, read
+;; only, and only while the request's backend is the local llama-server.
 (defconst my/gptel-tool-max-chars 32000
   "Cap on text a tool returns, ~8k tokens: half the 16k context window.")
 
@@ -21,18 +24,29 @@ pi/guard.ts, which gives pi on the local model the same rules.")
 Emacs decrypts .gpg files as it reads them when gpg-agent has the
 passphrase cached, so the model would get the plaintext.")
 
+(defun my/gptel-local-p ()
+  "Non-nil if the current buffer's gptel backend is the local llama-server.
+Tools run in the buffer that sent the request (`gptel--handle-tool-use'),
+so this is where their answer goes."
+  (and (bound-and-true-p gptel-backend)
+       (equal (gptel-backend-name gptel-backend) "llama-cpp")
+       (equal (gptel-backend-host gptel-backend) my/gptel-llama-host)))
+
 (defun my/gptel-tool-denied-p (file)
   "Non-nil if FILE, an absolute local path, is one the tools refuse.
-Symlinks are resolved first, so a link into ~/.ssh is refused too."
+Symlinks are resolved first, so a link into ~/.ssh is refused too.
+`my/secrets-dir' is refused unless the backend is the local one."
   (let ((true (file-truename file)))
-    (or (string-match-p my/gptel-tool-denied-regexp true)
-        (seq-some (lambda (denied)
-                    (let ((target (file-truename (expand-file-name denied))))
-                      (if (directory-name-p denied)
-                          (string-prefix-p (file-name-as-directory target)
-                                           (file-name-as-directory true))
-                        (string= target true))))
-                  my/gptel-tool-denied-paths))))
+    (if (my/secrets-file-p true)
+        (not (my/gptel-local-p))
+      (or (string-match-p my/gptel-tool-denied-regexp true)
+          (seq-some (lambda (denied)
+                      (let ((target (file-truename (expand-file-name denied))))
+                        (if (directory-name-p denied)
+                            (string-prefix-p (file-name-as-directory target)
+                                             (file-name-as-directory true))
+                          (string= target true))))
+                    my/gptel-tool-denied-paths)))))
 
 (defun my/gptel-tool-path (path &optional root)
   "Expand PATH against ROOT, by default the project root or `default-directory'.
@@ -44,8 +58,54 @@ and for one `my/gptel-tool-denied-p' refuses."
       (error "Remote paths are off limits: %s" path))
     (let ((file (expand-file-name path root)))
       (when (my/gptel-tool-denied-p file)
-        (error "%s holds credentials and is off limits" file))
+        (if (my/secrets-file-p file)
+            (error "%s is for the local model only, and this backend isn't it" file)
+          (error "%s holds credentials and is off limits" file)))
+      ;; The answer lands in this chat, so from now on it holds secret text
+      (when (my/secrets-file-p file)
+        (setq-local my/gptel-holds-secrets t))
       file)))
+
+(defvar-local my/gptel-holds-secrets nil
+  "Non-nil in a chat that a tool gave text from `my/secrets-dir'.
+Its later requests must go to the local backend too.  Permanent, so a
+major mode change doesn't forget it.")
+(put 'my/gptel-holds-secrets 'permanent-local t)
+
+(defun my/gptel-insert-file (file)
+  "Insert FILE's text, decrypted if it is in `my/secrets-dir'.
+No other file handler runs, so nothing else gets decrypted, decompressed
+or fetched over the network, whatever the checks missed."
+  (let ((file-name-handler-alist
+         (when (my/secrets-file-p file)
+           (seq-filter (lambda (handler) (eq (cdr handler) 'epa-file-handler))
+                       file-name-handler-alist))))
+    (insert-file-contents file)))
+
+(defun my/gptel-search-secrets (pattern)
+  "Search the decrypted notes in `my/secrets-dir' for PATTERN with ripgrep.
+rg can't read them on disk, so each one is decrypted in Emacs and handed to
+rg on stdin; call-process-region passes it through a temporary file at
+worst, in /tmp, which is RAM here.  Return path:line:text matches."
+  (let* ((dir (my/gptel-tool-path my/secrets-dir))
+         (matches
+          (seq-keep
+           (lambda (file)
+             (with-temp-buffer
+               (my/gptel-insert-file file)
+               (pcase (call-process-region
+                       nil nil "rg" t t nil
+                       "--no-config" "--line-number" "--color=never"
+                       "--max-columns=300" "--smart-case" "-e" pattern "-")
+                 ;; rg has no name for stdin, so put the file's in front
+                 (0 (mapconcat (lambda (line) (concat file ":" line "\n"))
+                               (string-lines (buffer-string) t)))
+                 (1 nil)
+                 (_ (error "rg failed: %s" (buffer-string))))))
+           (directory-files-recursively dir "\\.gpg\\'"))))
+    (if matches
+        (my/gptel-tool-cap (string-join matches))
+      (format "No matches for %s in %s" pattern dir))))
 
 (defun my/gptel-tool-cap (text)
   "Return TEXT cut to `my/gptel-tool-max-chars', saying so when cut."
@@ -94,10 +154,7 @@ against the current project root. Long files are cut off."
            (lambda (path)
              (let ((file (my/gptel-tool-path path)))
                (with-temp-buffer
-                 ;; No file handlers, so nothing gets decrypted, decompressed
-                 ;; or fetched over the network, whatever the checks missed.
-                 (let ((file-name-handler-alist nil))
-                   (insert-file-contents file))
+                 (my/gptel-insert-file file)
                  (my/gptel-tool-cap (buffer-string)))))))
 
          (gptel-make-tool
@@ -159,6 +216,20 @@ lines as path:line:text with absolute paths, which read_file accepts as is."
              (my/gptel-rg pattern (my/gptel-tool-path (or path ".") org-directory)
                           "--smart-case" "--type=org"))))
 
+         ;; search_org can't see these: rg reads the files encrypted.
+         (gptel-make-tool
+          :name "search_secrets"
+          :category "local"
+          :description (format "Search the user's private notes in %s for a
+regular expression (ripgrep syntax). search_org doesn't cover them. The match
+ignores case unless the pattern has a capital letter. Returns matching lines
+as path:line:text with absolute paths, which read_file accepts as is."
+                               (abbreviate-file-name my/secrets-dir))
+          :args '((:name "pattern" :type string
+                   :description "Regular expression (ripgrep syntax)"))
+          :function
+          (my/gptel-tool-safely #'my/gptel-search-secrets))
+
          (gptel-make-tool
           :name "list_buffers"
           :category "local"
@@ -194,6 +265,8 @@ unsaved changes. Use list_buffers to find buffer names."
                            ((not (file-remote-p file)))
                            ((my/gptel-tool-denied-p file)))
                  (error "Buffer %s visits %s, which is off limits" name file))
+               (when (my/secrets-buffer-p buffer)
+                 (setq-local my/gptel-holds-secrets t))
                (with-current-buffer buffer
                  (my/gptel-tool-cap
                   (buffer-substring-no-properties (point-min) (point-max))))))))
@@ -211,6 +284,8 @@ project root. The user is asked to approve every call."
           (my/gptel-tool-safely
            (lambda (path content)
              (let ((file (my/gptel-tool-path path)))
+               (when (my/secrets-file-p file)
+                 (error "%s is read only for the model" my/secrets-dir))
                (make-directory (file-name-directory file) t)
                (write-region content nil file nil 'silent)
                ;; Refresh an unmodified buffer visiting the file, so Emacs
@@ -220,3 +295,27 @@ project root. The user is asked to approve every call."
                    (unless (buffer-modified-p)
                      (revert-buffer t t t))))
                (format "Wrote %d characters to %s" (length content) file))))))))
+
+;; The tools above are one way in; a chat sent from a secret buffer, with one
+;; in its context, or holding what a tool read from one, is the other.
+;; Another backend picked in the menu would get the decrypted text, so the
+;; request is refused instead.
+(defun my/gptel-context-secret-p (entry)
+  "Non-nil if ENTRY of `gptel-context' is a secret buffer or file.
+An entry is a buffer, a file name, or either one consed to a spec."
+  (let ((source (if (consp entry) (car entry) entry)))
+    (cond ((bufferp source) (my/secrets-buffer-p source))
+          ((stringp source)
+           (let ((file (expand-file-name source)))
+             (or (epa-file-name-p file) (my/secrets-file-p file)))))))
+
+(define-advice gptel-request (:before (&optional _prompt &rest keys) my/secrets)
+  (let ((buffer (or (plist-get keys :buffer) (current-buffer))))
+    (with-current-buffer buffer
+      (when (and (not (my/gptel-local-p))
+                 (or my/gptel-holds-secrets
+                     (my/secrets-buffer-p)
+                     (seq-some #'my/gptel-context-secret-p
+                               (bound-and-true-p gptel-context))))
+        (user-error "This chat holds text from %s, which is for the local model only; pick llama-cpp in gptel's menu"
+                    (abbreviate-file-name my/secrets-dir))))))

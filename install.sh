@@ -49,6 +49,17 @@ link agents/AGENTS.md "$HOME/.claude/AGENTS.md"
 link agents/CLAUDE.md "$HOME/.claude/CLAUDE.md"
 link agents/subagents "$HOME/.claude/agents"
 link agents/statusline.sh "$HOME/.claude/statusline.sh"
+# Keeps Claude Code out of ~/org/secrets (README, "Secrets"); ~/.claude/hooks
+# also holds rtk's hook, so the file is linked
+link agents/hooks/secrets-guard.sh "$HOME/.claude/hooks/secrets-guard.sh"
+
+# Encrypted notes, for the local model only (README, "Secrets"). Both
+# directories are created 0700 first: gpg warns about a ~/.gnupg others can
+# read, and link's mkdir -p would make it 0755.
+install -d -m 700 "$HOME/.gnupg" "$HOME/org/secrets"
+link gnupg/gpg-agent.conf "$HOME/.gnupg/gpg-agent.conf"
+# A running agent rereads its cache times; with none running, this is a no-op
+gpgconf --reload gpg-agent
 
 # The accent's generated files (theme/accent), so zellij finds its theme
 # before the first Hyprland login, or in a Plasma session; hyprland.lua

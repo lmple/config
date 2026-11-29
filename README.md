@@ -4,7 +4,8 @@
   `doom/extra_packages.el`, `doom/extra_config.el` (loaded last, so it wins).
 - `doom/config.el` holds the core settings and loads one file per topic from
   `doom/lisp/`: `terminals`, `remote`, `documents` (org, LaTeX), `lang-python`,
-  `lang-js`, `llm`, `llm-tools`, `lang-lean`, `lang-quint`.
+  `lang-js`, `secrets` (see [Secrets](#secrets)), `llm`, `llm-tools`,
+  `lang-lean`, `lang-quint`.
 - `C-c o s` opens a workspace named after a host from `~/.ssh/config`: Dired
   of its home over TRAMP on the left (by hand: `C-x d`, then `/ssh:` and TAB),
   a shell logged in with `ssh` on the right. Run again, it switches back.
@@ -222,7 +223,9 @@ systemctl --user enable --now llama-server@home   # work machine: llama-server@w
 Reading tools run without asking; `write_file` waits for `C-c C-c` (run) or
 `C-c C-k` (reject). No tool reaches remote paths, `.gpg`/`.age` files or
 `my/gptel-tool-denied-paths` (`~/.ssh`, `~/.gnupg`, `~/.password-store`,
-`~/.aws`, `~/.extra_config`, ...).
+`~/.aws`, `~/.extra_config`, ...). The exception is `~/org/secrets`: with the
+llama-cpp backend, `read_file`, `read_buffer` and `search_secrets` decrypt
+those notes, read only (see [Secrets](#secrets)).
 
 ### pi on the local model
 
@@ -252,3 +255,64 @@ spills onto the CPU:
 curl -s 'localhost:9091/props?model=gemma-4-26b-a4b' | grep -o '"n_ctx":[0-9]*'
 nvidia-smi --query-gpu=memory.used,memory.total --format=csv
 ```
+
+## Secrets
+
+Confidential notes go in `~/org/secrets`, one `*.org.gpg` file each: Emacs
+encrypts them to your GPG key on save and decrypts them on open, asking for
+the passphrase in the minibuffer. Only the local model may read them.
+
+Once per machine, create the key (pick a strong passphrase), then export a
+backup of it somewhere safe and offline: without the key, the notes are lost.
+
+```sh
+gpg --quick-generate-key 'Your Name <you@example.org>' default default 2y
+gpg --export-secret-keys --armor 'you@example.org' > /safe/place/secrets-key.asc
+```
+
+With several secret keys, set `my/secrets-recipient` in
+`doom/extra_config.el` to the one to use; with none, saving a note says so
+rather than falling back to a passphrase.
+
+gpg-agent forgets the passphrase 10 minutes after its last use and an hour
+after you typed it (`gnupg/gpg-agent.conf`). While it remembers, any process
+running as you can decrypt without asking, which is what the rest guards
+against:
+
+- **Emacs** (`doom/lisp/secrets.el`): no plaintext file can be written into
+  the directory (saves, copies, attachments, exports; name it `*.gpg`).
+  Auto-save and undo history files are off for encrypted files. Text you
+  copy from them stays out of the saved kill ring and registers, and the
+  directory stays out of recent files and saved positions. Checkers are off
+  in their buffers.
+- **gptel**: only the llama-cpp backend gets the notes, through the tools.
+  A chat that holds text from them (or is sent from one, or has one in its
+  context) refuses any other backend.
+- **Claude Code**: deny rules and `agents/hooks/secrets-guard.sh` (a
+  PreToolUse hook) refuse its file tools on the directory and on any
+  `.gpg`/`.age` file, and any Bash command naming them, gpg or
+  `emacsclient --eval`. In Emacs, claude-code-ide doesn't send the selection
+  or current file from these buffers, and its tools refuse to open them.
+  `~/.claude/settings.json` isn't linked, so on a new machine add, next to
+  rtk's hook:
+
+  ```json
+  "permissions": { "deny": ["Read(~/org/secrets/**)", "Edit(~/org/secrets/**)", "Read(**/*.gpg)"] },
+  "hooks": { "PreToolUse": [{
+    "matcher": "Bash|Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|mcp__ide__executeCode",
+    "hooks": [{ "type": "command", "command": "~/.claude/hooks/secrets-guard.sh" }]
+  }] }
+  ```
+
+  Since the hook matches words, a commit message naming gpg is refused as
+  well: Claude writes it to a file and uses `git commit -F`.
+- **pi-local** refuses encrypted files, as before. opencode and pi on a cloud
+  model only get the rule in `agents/AGENTS.md`.
+
+What this doesn't cover:
+- the system clipboard, which any program can read (`wl-paste`);
+- the few moments a note spends decrypted in `/tmp`, which is RAM here, while
+  Emacs opens it or `search_secrets` runs;
+- what you type in searches and the minibuffer, which savehist keeps;
+- a gptel chat you save to a file;
+- a Bash command built to hide what it reads: only a sandbox would stop that.

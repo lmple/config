@@ -22,7 +22,9 @@ const DENIED_PATHS = [
   "~/.config/llama-server/", "~/.extra_config", "~/.authinfo", "~/.netrc",
   "~/.claude/", "~/.local/share/keyrings/", "/proc/",
 ];
-// Same as my/gptel-tool-denied-regexp: encrypted files
+// Same as my/gptel-tool-denied-regexp: encrypted files. gptel makes one
+// exception, ~/org/secrets with the local backend, by decrypting in Emacs;
+// pi has no way to decrypt, so it refuses them all.
 const DENIED_NAME = /\.(gpg|age)$/;
 
 const READING = new Set(["read", "ls", "find", "grep"]);

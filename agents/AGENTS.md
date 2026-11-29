@@ -58,7 +58,9 @@ TLA+, TypeScript.
   with a body that explains why
 
 ## Never
-- Read or commit secrets: `.env` files, keys, `~/.ssh`, credentials
+- Read or commit secrets: `.env` files, keys, `~/.ssh`, credentials,
+  and anything in `~/org/secrets` or encrypted (`*.gpg`, `*.age`): those
+  notes are for the local model only, so don't decrypt them either
 - Delete anything outside the repo without asking
 - Modify CI/CD configuration without explicit instruction
 - Add dependencies without asking first
