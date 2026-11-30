@@ -75,6 +75,17 @@ source "$ZSH/oh-my-zsh.sh"
 export STARSHIP_CONFIG="$HOME/.config/starship.toml"
 eval "$(starship init zsh)"
 
+# zellij keeps the environment its session started with, so a shell in a
+# session older than the running Hyprland names an instance that is gone,
+# and `hyprctl reload` can't connect. Point it at the newest live one first.
+hyprctl() {
+    if [[ -n $XDG_RUNTIME_DIR && ! -d $XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE ]]; then
+        local live=($XDG_RUNTIME_DIR/hypr/*(N/om[1]))
+        (( $#live )) && export HYPRLAND_INSTANCE_SIGNATURE=${live[1]:t}
+    fi
+    command hyprctl "$@"
+}
+
 # Enable history sharing across terminals
 setopt SHARE_HISTORY
 setopt HIST_IGNORE_ALL_DUPS

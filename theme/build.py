@@ -696,7 +696,8 @@ def main(argv: list[str] | None = None) -> int:
         names = palette_names()
         every = [Theme(load_palette(PALETTES_DIR / f"{n}.toml"), n) for n in names]
         path = active_file()
-        active = parse_active(path.read_text(), names, f"theme/{path.name}")
+        path_name = f"theme/{path.name}"
+        active = parse_active(path.read_text(), names, path_name)
         outputs = render(every[names.index(active)], every)
     except (ThemeError, OSError) as err:
         print(f"build.py: {err}", file=sys.stderr)
@@ -706,11 +707,18 @@ def main(argv: list[str] | None = None) -> int:
         for path in changed:
             print(f"build.py: stale: {path.relative_to(REPO_DIR)}", file=sys.stderr)
         return 1 if changed else 0
-    # Silent on success: hyprland.lua takes any output as an error
+    # Silent on success when piped: hyprland.lua takes any output as an
+    # error. In a terminal, say what happened, since silence read as failure.
     for path in changed:
         write(path, outputs[path])
         if args.verbose:
             print(f"wrote {path.relative_to(REPO_DIR)}")
+    if sys.stdout.isatty():
+        print(
+            f"{active} ({path_name}): "
+            + (f"{len(changed)} files written" if changed else "already up to date")
+            + "; `hyprctl reload` applies it to the desktop"
+        )
     return 0
 
 

@@ -221,7 +221,10 @@ How it fits together:
   `echo sanguine > theme/theme.local`, then `hyprctl reload` (outside
   Hyprland, `theme/build.py --verbose`), then restart the Emacs daemon
   and open new shells and zellij sessions. `rm theme/theme.local` goes
-  back to the default.
+  back to the default. In a terminal the build says which theme it
+  applied. A zellij session started before the running Hyprland keeps a
+  dead instance in its environment, so plain `hyprctl` can't connect;
+  zshrc's `hyprctl` wrapper picks the live one (new shells, or `exec zsh`).
 - `theme/build.py` checks every palette (each colour's contrast against
   the background: text 12:1, comments 5:1, line numbers 3:1, hues 4.5:1)
   and writes the active one into the apps. These outputs depend on the
