@@ -4,7 +4,17 @@
 ;; must be set before Doom loads the theme. Ashen stays vendored in themes/,
 ;; so `M-x load-theme RET ashen' still compares the two.
 (setq catppuccin-flavor 'mocha)
-(setq doom-theme 'catppuccin)
+;; Doom loads the theme while the daemon makes a frame, and an error there
+;; deletes the frame: a missing theme (pulled without `doom sync', or Emacs
+;; upgraded since) left a blank frame that closed at once. modus-vivendi is
+;; built in, so it is always there.
+(setq doom-theme
+      (if (locate-library "catppuccin-theme")
+          'catppuccin
+        (display-warning 'my/config
+                         "catppuccin-theme isn't installed, run `doom sync'; using modus-vivendi"
+                         :error)
+        'modus-vivendi))
 
 ;; Catppuccin sets term-color-* but not ansi-color-*, which ghostel's
 ;; ghostel-color-* faces inherit, so ghostel would fall back to Emacs's bright
@@ -88,20 +98,35 @@ so reaching an open one took a close and a reopen."
 (map! :leader
       :desc "Project sidebar" "o p" #'my/treemacs-focus-or-toggle)
 
-(load! "lisp/terminals")
-(load! "lisp/agents")
-(load! "lisp/remote")
-(load! "lisp/documents")
-;; Before lisp/llm-tools, whose tools ask it what is secret
-(load! "lisp/secrets")
-(load! "lisp/lang-python")
-(load! "lisp/lang-js")
-(load! "lisp/llm")
-(load! "lisp/llm-tools")
-(load! "lisp/lang-lean")
-(load! "lisp/lang-quint")
+(defmacro my/load! (file)
+  "`load!' FILE, turning an error into a warning so the next files still load.
+One broken file used to stop the rest of this config, the machine's
+extra_config.el included.  Under --debug-init the debugger still opens on
+the error, with its backtrace, before the warning.  A macro, so `load!'
+still resolves FILE against this file's directory."
+  `(condition-case-unless-debug err
+       (load! ,file)
+     (error (display-warning 'my/config
+                             (format "%s failed to load: %s"
+                                     ,file (error-message-string err))
+                             :error))))
+
+(my/load! "lisp/terminals")
+(my/load! "lisp/agents")
+(my/load! "lisp/remote")
+(my/load! "lisp/documents")
+;; Before lisp/llm-tools, whose tools ask it what is secret. If it fails,
+;; the warning says so: Emacs then no longer refuses plaintext in
+;; ~/org/secrets, and gptel's tools and requests to another backend fail.
+(my/load! "lisp/secrets")
+(my/load! "lisp/lang-python")
+(my/load! "lisp/lang-js")
+(my/load! "lisp/llm")
+(my/load! "lisp/llm-tools")
+(my/load! "lisp/lang-lean")
+(my/load! "lisp/lang-quint")
 
 ;;; Local extra config
 (let ((extra (expand-file-name "extra_config.el" doom-user-dir)))
   (when (file-exists-p extra)
-    (load! extra)))
+    (my/load! extra)))

@@ -5,7 +5,14 @@
 - `doom/config.el` holds the core settings and loads one file per topic from
   `doom/lisp/`: `terminals`, `remote`, `documents` (org, LaTeX), `lang-python`,
   `lang-js`, `secrets` (see [Secrets](#secrets)), `llm`, `llm-tools`,
-  `lang-lean`, `lang-quint`.
+  `lang-lean`, `lang-quint`. A file that fails to load, `extra_config.el`
+  included, shows as an error in `*Warnings*` and the others still load;
+  `emacs --debug-init` opens the debugger on it.
+- After a pull that changes `doom/packages.el` or `doom/init.el`, and after
+  pacman upgrades Emacs, run `doom sync` and restart the daemon. Without
+  Catppuccin installed, Emacs falls back to `modus-vivendi` and says so in
+  `*Warnings*`. If a frame still opens blank and closes, `emacs --fg-daemon`
+  in a terminal prints the error.
 - `C-c o s` opens a workspace named after a host from `~/.ssh/config`: Dired
   of its home over TRAMP on the left (by hand: `C-x d`, then `/ssh:` and TAB),
   a shell logged in with `ssh` on the right. Run again, it switches back.
