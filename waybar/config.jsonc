@@ -92,7 +92,7 @@
     "tooltip-format": "{ifname}\n{ipaddr}/{cidr}\nGateway: {gwaddr}\nUp: {bandwidthUpBits} Down: {bandwidthDownBits}",
     // nmtui-connect lists the networks in range and asks for a password
     // itself, so no nm-applet is needed to join one
-    "on-click": "alacritty --title nmtui -e nmtui-connect",
+    "on-click": "ghostty --title=nmtui -e nmtui-connect",
     "on-click-right": "nm-connection-editor"
   },
   // ── CPU ──────────────────────────────────────────────────────────────────
@@ -100,7 +100,7 @@
     "format": "󰻠 {usage}%",
     "tooltip": true,
     "interval": 2,
-    "on-click": "alacritty --title btop -e btop"
+    "on-click": "ghostty --title=btop -e btop"
   },
   // ── GPU: usage and VRAM of an NVIDIA or AMD card (gpu.sh) ───────────────
   // Hidden without one; a sleeping laptop dGPU shows as off, never woken

@@ -25,7 +25,9 @@ link() {
 link zshrc "$HOME/.zshrc"
 link starship.toml "$HOME/.config/starship.toml"
 link zellij "$HOME/.config/zellij"
-link alacritty "$HOME/.config/alacritty"
+# The whole directory: Ghostty reads config.ghostty and the generated theme
+# next to it
+link ghostty "$HOME/.config/ghostty"
 link doom "$HOME/.config/doom"
 # Hyprland session (picked at the login screen; Plasma stays the fallback)
 link hypr "$HOME/.config/hypr"

@@ -73,6 +73,8 @@ local function build_theme()
         -- After a reload Waybar is running; at login it starts later anyway
         os.execute("pkill -USR2 -x waybar")
         os.execute("makoctl reload 2>/dev/null")
+        -- Ghostty reloads its config, the new theme file included
+        os.execute("pkill -USR2 -x ghostty")
         return nil
     end
     return out
@@ -183,7 +185,7 @@ local function key(rest)
     return mod .. " + " .. rest
 end
 
-hl.bind(key("Return"), hl.dsp.exec_cmd("alacritty"))
+hl.bind(key("Return"), hl.dsp.exec_cmd("ghostty"))
 hl.bind(key("Q"), hl.dsp.window.close())
 hl.bind(key("M"), hl.dsp.exit())
 hl.bind(key("E"), hl.dsp.exec_cmd("dolphin"))

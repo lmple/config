@@ -81,7 +81,7 @@
    (doom-modeline-buffer-project-root :foreground green :weight 'bold)
    (solaire-mode-line-face :inherit 'mode-line :background modeline-bg)
    (solaire-mode-line-inactive-face :inherit 'mode-line-inactive :background modeline-bg-inactive)
-   ;; ghostel draws with these: the terminal's 16, as in Alacritty
+   ;; ghostel draws with these: the terminal's 16, as in Ghostty
    (ansi-color-black :foreground "#2c3136" :background "#2c3136")
    (ansi-color-red :foreground "#eb6459" :background "#eb6459")
    (ansi-color-green :foreground "#61bd67" :background "#61bd67")

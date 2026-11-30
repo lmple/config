@@ -100,9 +100,9 @@ pkgs_arch() {
   # Shell: zshrc loads starship, pyenv and direnv; fzf/ripgrep/fd back fuzzy search in Emacs;
   # jq parses zellij's pane list for zellij/url-picker.sh
   pacman_install zsh starship pyenv direnv fzf ripgrep fd jq
-  # Terminal: zshrc auto-starts zellij; alacritty, Doom and hyprlock use
+  # Terminal: zshrc auto-starts zellij; ghostty, Doom and hyprlock use
   # FiraCode Nerd Font
-  pacman_install alacritty ttf-firacode-nerd zellij wl-clipboard xclip
+  pacman_install ghostty ttf-firacode-nerd zellij wl-clipboard xclip
   # Doom's other fonts: nerd-icons draws its icons with Symbols Nerd Font
   # Mono, and (emoji +unicode) needs a colour emoji font
   pacman_install ttf-nerd-fonts-symbols-mono noto-fonts-emoji
@@ -144,9 +144,11 @@ pkgs_apt() {
   apt_install zsh starship pyenv direnv fzf ripgrep fd-find jq
   run mkdir -p "$HOME/.local/bin"
   run_sh 'ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"'
-  # Terminal: alacritty and Doom use FiraCode Nerd Font, which is not
-  # packaged, so it's installed per user
-  apt_install alacritty wl-clipboard xclip
+  # Terminal: Ghostty isn't in Debian's or Ubuntu's archive, so it's left to
+  # you (ghostty.org/docs/install/binary). It and Doom use FiraCode Nerd
+  # Font, which is not packaged either, so it's installed per user
+  warn "install Ghostty by hand (ghostty.org/docs/install/binary); Super+Return and Waybar's pills run it"
+  apt_install wl-clipboard xclip
   nerd_font FiraCode FiraCodeNerd
   # Doom's other fonts: nerd-icons draws its icons with Symbols Nerd Font
   # Mono (not packaged either), and (emoji +unicode) needs a colour emoji font

@@ -3,7 +3,7 @@
 ;; The repo's own themes: theme/build.py writes one per palette in
 ;; theme/palettes to themes/<name>-theme.el, and theme/theme (or this
 ;; machine's theme/theme.local) names the active one. Each also sets the ansi-color-* faces that ghostel's terminals
-;; inherit, so they match Alacritty.
+;; inherit, so they match Ghostty.
 (defun my/active-theme ()
   "This machine's theme, as a symbol: the one uncommented line of
 theme/theme.local, or of the committed theme/theme without one.

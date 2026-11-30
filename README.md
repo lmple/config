@@ -98,10 +98,15 @@ them:
 | Emacs `main` workspace, beside `*scratch*` | `emacs-home-shell`, buffer `~ :: shell`, in `~/` | reattached on the next start |
 | Emacs `org` workspace, beside Dired of `~/org` | `emacs-org-shell`, buffer `org :: shell`, in `~/org` | reattached on the next start |
 | Emacs `C-c o T` | the same, with `term-1`, `term-2`, ... as names | `C-c o z` reattaches every one the project still has |
-| Alacritty | `main`, shared by every window, each on its own tab | a new window attaches `main` again |
+| Ghostty (Super+Return) | `main`, shared by every window, each on its own tab | a new window attaches `main` again |
 | Emacs `C-c o s` | `emacs-ssh-<host>`, buffer `<host> :: ssh`, `ssh` typed into a local shell | `C-c o s` the host again: reattached, still logged in |
 | `M-x ghostel` | none, plain zsh | gone with Emacs |
 
+- Ghostty (`ghostty/config.ghostty`) shares its engine with ghostel and
+  draws FiraCode's ligatures. Its own keys are cleared so zellij gets every
+  keystroke: only `Ctrl+Shift+C`/`V` (copy, paste) and `Ctrl +`/`-`/`0`
+  (font size) remain, and a selection is copied to the clipboard. Over
+  `ssh`, it sends `TERM=xterm-256color`, which remote hosts know.
 - Killing a buffer or window only detaches, and a reattach never starts the
   agent twice. End a session with `Ctrl q`, or `zellij kill-session <name>`.
 - After a reboot, sessions show as EXITED (no processes):
@@ -120,7 +125,7 @@ them:
 - The agents list sits in `main`, above the `~` shell; `C-c o a` goes there
   from anywhere (`doom/lisp/agents.el`). It shows every agent: Emacs's Claude
   sessions, from the state Claude Code reports to ghostel, and the agents in
-  zellij, from `doom/agents.sh`, Alacritty included.
+  zellij, from `doom/agents.sh`, those in Ghostty included.
   Waiting for you comes first, then done, working and idle; pi only ever shows
   as running. RET jumps to the agent's project workspace (an agent outside
   Emacs only says which session it's in), `g` refreshes, and it refreshes
@@ -143,7 +148,7 @@ linked into `~/.config` by `install.sh`.
 
 | Want | Key or click |
 | --- | --- |
-| Terminal (joins zellij's `main`) | `Super Return` |
+| Terminal: Ghostty, joining zellij's `main` | `Super Return` |
 | Files (Dolphin) | `Super E` |
 | Emacs (a frame on the daemon started at login) | `Super C` |
 | Firefox | `Super B` |
@@ -186,7 +191,7 @@ Zellij links a wrapped URL only up to the end of its first row
 | --- | --- |
 | Zellij, any terminal | `Alt u`: Enter opens, `Ctrl-y` copies |
 | Emacs buffer outside Zellij (`M-x ghostel`) | `C-c o u` |
-| Alacritty | `Shift`+click (Shift is needed inside Zellij), `Ctrl+Shift+O` opens, `Ctrl+Shift+Y` copies |
+| Ghostty | `Ctrl`+click opens (`Shift+Ctrl`+click inside Zellij, which takes the mouse otherwise); for a wrapped URL, Zellij's `Alt u` |
 
 Claude Code follows the terminal's colours with `/theme` → "Dark
 mode (ANSI colors only)". The choice lives in `~/.claude.json`, outside this
@@ -194,7 +199,7 @@ repo, so pick it once per machine.
 
 ## Theme
 
-The repo's own themes colour Emacs, Alacritty, zellij, starship, zsh
+The repo's own themes colour Emacs, Ghostty, zellij, starship, zsh
 highlighting, Waybar, the window borders, hyprlock and mako alike. Three
 palettes, in `theme/palettes/`:
 
@@ -229,15 +234,15 @@ How it fits together:
   the background: text 12:1, comments 5:1, line numbers 3:1, hues 4.5:1)
   and writes the active one into the apps. These outputs depend on the
   machine's choice, so they are gitignored, and a new clone has them once
-  `install.sh` (or Hyprland) runs the build: `alacritty/theme.toml`,
+  `install.sh` (or Hyprland) runs the build: `ghostty/theme`,
   `zellij/themes/active.kdl`, `waybar/colors.css`, `hypr/colors.conf` and
   `colors.lua`, `zsh-theme.zsh` (which `zshrc` sources), and `starship.toml`
   and `mako/config`, filled in from their templates `starship.toml.in` and
   `mako/config.in`: edit the templates, not the generated files. Only
   `doom/themes/<name>-theme.el`, one per palette, is committed.
 - After an edit, `hyprctl reload` runs the build and reloads the borders,
-  Waybar and mako; an error shows as a notification and the last good
-  colours stay. Alacritty reloads by itself; new zellij sessions, new
+  Waybar, mako and open Ghostty windows; an error shows as a notification
+  and the last good colours stay. New zellij sessions, new
   shells and a restarted Emacs daemon pick up the rest. Outside Hyprland,
   run `theme/build.py --verbose`.
 - A new palette: copy one in `theme/palettes/` under a new name (lowercase

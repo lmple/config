@@ -9,7 +9,7 @@ doom/custom.el
 __pycache__/
 # Written by theme/build.py from this machine's active palette (README, "Theme")
 theme/theme.local
-alacritty/theme.toml
+ghostty/theme
 zellij/themes/active.kdl
 waybar/colors.css
 hypr/colors.conf
