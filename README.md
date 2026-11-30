@@ -202,7 +202,7 @@ window borders, hyprlock and mako.
   syntax colours (each names a hue) and the contrast targets.
 - `theme/accent` names the hue that marks the active workspace and window,
   the lock screen ring, zellij's selected tab and pane, notification borders
-  and Emacs's mode line bar (orange; any of the seven).
+  and Emacs's mode line bar (red; any of the seven).
 - `theme/build.py` checks the palette (each colour's contrast against the
   background: text 12:1, comments 5:1, line numbers 3:1, hues 4.5:1) and
   writes the apps' colours. Whole files: `alacritty/theme.toml`,

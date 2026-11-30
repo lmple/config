@@ -12,7 +12,7 @@ cursor = "#dce0e5"
 
 [colors.vi_mode_cursor]
 text = "#0c0f12"
-cursor = "#eb883b"
+cursor = "#eb6459"
 
 [colors.search.matches]
 foreground = "#0c0f12"

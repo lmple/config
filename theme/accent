@@ -4,4 +4,4 @@
 # highlight and mode line bar. One of: red orange yellow green cyan blue
 # magenta. Applied by theme/build.py, which Hyprland runs on login and on
 # `hyprctl reload`; a new zellij session and a restarted Emacs pick it up.
-orange
+red

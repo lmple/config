@@ -38,7 +38,7 @@
    (violet       '("#d892e8" "#d892e8" "magenta"))
    (cyan         '("#3ebfc6" "#3ebfc6" "brightcyan"))
    (dark-cyan    '("#2f8a90" "#2f8a90" "cyan"))
-   (accent       '("#eb883b" "#eb883b" "brightred"))
+   (accent       '("#eb6459" "#eb6459" "brightred"))
    (region       '("#24292e" "#24292e" "brightblack"))
    (doc          '("#9fa4ac" "#9fa4ac" "white"))
    (grey         base4)

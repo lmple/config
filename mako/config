@@ -6,7 +6,7 @@ font=JetBrainsMono Nerd Font 11
 # BEGIN ember:colours (theme/build.py writes this block from theme/palette.toml)
 background-color=#121519ee
 text-color=#dce0e5
-border-color=#eb883b
+border-color=#eb6459
 # END ember:colours
 border-size=2
 border-radius=8

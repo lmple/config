@@ -19,7 +19,7 @@ themes {
         }
         ribbon_selected {
             base 12 15 18
-            background 235 136 59
+            background 235 100 89
             emphasis_0 12 15 18
             emphasis_1 12 15 18
             emphasis_2 12 15 18
@@ -42,7 +42,7 @@ themes {
             emphasis_3 216 146 232
         }
         table_title {
-            base 235 136 59
+            base 235 100 89
             background 18 21 25
             emphasis_0 235 136 59
             emphasis_1 62 191 198
@@ -82,7 +82,7 @@ themes {
             emphasis_3 195 116 213
         }
         frame_selected {
-            base 235 136 59
+            base 235 100 89
             background 0
             emphasis_0 235 136 59
             emphasis_1 62 191 198
