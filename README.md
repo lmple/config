@@ -31,9 +31,10 @@
   and the status line. Claude Code writes to it as well (`/model`, `/effort`,
   `/config`), so check `git diff` for what changed, its own edits to its
   permissions or hooks included. The repo is public: never put a key or token
-  in it; an API key goes in `~/.extra_config`. Its first hook is rtk's
-  (`~/.claude/hooks/rtk-rewrite.sh`), which `rtk init -g` installs; without
-  rtk, every Bash call reports a hook error.
+  in it; an API key goes in `~/.extra_config`. Its first hook is rtk's,
+  `rtk hook claude`, built into the rtk binary (1.x; older versions installed
+  a `~/.claude/hooks/rtk-rewrite.sh` script, which a fresh machine doesn't
+  have); without rtk, every Bash call reports a hook error.
 - `deps.sh` registers the Lean MCP server `lean-lsp` (lean-lsp-mcp, pinned)
   for Claude Code at user scope: proof goals, diagnostics and local search
   without a full `lake build`. Its remote search tools (LeanSearch, Loogle,
@@ -281,7 +282,10 @@ a note from home doesn't open at work, and the other way round.
    stops at it: move it away and run it again. Anything in the old file that
    holds a credential (an `env` block with an API key) goes in
    `~/.extra_config`, never in the committed `agents/claude-settings.json`.
-2. Run `rtk init -g` if rtk's hook isn't in `~/.claude/hooks` yet.
+2. Run `rtk init -g --no-patch` for `~/.claude/RTK.md`, which `CLAUDE.md`
+   imports; `--no-patch` leaves the committed settings alone, whose hook is
+   already rtk's. It also appends an `@RTK.md` line to `agents/CLAUDE.md`,
+   which imports it already: `git checkout agents/CLAUDE.md`.
 3. Create the key. Pick a strong passphrase, and name the machine in the
    comment so the keys are easy to tell apart:
 
