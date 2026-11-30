@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Build the ember theme: check theme/palette.toml, then write each app's colours.
+"""Build the active theme: check theme/palettes/*.toml, then write each app's colours.
 
-Every colour lives in palette.toml, and the accent in theme/accent; this
-script is the only thing that turns them into app config. It fails loudly
-on a malformed palette, an unknown accent or a contrast target missed,
-and writes nothing then, so the last good build stays in place.
+Every colour lives in a palette, theme/palettes/<name>.toml, and theme/theme
+names the active one; this script is the only thing that turns them into
+app config. The apps get the active palette, and Emacs gets a theme for
+every palette, so `M-x load-theme' can compare them. It fails loudly on a
+malformed palette, an unknown name or a contrast target missed, and writes
+nothing then, so the last good build stays in place.
 """
 
 from __future__ import annotations
@@ -27,6 +29,10 @@ CONTRAST = ("fg", "comment", "fg_dim", "hue")
 ANSI_HUES = ("red", "green", "yellow", "blue", "magenta", "cyan")
 
 HEX = re.compile(r"#[0-9a-f]{6}")
+# A palette's name is also an Emacs theme and a file name
+NAME = re.compile(r"[a-z][a-z0-9-]*")
+PALETTES_DIR = THEME_DIR / "palettes"
+TOP_LEVEL = ("description", "accent", "neutral", "hue", "bright", "syntax", "contrast")
 
 
 class ThemeError(Exception):
@@ -35,8 +41,10 @@ class ThemeError(Exception):
 
 @dataclass(frozen=True)
 class Palette:
-    """The checked contents of palette.toml."""
+    """The checked contents of a palette file."""
 
+    description: str
+    accent: str
     neutral: dict[str, str]
     hue: dict[str, str]
     bright: dict[str, str]
@@ -44,8 +52,17 @@ class Palette:
     contrast: dict[str, float]
 
     def syntax_hex(self, role: str) -> str:
-        """The hex colour of a syntax role, e.g. "#c374d5" for "keyword"."""
-        return self.hue[self.syntax[role]]
+        """The hex colour of a syntax role, e.g. "#c374d5" for "keyword".
+
+        A role names a hue ("magenta"), a bright one ("bright.red"), or is
+        its own "#rrggbb", for a colour the terminal doesn't need.
+        """
+        spec = self.syntax[role]
+        if spec.startswith("#"):
+            return spec
+        if spec.startswith("bright."):
+            return self.bright[spec.removeprefix("bright.")]
+        return self.hue[spec]
 
 
 def _table(
@@ -81,18 +98,31 @@ def _colours(
 
 
 def parse_palette(text: str) -> Palette:
-    """Parse and validate palette.toml's TEXT (contrast is checked separately)."""
+    """Parse and validate a palette file's TEXT (contrast is checked separately)."""
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as err:
         raise ThemeError(f"palette: {err}") from err
+    if unknown := [k for k in data if k not in TOP_LEVEL]:
+        raise ThemeError(f"palette: unknown key(s) {', '.join(unknown)}")
+    description = data.get("description")
+    if not (isinstance(description, str) and description.strip()):
+        raise ThemeError("palette: needs a description, a one-line string")
+    accent = data.get("accent")
+    if accent not in HUES:
+        raise ThemeError(f"palette: accent = {accent!r} isn't one of {', '.join(HUES)}")
     syntax = {}
-    for role, hue in _table(data, "syntax", SYNTAX).items():
-        if hue not in HUES:
+    for role, spec in _table(data, "syntax", SYNTAX).items():
+        if not isinstance(spec, str) or not (
+            spec in HUES
+            or spec.removeprefix("bright.") in HUES
+            or HEX.fullmatch(spec.lower())
+        ):
             raise ThemeError(
-                f"palette: [syntax] {role} = {hue!r} isn't one of {', '.join(HUES)}"
+                f"palette: [syntax] {role} = {spec!r} isn't one of {', '.join(HUES)},"
+                " bright.<hue> or a #rrggbb colour"
             )
-        syntax[role] = str(hue)
+        syntax[role] = spec.lower()
     contrast = {}
     for key, value in _table(data, "contrast", CONTRAST).items():
         if not (isinstance(value, (int, float)) and 1 <= value <= 21):
@@ -101,6 +131,8 @@ def parse_palette(text: str) -> Palette:
             )
         contrast[key] = float(value)
     return Palette(
+        description=description.strip(),
+        accent=str(accent),
         neutral=_colours(data, "neutral", NEUTRALS),
         hue=_colours(data, "hue", HUES),
         bright=_colours(data, "bright", HUES),
@@ -137,6 +169,11 @@ def contrast_misses(palette: Palette) -> list[str]:
     checks += [
         (f"bright.{k}", v, palette.contrast["hue"]) for k, v in palette.bright.items()
     ]
+    checks += [
+        (f"syntax.{k}", v, palette.contrast["hue"])
+        for k, v in palette.syntax.items()
+        if v.startswith("#")
+    ]
     return [
         f"{name} {colour} is {ratio:.2f}:1 against bg, below {target:g}:1"
         for name, colour, target in checks
@@ -144,16 +181,31 @@ def contrast_misses(palette: Palette) -> list[str]:
     ]
 
 
-def load_palette(path: Path = THEME_DIR / "palette.toml") -> Palette:
+def palette_names(directory: Path = PALETTES_DIR) -> list[str]:
+    """The palettes in DIRECTORY, by name, sorted."""
+    names = sorted(path.stem for path in directory.glob("*.toml"))
+    if bad := [n for n in names if not NAME.fullmatch(n)]:
+        raise ThemeError(
+            f"palette name(s) {', '.join(bad)}: use lowercase letters, digits and -"
+        )
+    if not names:
+        raise ThemeError(f"no palette in {directory}")
+    return names
+
+
+def load_palette(path: Path) -> Palette:
     """Read the palette at PATH and check its contrast targets."""
-    palette = parse_palette(path.read_text())
-    if misses := contrast_misses(palette):
-        raise ThemeError("contrast:\n  " + "\n  ".join(misses))
+    try:
+        palette = parse_palette(path.read_text())
+        if misses := contrast_misses(palette):
+            raise ThemeError("contrast:\n  " + "\n  ".join(misses))
+    except ThemeError as err:
+        raise ThemeError(f"{path.name}: {err}") from err
     return palette
 
 
-def parse_accent(text: str) -> str:
-    """The hue named in theme/accent's TEXT: its one line that isn't a comment."""
+def parse_active(text: str, names: list[str]) -> str:
+    """The palette theme/theme's TEXT names: its one line that isn't a comment."""
     lines = [
         line.strip()
         for line in text.splitlines()
@@ -161,11 +213,12 @@ def parse_accent(text: str) -> str:
     ]
     if len(lines) != 1:
         raise ThemeError(
-            f"theme/accent must name exactly one hue, it has {len(lines)} lines"
+            f"theme/theme must name exactly one palette, it has {len(lines)} lines"
         )
-    if lines[0] not in HUES:
+    if lines[0] not in names:
         raise ThemeError(
-            f"unknown accent {lines[0]!r} in theme/accent; pick one of: {' '.join(HUES)}"
+            f"theme/theme names {lines[0]!r}, which isn't in theme/palettes;"
+            f" pick one of: {' '.join(names)}"
         )
     return lines[0]
 
@@ -194,10 +247,10 @@ def bare(colour: str) -> str:
 
 @dataclass(frozen=True)
 class Theme:
-    """Everything the outputs are written from: the palette and the accent."""
+    """A palette with its name: everything one theme's outputs are written from."""
 
     palette: Palette
-    accent_name: str
+    name: str
 
     @property
     def n(self) -> dict[str, str]:
@@ -205,7 +258,12 @@ class Theme:
 
     @property
     def accent(self) -> str:
-        return self.palette.hue[self.accent_name]
+        return self.palette.hue[self.palette.accent]
+
+    @property
+    def generated(self) -> str:
+        """The header line every output starts with."""
+        return f"Generated by theme/build.py from theme/palettes/{self.name}.toml: edit that"
 
     def terminal16(self) -> dict[str, str]:
         """The terminal's 16 colours, by Alacritty's names (bright ones prefixed).
@@ -221,11 +279,6 @@ class Theme:
         return normal | {f"bright_{k}": v for k, v in bright.items()}
 
 
-GENERATED = (
-    "Generated by theme/build.py from theme/palette.toml and theme/accent: edit those"
-)
-
-
 # ─── Whole files ─────────────────────────────────────────────────────────────
 
 
@@ -235,7 +288,7 @@ def alacritty(theme: Theme) -> str:
     bright = "\n".join(
         f'{k} = "{t16["bright_" + k]}"' for k in ("black", *ANSI_HUES, "white")
     )
-    return f"""# {GENERATED}.
+    return f"""# {theme.generated}.
 
 [colors.primary]
 background = "{n["bg"]}"
@@ -330,9 +383,9 @@ def zellij(theme: Theme) -> str:
         f"            player_{i} {rgb(c)}" for i, c in enumerate(players, 1)
     )
     term_lines = "\n".join(f"            {k} {rgb(v)}" for k, v in t16.items())
-    return f"""// {GENERATED}.
+    return f"""// {theme.generated}.
 themes {{
-    ember {{
+    active {{
 {chr(10).join(components)}
         multiplayer_user_colors {{
 {player_lines}
@@ -351,12 +404,12 @@ def waybar(theme: Theme) -> str:
     lines += [f"@define-color {k} {v};" for k, v in p.hue.items()]
     lines += [f"@define-color bright_{k} {v};" for k, v in p.bright.items()]
     lines.append(f"@define-color accent {theme.accent};")
-    return f"/* {GENERATED}. */\n" + "\n".join(lines) + "\n"
+    return f"/* {theme.generated}. */\n" + "\n".join(lines) + "\n"
 
 
 def hyprlock(theme: Theme) -> str:
     n, h = theme.n, theme.palette.hue
-    return f"""# {GENERATED}.
+    return f"""# {theme.generated}.
 $accent = rgba({bare(theme.accent)}ff)
 $bg_translucent = rgba({bare(n["bg"])}dd)
 $fg = rgba({bare(n["fg"])}ff)
@@ -368,7 +421,7 @@ $yellow = rgba({bare(h["yellow"])}ff)
 
 
 def hyprland(theme: Theme) -> str:
-    return f"""-- {GENERATED}.
+    return f"""-- {theme.generated}.
 return {{
     active_border = "rgba({bare(theme.accent)}ff)",
     inactive_border = "rgba({bare(theme.n["border"])}cc)",
@@ -413,14 +466,20 @@ def emacs(theme: Theme) -> str:
         colour("doc", mix(n["comment"], n["fg"], 0.3), "white"),
     ]
     # Syntax colours name a hue, which is also one of the variables above
-    syntax = {role: p.syntax[role] for role in SYNTAX}
+    # A role naming a hue uses that variable; any other is spelled out
+    syntax = {
+        role: spec
+        if spec in HUES
+        else f'\'("{p.syntax_hex(role)}" "{p.syntax_hex(role)}" "white")'
+        for role, spec in p.syntax.items()
+    }
     ansi = "\n".join(
         f'   (ansi-color-{k.replace("_", "-")} :foreground "{v}" :background "{v}")'
         for k, v in theme.terminal16().items()
     )
-    return f""";;; ember-theme.el --- ember, near-black with clear colour -*- lexical-binding: t; no-byte-compile: t; -*-
+    return f""";;; {theme.name}-theme.el --- {theme.palette.description} -*- lexical-binding: t; no-byte-compile: t; -*-
 ;;
-;; {GENERATED}.
+;; {theme.generated}.
 ;; Built on doom-themes like its doom-one: the variables below are its
 ;; palette, and doom-themes-base styles every package's faces from them.
 ;;
@@ -428,9 +487,9 @@ def emacs(theme: Theme) -> str:
 
 (require 'doom-themes)
 
-(def-doom-theme ember
-  "A near-black, slightly cool theme with clear colour."
-  :family 'ember
+(def-doom-theme {theme.name}
+  "{theme.palette.description}."
+  :family '{theme.name}
   :background-mode 'dark
 
   ;; name          default   256       16
@@ -481,7 +540,7 @@ def emacs(theme: Theme) -> str:
   ;;;; Base theme variable overrides
   ())
 
-;;; ember-theme.el ends here
+;;; {theme.name}-theme.el ends here
 """
 
 
@@ -504,7 +563,7 @@ def starship(theme: Theme) -> dict[str, str]:
         "yellow": h["yellow"],
     }
     return {
-        "palette": "[palettes.ember]\n"
+        "palette": "[palettes.theme]\n"
         + "\n".join(f'{k} = "{v}"' for k, v in keys.items())
     }
 
@@ -534,11 +593,10 @@ def mako(theme: Theme) -> dict[str, str]:
 
 WHOLE = {
     "alacritty/theme.toml": alacritty,
-    "zellij/themes/ember.kdl": zellij,
+    "zellij/themes/active.kdl": zellij,
     "waybar/colors.css": waybar,
     "hypr/colors.conf": hyprlock,
     "hypr/colors.lua": hyprland,
-    "doom/themes/ember-theme.el": emacs,
 }
 BLOCKS = {
     "starship.toml": starship,
@@ -548,23 +606,23 @@ BLOCKS = {
 
 
 def replace_blocks(text: str, blocks: dict[str, str], where: str) -> str:
-    """TEXT with each `# BEGIN ember:NAME` … `# END ember:NAME` body set to BLOCKS[NAME].
+    """TEXT with each `# BEGIN theme:NAME` … `# END theme:NAME` body set to BLOCKS[NAME].
 
     The body takes the BEGIN line's indentation. Every block must appear
     exactly once, and the file must have no block BLOCKS doesn't name.
     """
-    found = set(re.findall(r"^[ \t]*# BEGIN ember:(\S+)", text, flags=re.M))
+    found = set(re.findall(r"^[ \t]*# BEGIN theme:(\S+)", text, flags=re.M))
     if unknown := found - blocks.keys():
         raise ThemeError(f"{where}: unknown block(s) {', '.join(sorted(unknown))}")
     for name, body in blocks.items():
         pattern = re.compile(
-            rf"^([ \t]*)(# BEGIN ember:{re.escape(name)}\b[^\n]*\n)(.*?)^[ \t]*# END ember:{re.escape(name)}$",
+            rf"^([ \t]*)(# BEGIN theme:{re.escape(name)}\b[^\n]*\n)(.*?)^[ \t]*# END theme:{re.escape(name)}$",
             flags=re.M | re.S,
         )
         matches = pattern.findall(text)
         if len(matches) != 1:
             raise ThemeError(
-                f"{where}: expects one '# BEGIN ember:{name}' … '# END ember:{name}' block, found {len(matches)}"
+                f"{where}: expects one '# BEGIN theme:{name}' … '# END theme:{name}' block, found {len(matches)}"
             )
 
         def fill(m: re.Match[str], body: str = body, name: str = name) -> str:
@@ -572,15 +630,17 @@ def replace_blocks(text: str, blocks: dict[str, str], where: str) -> str:
             lines = "".join(
                 f"{indent}{line}\n" if line else "\n" for line in body.split("\n")
             )
-            return f"{indent}{m.group(2)}{lines}{indent}# END ember:{name}"
+            return f"{indent}{m.group(2)}{lines}{indent}# END theme:{name}"
 
         text = pattern.sub(fill, text)
     return text
 
 
-def render(theme: Theme, repo: Path = REPO_DIR) -> dict[Path, str]:
-    """Every output's full new content, by path. Reads the block files; writes nothing."""
+def render(theme: Theme, every: list[Theme], repo: Path = REPO_DIR) -> dict[Path, str]:
+    """Every output's full new content, by path: THEME's for the apps, and an
+    Emacs theme for each of EVERY. Reads the block files; writes nothing."""
     out = {repo / path: make(theme) for path, make in WHOLE.items()}
+    out |= {repo / f"doom/themes/{t.name}-theme.el": emacs(t) for t in every}
     for path, make_blocks in BLOCKS.items():
         out[repo / path] = replace_blocks(
             (repo / path).read_text(), make_blocks(theme), path
@@ -615,8 +675,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--verbose", action="store_true", help="name each file written")
     args = parser.parse_args(argv)
     try:
-        theme = Theme(load_palette(), parse_accent((THEME_DIR / "accent").read_text()))
-        outputs = render(theme)
+        names = palette_names()
+        every = [Theme(load_palette(PALETTES_DIR / f"{n}.toml"), n) for n in names]
+        active = parse_active((THEME_DIR / "theme").read_text(), names)
+        outputs = render(every[names.index(active)], every)
     except (ThemeError, OSError) as err:
         print(f"build.py: {err}", file=sys.stderr)
         return 1

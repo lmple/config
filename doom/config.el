@@ -1,19 +1,38 @@
 ;;; $DOOMDIR/config.el -*- lexical-binding: t; -*-
 
-;; ember, the repo's own theme (theme/palette.toml), which theme/build.py
-;; writes to themes/ember-theme.el. It also sets the ansi-color-* faces that
-;; ghostel's terminals inherit, so they match Alacritty.
+;; The repo's own themes: theme/build.py writes one per palette in
+;; theme/palettes to themes/<name>-theme.el, and theme/theme names the active
+;; one. Each also sets the ansi-color-* faces that ghostel's terminals
+;; inherit, so they match Alacritty.
+(defun my/active-theme ()
+  "The theme theme/theme names, as a symbol: its one uncommented line.
+Read from the repo that this config directory links into."
+  (let ((file (expand-file-name "../theme/theme" (file-truename doom-user-dir))))
+    (with-temp-buffer
+      (insert-file-contents file)
+      (goto-char (point-min))
+      (unless (re-search-forward "^\\([a-z][a-z0-9-]*\\)[ \t]*$" nil t)
+        (error "%s names no theme" file))
+      (intern (match-string 1)))))
+
 ;; Doom loads the theme while the daemon makes a frame, and an error there
 ;; deletes the frame: a missing theme (pulled without `doom sync', or Emacs
-;; upgraded since) left a blank frame that closed at once. ember is built on
-;; doom-themes, so without it Emacs falls back to the built-in modus-vivendi.
+;; upgraded since) left a blank frame that closed at once. The themes are
+;; built on doom-themes, so without it, or without the file theme/theme
+;; names, Emacs falls back to the built-in modus-vivendi.
 (setq doom-theme
-      (if (locate-library "doom-themes")
-          'ember
-        (display-warning 'my/config
-                         "doom-themes isn't installed, run `doom sync'; using modus-vivendi"
-                         :error)
-        'modus-vivendi))
+      (condition-case-unless-debug err
+          (let ((theme (my/active-theme)))
+            (unless (locate-library "doom-themes")
+              (error "doom-themes isn't installed, run `doom sync'"))
+            (unless (file-exists-p (expand-file-name (format "themes/%s-theme.el" theme)
+                                                     doom-user-dir))
+              (error "No themes/%s-theme.el, run theme/build.py" theme))
+            theme)
+        (error (display-warning 'my/config
+                                (format "%s; using modus-vivendi" (error-message-string err))
+                                :error)
+               'modus-vivendi)))
 
 (setq display-line-numbers-type t)
 (setq font-lock-maximum-decoration t)

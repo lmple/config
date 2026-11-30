@@ -164,7 +164,7 @@ linked into `~/.config` by `install.sh`.
   90% full; hidden without one, and a sleeping laptop dGPU isn't woken.
 - Notifications are mako's, top right. The battery warns at 15% and, until
   clicked, at 5%, even over a fullscreen window.
-- Colours are ember, this repo's own theme (see [Theme](#theme)).
+- Colours come from this repo's own themes, ember or sanguine (see [Theme](#theme)).
 - Wallpaper: `~/Pictures/wallpaper.jpg`, a symlink per machine (black
   without it). Change it with `ln -sf <image> ~/Pictures/wallpaper.jpg`, then
   `pkill hyprpaper; hyprpaper &`.
@@ -187,35 +187,46 @@ Zellij links a wrapped URL only up to the end of its first row
 | Emacs buffer outside Zellij (`M-x ghostel`) | `C-c o u` |
 | Alacritty | `Shift`+click (Shift is needed inside Zellij), `Ctrl+Shift+O` opens, `Ctrl+Shift+Y` copies |
 
-Claude Code follows the terminal's ember colours with `/theme` → "Dark
+Claude Code follows the terminal's colours with `/theme` → "Dark
 mode (ANSI colors only)". The choice lives in `~/.claude.json`, outside this
 repo, so pick it once per machine.
 
 ## Theme
 
-ember is near-black with slightly cool greys and clear, saturated hues, the
-same in Emacs, Alacritty, zellij, starship, zsh highlighting, Waybar, the
-window borders, hyprlock and mako.
+The repo's own themes colour Emacs, Alacritty, zellij, starship, zsh
+highlighting, Waybar, the window borders, hyprlock and mako alike. Two
+palettes, in `theme/palettes/`:
 
-- `theme/palette.toml` holds every colour: seven greys from the background
-  to the text, seven hues with brighter variants for the terminal, the five
-  syntax colours (each names a hue) and the contrast targets.
-- `theme/accent` names the hue that marks the active workspace and window,
-  the lock screen ring, zellij's selected tab and pane, notification borders
-  and Emacs's mode line bar (red; any of the seven).
-- `theme/build.py` checks the palette (each colour's contrast against the
-  background: text 12:1, comments 5:1, line numbers 3:1, hues 4.5:1) and
-  writes the apps' colours. Whole files: `alacritty/theme.toml`,
-  `zellij/themes/ember.kdl`, `waybar/colors.css`, `hypr/colors.conf` and
-  `colors.lua`, `doom/themes/ember-theme.el`. Marked blocks (`# BEGIN
-  ember:…`) in `starship.toml`, `zshrc` and `mako/config`; the rest of those
-  files stays hand-written. The outputs are committed, so a clone works
-  before any build.
-- After editing either file, `hyprctl reload` runs the build and reloads
-  the borders, Waybar and mako; a palette error shows as a notification and
-  the last good colours stay. Alacritty reloads by itself; new zellij
-  sessions, new shells and a restarted Emacs daemon pick up the rest.
-  Outside Hyprland, run `theme/build.py --verbose`.
+- **ember**: near-black, slightly cool greys, clear saturated hues.
+- **sanguine**: blood red and cold steel on black; neutral greys, so the
+  black stays black, and muted cool terminal hues, so red dominates.
+
+How it fits together:
+
+- A palette holds every colour: seven greys from the background to the
+  text, seven hues with brighter variants for the terminal, the five syntax
+  colours (a hue, `bright.<hue>`, or a `#rrggbb` of their own), the accent
+  (the hue that marks the active workspace and window, the lock screen
+  ring, zellij's selected tab and pane, notification borders and Emacs's
+  mode line bar) and the contrast targets.
+- `theme/theme` names the active palette. To switch, edit it and run
+  `hyprctl reload`; Emacs follows after a daemon restart. Every palette is
+  an Emacs theme too, so `M-x load-theme` tries one without switching.
+- `theme/build.py` checks every palette (each colour's contrast against
+  the background: text 12:1, comments 5:1, line numbers 3:1, hues 4.5:1)
+  and writes the active one into the apps. Whole files:
+  `alacritty/theme.toml`, `zellij/themes/active.kdl`, `waybar/colors.css`,
+  `hypr/colors.conf` and `colors.lua`, and `doom/themes/<name>-theme.el`
+  for every palette. Marked blocks (`# BEGIN theme:…`) in `starship.toml`,
+  `zshrc` and `mako/config`; the rest of those files stays hand-written.
+  The outputs are committed, so a clone works before any build.
+- After an edit, `hyprctl reload` runs the build and reloads the borders,
+  Waybar and mako; an error shows as a notification and the last good
+  colours stay. Alacritty reloads by itself; new zellij sessions, new
+  shells and a restarted Emacs daemon pick up the rest. Outside Hyprland,
+  run `theme/build.py --verbose`.
+- A new palette: copy one in `theme/palettes/` under a new name (lowercase
+  letters, digits, `-`) and edit it; the build gives it an Emacs theme.
 - `theme/build.py --check` fails when an output is out of date, and
   `cd theme && pytest` runs its tests.
 

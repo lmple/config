@@ -1,7 +1,0 @@
-# The accent, one of ember's hues (theme/palette.toml): the active workspace
-# and mode in Waybar, the active window border, the lock screen ring,
-# zellij's selected tab and pane, notification borders, and Emacs's
-# highlight and mode line bar. One of: red orange yellow green cyan blue
-# magenta. Applied by theme/build.py, which Hyprland runs on login and on
-# `hyprctl reload`; a new zellij session and a restarted Emacs pick it up.
-red

@@ -54,9 +54,9 @@ hl.on("hyprland.start", function()
 end)
 
 -- ─── Theme ───────────────────────────────────────────────────────────────────
--- theme/build.py turns theme/palette.toml and theme/accent into every app's
+-- theme/build.py turns the palette theme/theme names into every app's
 -- colours, this file's included (hypr/colors.lua). It runs on every load, so
--- `hyprctl reload` applies a palette or accent change. Its exit status can't
+-- `hyprctl reload` applies a switch or a palette change. Its exit status can't
 -- be read here (Hyprland reaps its children first), so success is no output.
 -- On a failure it writes nothing, and the last good colours stay in use.
 local repo = '"$(dirname "$(realpath "$HOME/.config/hypr")")"'
@@ -91,7 +91,7 @@ hl.config({
         gaps_out = 5,
         border_size = 2,
         col = {
-            -- The accent and ember's border grey (see Theme above)
+            -- The palette's accent and border grey (see Theme above)
             active_border = colors.active_border,
             inactive_border = colors.inactive_border,
         },

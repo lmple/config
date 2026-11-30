@@ -1,0 +1,61 @@
+# sanguine: blood red and cold steel on black. Edit here, then run
+# theme/build.py (README, "Theme").
+#
+# Picked in OKLCH like ember. The greys are nearly neutral: dark greys that
+# lean red read as brown, so the black stays black and red comes only from
+# the hues. Code pairs reds and pinks with steel, never orange or amber,
+# which read as rust.
+
+description = "Blood red and cold steel on black"
+# The hue that marks the active workspace and window, the lock screen ring,
+# zellij's selected tab and pane, notification borders and Emacs's mode
+# line bar
+accent = "red"
+
+# Greys, a breath of red at most, from the background up to the text
+[neutral]
+bg = "#0b0808"      # editor and terminal background
+bg_alt = "#120e0f"  # bars, popups, the mode line
+surface = "#1f1919" # selection, current line, hovered items
+border = "#312929"  # window borders, separators
+fg_dim = "#6f6767"  # line numbers, inactive tabs and text
+comment = "#918a8a" # code comments, secondary text
+fg = "#e7e3e4"      # text
+
+# The terminal's hues: red saturated, the others cool and muted so red
+# dominates while git diffs and test output still show green and blue
+[hue]
+red = "#f13748"     # crimson
+orange = "#ed6b42"  # blood orange
+yellow = "#e1ca74"
+green = "#6fb789"
+cyan = "#77bac6"
+blue = "#7aa3c8"    # steel blue
+magenta = "#e6659e" # rose
+
+# The terminal's bright 8: the same hues, lighter
+[bright]
+red = "#ff696d"
+orange = "#ff8c68"
+yellow = "#f0de99"
+green = "#88d1a2"
+cyan = "#9ad3dd"
+blue = "#9bbfdf"
+magenta = "#f98cb9"
+
+# Code: crimson keywords, steel functions, rose strings, blood-orange
+# constants, steel-blue types. A value names a [hue], a bright one
+# (bright.red) or is its own #rrggbb.
+[syntax]
+keyword = "red"
+string = "magenta"
+function = "#c3d4e0" # pale steel
+constant = "orange"  # numbers, booleans, constants
+type = "blue"
+
+# Minimum contrast against bg (WCAG ratio, 1 to 21)
+[contrast]
+fg = 12.0
+comment = 5.0
+fg_dim = 3.0
+hue = 4.5

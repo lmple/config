@@ -1,4 +1,4 @@
-"""Tests for theme/build.py: palette checks, contrast, blocks and --check."""
+"""Tests for theme/build.py: palettes, contrast, the active theme, blocks and --check."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import pytest
 
 import build
 
-PALETTE = (build.THEME_DIR / "palette.toml").read_text()
+PALETTE = (build.PALETTES_DIR / "ember.toml").read_text()
 
 
 def palette(text: str = PALETTE) -> build.Palette:
@@ -32,8 +32,9 @@ def test_contrast_ratio_matches_wcag(a: str, b: str, ratio: float) -> None:
     assert build.contrast_ratio(b, a) == pytest.approx(ratio, abs=0.01)
 
 
-def test_the_committed_palette_meets_its_targets() -> None:
-    assert build.contrast_misses(palette()) == []
+@pytest.mark.parametrize("name", build.palette_names())
+def test_every_committed_palette_meets_its_targets(name: str) -> None:
+    build.load_palette(build.PALETTES_DIR / f"{name}.toml")
 
 
 def test_a_colour_below_its_target_is_named() -> None:
@@ -61,22 +62,50 @@ def test_a_syntax_role_must_name_a_hue() -> None:
         palette(PALETTE.replace('keyword = "magenta"', 'keyword = "purple"'))
 
 
-def test_accent_is_the_one_uncommented_line() -> None:
-    assert build.parse_accent("# a comment\n\ncyan\n") == "cyan"
+def test_a_syntax_role_can_be_bright_or_its_own_hex() -> None:
+    text = PALETTE.replace('keyword = "magenta"', 'keyword = "bright.magenta"')
+    text = text.replace('string = "green"', 'string = "#dfceb8"')
+    p = palette(text)
+    assert p.syntax_hex("keyword") == p.bright["magenta"]
+    assert p.syntax_hex("string") == "#dfceb8"
 
 
-@pytest.mark.parametrize("text", ["", "red\nblue\n", "mauve\n"])
-def test_a_bad_accent_fails(text: str) -> None:
+def test_a_syntax_hex_is_contrast_checked() -> None:
+    misses = build.contrast_misses(
+        palette(PALETTE.replace('string = "green"', 'string = "#202020"'))
+    )
+    assert [m.split(" ")[0] for m in misses] == ["syntax.string"]
+
+
+def test_the_accent_must_name_a_hue() -> None:
+    with pytest.raises(build.ThemeError, match="accent"):
+        palette(PALETTE.replace('accent = "red"', 'accent = "crimson"'))
+
+
+def test_an_unknown_top_level_key_fails() -> None:
+    with pytest.raises(build.ThemeError, match="unknown key"):
+        palette("colour = 1\n" + PALETTE)
+
+
+def test_the_active_palette_is_the_one_uncommented_line() -> None:
+    assert (
+        build.parse_active("# a comment\n\nsanguine\n", ["ember", "sanguine"])
+        == "sanguine"
+    )
+
+
+@pytest.mark.parametrize("text", ["", "ember\nsanguine\n", "redline\n"])
+def test_a_bad_active_palette_fails(text: str) -> None:
     with pytest.raises(build.ThemeError):
-        build.parse_accent(text)
+        build.parse_active(text, ["ember", "sanguine"])
 
 
 # ─── Blocks ──────────────────────────────────────────────────────────────────
 
 FILE = """before
-    # BEGIN ember:colours (generated)
+    # BEGIN theme:colours (generated)
     old line
-    # END ember:colours
+    # END theme:colours
 after
 """
 
@@ -85,10 +114,10 @@ def test_a_block_is_replaced_with_its_indentation_and_the_rest_kept() -> None:
     out = build.replace_blocks(FILE, {"colours": "a=1\nb=2"}, "f")
     assert out == (
         "before\n"
-        "    # BEGIN ember:colours (generated)\n"
+        "    # BEGIN theme:colours (generated)\n"
         "    a=1\n"
         "    b=2\n"
-        "    # END ember:colours\n"
+        "    # END theme:colours\n"
         "after\n"
     )
 
@@ -116,8 +145,8 @@ def test_an_unknown_block_fails() -> None:
 # ─── Outputs ─────────────────────────────────────────────────────────────────
 
 
-def theme() -> build.Theme:
-    return build.Theme(palette(), "orange")
+def theme(text: str = PALETTE, name: str = "ember") -> build.Theme:
+    return build.Theme(palette(text), name)
 
 
 def test_the_terminal_has_16_colours() -> None:
@@ -127,11 +156,24 @@ def test_the_terminal_has_16_colours() -> None:
     assert t16["bright_black"] == "#676c73"
 
 
-def test_the_accent_reaches_the_apps() -> None:
-    t = theme()
+def test_the_palette_accent_reaches_the_apps() -> None:
+    t = theme(PALETTE.replace('accent = "red"', 'accent = "orange"'))
     assert "@define-color accent #eb883b;" in build.waybar(t)
     assert '"rgba(eb883bff)"' in build.hyprland(t)
     assert "background 235 136 59" in build.zellij(t)
+
+
+def test_the_active_palette_drives_the_apps_and_every_palette_gets_an_emacs_theme(
+    tmp_path: Path,
+) -> None:
+    for path in build.BLOCKS:
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text((build.REPO_DIR / path).read_text())
+    other = theme(PALETTE.replace('bg = "#0c0f12"', 'bg = "#000000"'), "other")
+    out = build.render(other, [theme(), other], tmp_path)
+    assert 'background = "#000000"' in out[tmp_path / "alacritty/theme.toml"]
+    assert "(def-doom-theme ember" in out[tmp_path / "doom/themes/ember-theme.el"]
+    assert "(def-doom-theme other" in out[tmp_path / "doom/themes/other-theme.el"]
 
 
 def test_check_spots_a_stale_file(tmp_path: Path) -> None:
@@ -144,6 +186,4 @@ def test_check_spots_a_stale_file(tmp_path: Path) -> None:
 
 
 def test_the_committed_outputs_are_up_to_date() -> None:
-    accent = build.parse_accent((build.THEME_DIR / "accent").read_text())
-    outputs = build.render(build.Theme(build.load_palette(), accent))
-    assert build.stale(outputs) == []
+    assert build.main(["--check"]) == 0

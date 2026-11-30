@@ -1,13 +1,13 @@
 # mako: notification popups for the Hyprland session (started by hyprland.lua).
-# ember colours, with Waybar's font; the radius is hyprland.lua's rounding.
-# The border is the accent (theme/accent); critical ones are red.
+# The active theme's colours (theme/theme), with Waybar's font; the radius is hyprland.lua's rounding.
+# The border is the palette's accent; critical ones are red.
 
 font=JetBrainsMono Nerd Font 11
-# BEGIN ember:colours (theme/build.py writes this block from theme/palette.toml)
-background-color=#121519ee
-text-color=#dce0e5
-border-color=#eb6459
-# END ember:colours
+# BEGIN theme:colours (theme/build.py writes this block from the active palette)
+background-color=#120e0fee
+text-color=#e7e3e4
+border-color=#f13748
+# END theme:colours
 border-size=2
 border-radius=8
 padding=10
@@ -18,9 +18,9 @@ default-timeout=5000
 
 # Critical ones stay until clicked: they are the ones that can't be missed
 [urgency=critical]
-# BEGIN ember:critical (theme/build.py writes this block from theme/palette.toml)
-border-color=#eb6459
-# END ember:critical
+# BEGIN theme:critical (theme/build.py writes this block from the active palette)
+border-color=#f13748
+# END theme:critical
 default-timeout=0
 
 # Battery alerts (hypr/battery-notify.sh) go above fullscreen windows, which

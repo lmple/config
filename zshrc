@@ -15,23 +15,24 @@ plugins=(
     zsh-syntax-highlighting
 )
 
-# ember for zsh-syntax-highlighting, grouped by role (the roles follow
-# catppuccin/zsh-syntax-highlighting's). Commands take ember's function
-# colour, options its constants, strings its strings, as in Emacs. Set
+# The active theme (theme/theme) for zsh-syntax-highlighting, grouped by
+# role (the roles follow catppuccin/zsh-syntax-highlighting's). Commands
+# take the function colour, options the constants, strings the strings, as
+# in Emacs. Set
 # before oh-my-zsh loads the plugin, whose defaults only fill unset styles.
 ZSH_HIGHLIGHT_HIGHLIGHTERS=(main cursor)
 typeset -gA ZSH_HIGHLIGHT_STYLES
 () {
-    # BEGIN ember:colours (theme/build.py writes this block from theme/palette.toml)
-    local fg='#dce0e5'
-    local comment='#858b93'
-    local command='#5fa1f3'
-    local option='#eb883b'
-    local substitution='#c374d5'
-    local separator='#3ebfc6'
-    local string='#61bd67'
-    local error='#eb6459'
-    # END ember:colours
+    # BEGIN theme:colours (theme/build.py writes this block from the active palette)
+    local fg='#e7e3e4'
+    local comment='#918a8a'
+    local command='#c3d4e0'
+    local option='#ed6b42'
+    local substitution='#f13748'
+    local separator='#77bac6'
+    local string='#e6659e'
+    local error='#f13748'
+    # END theme:colours
     ZSH_HIGHLIGHT_STYLES[comment]="fg=$comment"
     local style
     for style in alias suffix-alias global-alias function command \

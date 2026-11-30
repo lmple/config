@@ -1,0 +1,6 @@
+# The active palette, one of theme/palettes/*.toml by name (ember,
+# sanguine). theme/build.py writes its colours into every app; Hyprland runs
+# it on login and on `hyprctl reload`. New zellij sessions and shells, and a
+# restarted Emacs daemon, pick it up. Emacs has every palette as a theme:
+# `M-x load-theme` tries another without switching here.
+sanguine

@@ -1,7 +1,7 @@
-/* The ember palette (theme/palette.toml): theme/build.py writes colors.css,
+/* The active palette (theme/theme): theme/build.py writes colors.css,
    which GTK only allows as the file's first rule. It names the greys bg,
    bg_alt, surface, border, fg_dim, comment and fg, the hues red to magenta,
-   their bright_ variants, and accent (theme/accent). The selected workspace
+   their bright_ variants, and the palette's accent. The selected workspace
    is the accent on bg_alt, like the selected tab in zellij. */
 @import url("colors.css");
 

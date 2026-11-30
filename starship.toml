@@ -10,9 +10,9 @@ right_format = ""
 # Don't add blank line before prompt
 add_newline = false
 
-# The ember palette (theme/palette.toml, written at the bottom). Its keys
-# override Starship's colour names, so "green", "red"... resolve to ember's.
-palette = "ember"
+# The active palette (theme/theme, written at the bottom). Its keys override
+# Starship's colour names, so "green", "red"... resolve to the theme's.
+palette = "theme"
 
 # Fill between left and right
 [fill]
@@ -164,20 +164,20 @@ style = "fg:orange bg:current_line"
 symbol = "\ue738 "
 format = "[ $symbol$version ]($style)"
 
-# ember, referenced by `palette` at the top. The keys are role names the
-# styles above already use; pink is ember's bright magenta, purple its
+# The active palette, referenced by `palette` at the top. The keys are role
+# names the styles above already use; pink is the bright magenta, purple the
 # magenta, and the hues are the terminal's, so the prompt matches it.
-# BEGIN ember:palette (theme/build.py writes this block from theme/palette.toml)
-[palettes.ember]
-background = "#0c0f12"
-current_line = "#1d2126"
-foreground = "#dce0e5"
-comment = "#858b93"
-cyan = "#3ebfc6"
-green = "#61bd67"
-orange = "#eb883b"
-pink = "#d892e8"
-purple = "#c374d5"
-red = "#eb6459"
-yellow = "#e6b731"
-# END ember:palette
+# BEGIN theme:palette (theme/build.py writes this block from the active palette)
+[palettes.theme]
+background = "#0b0808"
+current_line = "#1f1919"
+foreground = "#e7e3e4"
+comment = "#918a8a"
+cyan = "#77bac6"
+green = "#6fb789"
+orange = "#ed6b42"
+pink = "#f98cb9"
+purple = "#e6659e"
+red = "#f13748"
+yellow = "#e1ca74"
+# END theme:palette

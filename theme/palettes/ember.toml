@@ -1,10 +1,17 @@
-# ember: the one palette for Emacs, the terminals and the desktop.
-# Edit here, then run theme/build.py, which checks the contrast targets
-# below and rewrites every app's colours (README, "Theme").
+# ember: near-black, slightly cool greys and clear colour. One of the
+# palettes theme/theme can name. Edit here, then run theme/build.py, which
+# checks the contrast targets below and rewrites every app's colours when
+# this is the active palette (README, "Theme").
 #
 # Picked in OKLCH, where lightness is what the eye sees: the hues share a
 # lightness band, so none shouts over the others, and their chroma is high
 # enough to read as colour rather than pastel.
+
+description = "Near-black with slightly cool greys and clear colour"
+# The hue that marks the active workspace and window, the lock screen ring,
+# zellij's selected tab and pane, notification borders and Emacs's mode
+# line bar
+accent = "red"
 
 # Greys, slightly cool, from the background up to the text
 [neutral]

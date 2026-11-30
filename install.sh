@@ -66,8 +66,8 @@ link gnupg/gpg-agent.conf "$HOME/.gnupg/gpg-agent.conf"
 # A running agent rereads its cache times; with none running, this is a no-op
 gpgconf --reload gpg-agent
 
-# Every app's ember colours are committed, so this only matters after an
-# edit to theme/palette.toml or theme/accent; hyprland.lua runs it on every
+# Every app's colours are committed, so this only matters after an edit to
+# theme/theme or a palette in theme/palettes; hyprland.lua runs it on every
 # load too
 "$REPO_DIR/theme/build.py" --verbose
 link agents/AGENTS.md "$HOME/.config/opencode/AGENTS.md"
