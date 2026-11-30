@@ -4,9 +4,9 @@
 
 font=JetBrainsMono Nerd Font 11
 # BEGIN theme:colours (theme/build.py writes this block from the active palette)
-background-color=#120e0fee
-text-color=#e7e3e4
-border-color=#f13748
+background-color=#0c110dee
+text-color=#cfd6d1
+border-color=#5bbe62
 # END theme:colours
 border-size=2
 border-radius=8
@@ -19,7 +19,7 @@ default-timeout=5000
 # Critical ones stay until clicked: they are the ones that can't be missed
 [urgency=critical]
 # BEGIN theme:critical (theme/build.py writes this block from the active palette)
-border-color=#f13748
+border-color=#c86362
 # END theme:critical
 default-timeout=0
 

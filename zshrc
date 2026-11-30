@@ -24,14 +24,14 @@ ZSH_HIGHLIGHT_HIGHLIGHTERS=(main cursor)
 typeset -gA ZSH_HIGHLIGHT_STYLES
 () {
     # BEGIN theme:colours (theme/build.py writes this block from the active palette)
-    local fg='#e7e3e4'
-    local comment='#918a8a'
-    local command='#c3d4e0'
-    local option='#ed6b42'
-    local substitution='#f13748'
-    local separator='#77bac6'
-    local string='#dfa5b1'
-    local error='#f13748'
+    local fg='#cfd6d1'
+    local comment='#7f8982'
+    local command='#afcdbb'
+    local option='#a280c8'
+    local substitution='#5bbe62'
+    local separator='#52b0ab'
+    local string='#b0cb67'
+    local error='#c86362'
     # END theme:colours
     ZSH_HIGHLIGHT_STYLES[comment]="fg=$comment"
     local style

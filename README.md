@@ -164,7 +164,8 @@ linked into `~/.config` by `install.sh`.
   90% full; hidden without one, and a sleeping laptop dGPU isn't woken.
 - Notifications are mako's, top right. The battery warns at 15% and, until
   clicked, at 5%, even over a fullscreen window.
-- Colours come from this repo's own themes, ember or sanguine (see [Theme](#theme)).
+- Colours come from this repo's own themes, ember, sanguine or disclosure
+  (see [Theme](#theme)).
 - Wallpaper: `~/Pictures/wallpaper.jpg`, a symlink per machine (black
   without it). Change it with `ln -sf <image> ~/Pictures/wallpaper.jpg`, then
   `pkill hyprpaper; hyprpaper &`.
@@ -194,12 +195,15 @@ repo, so pick it once per machine.
 ## Theme
 
 The repo's own themes colour Emacs, Alacritty, zellij, starship, zsh
-highlighting, Waybar, the window borders, hyprlock and mako alike. Two
+highlighting, Waybar, the window borders, hyprlock and mako alike. Three
 palettes, in `theme/palettes/`:
 
 - **ember**: near-black, slightly cool greys, clear saturated hues.
 - **sanguine**: blood red and cold steel on black; neutral greys, so the
   black stays black, and muted cool terminal hues, so red dominates.
+- **disclosure**: phosphor and acid greens on black, with violet constants
+  as the one alien colour; the other terminal hues are muted so green
+  dominates.
 
 How it fits together:
 

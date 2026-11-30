@@ -1,0 +1,66 @@
+# disclosure: phosphor green on black, a terminal from the X-Files. Edit
+# here, then run theme/build.py, which checks the contrast targets below
+# and rewrites every app's colours when this is the active palette
+# (theme/theme; README, "Theme").
+#
+# Picked in OKLCH like ember. The greys carry only a trace of green: dark
+# greys that lean towards a hue read as mud (sanguine's first draft went
+# brown), so the black stays black and the green comes from the hues.
+# Code pairs phosphor and acid greens with mint and cyan, and one violet
+# for constants, the alien counterpoint.
+# Kept dim on purpose: the first draft's greens, nearly as light as the
+# text, made the whole screen glow.
+
+description = "Phosphor green on black, with one alien violet"
+# The hue that marks the active workspace and window, the lock screen ring,
+# zellij's selected tab and pane, notification borders and Emacs's mode
+# line bar
+accent = "green"
+
+# Greys, a trace of green, from the background up to the text
+[neutral]
+bg = "#070a08"      # editor and terminal background
+bg_alt = "#0c110d"  # bars, popups, the mode line
+surface = "#161d18" # selection, current line, hovered items
+border = "#252e28"  # window borders, separators
+fg_dim = "#626c65"  # line numbers, inactive tabs and text
+comment = "#7f8982" # code comments, secondary text
+fg = "#cfd6d1"      # text
+
+# The terminal's hues: green the most saturated, the others muted so it
+# dominates while errors still show red and links blue
+[hue]
+red = "#c86362"
+orange = "#c98c59"
+yellow = "#c6b96b"
+green = "#5bbe62"   # phosphor
+cyan = "#52b0ab"
+blue = "#6a98b9"
+magenta = "#a280c8" # alien violet
+
+# The terminal's bright 8: the same hues, lighter
+[bright]
+red = "#df7f7c"
+orange = "#dca476"
+yellow = "#d8cc87"
+green = "#7bd77f"
+cyan = "#77c8c3"
+blue = "#89b1cd"
+magenta = "#b99bde"
+
+# Code: phosphor keywords, acid-lime strings, pale mint functions, cyan
+# types, violet constants. A value names a [hue], a bright one
+# (bright.green) or is its own #rrggbb.
+[syntax]
+keyword = "green"
+string = "#b0cb67"   # acid lime
+function = "#afcdbb" # pale mint
+constant = "magenta" # numbers, booleans, constants
+type = "cyan"
+
+# Minimum contrast against bg (WCAG ratio, 1 to 21)
+[contrast]
+fg = 12.0
+comment = 5.0
+fg_dim = 3.0
+hue = 4.5
