@@ -5,4 +5,6 @@
 # login and on `hyprctl reload`. New zellij sessions and shells, and a
 # restarted Emacs daemon, pick it up. Emacs has every palette as a theme:
 # `M-x load-theme` tries another without switching here.
-disclosure
+# disclosure
+# ember
+sanguine
