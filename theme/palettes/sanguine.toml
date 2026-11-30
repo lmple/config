@@ -43,12 +43,12 @@ cyan = "#9ad3dd"
 blue = "#9bbfdf"
 magenta = "#f98cb9"
 
-# Code: crimson keywords, steel functions, rose strings, blood-orange
+# Code: crimson keywords, steel functions, dusty-rose strings, blood-orange
 # constants, steel-blue types. A value names a [hue], a bright one
 # (bright.red) or is its own #rrggbb.
 [syntax]
 keyword = "red"
-string = "magenta"
+string = "#dfa5b1" # dusty rose
 function = "#c3d4e0" # pale steel
 constant = "orange"  # numbers, booleans, constants
 type = "blue"

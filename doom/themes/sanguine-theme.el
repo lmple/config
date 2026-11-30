@@ -55,7 +55,7 @@
    (methods      '("#c3d4e0" "#c3d4e0" "white"))
    (operators    fg)
    (type         blue)
-   (strings      magenta)
+   (strings      '("#dfa5b1" "#dfa5b1" "white"))
    (variables    fg)
    (numbers      orange)
    (error        red)

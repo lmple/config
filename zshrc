@@ -30,7 +30,7 @@ typeset -gA ZSH_HIGHLIGHT_STYLES
     local option='#ed6b42'
     local substitution='#f13748'
     local separator='#77bac6'
-    local string='#e6659e'
+    local string='#dfa5b1'
     local error='#f13748'
     # END theme:colours
     ZSH_HIGHLIGHT_STYLES[comment]="fg=$comment"
