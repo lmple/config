@@ -78,8 +78,14 @@ local function build_theme()
     return out
 end
 local theme_error = build_theme()
--- Committed, so it exists even before the first build
-local colors = dofile(os.getenv("HOME") .. "/.config/hypr/colors.lua")
+-- Gitignored (each machine has its own theme), so it is missing only when
+-- the build has never succeeded here; then Hyprland's default borders show,
+-- next to the error, rather than this file stopping before the keys
+local ok, colors = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/colors.lua")
+if not ok then
+    theme_error = (theme_error or "") .. "\n" .. tostring(colors)
+    colors = {}
+end
 if theme_error then
     hl.notification.create({ text = "Theme not applied: " .. theme_error, timeout = 20000, color = colors.error })
 end

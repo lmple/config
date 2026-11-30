@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Low-battery alerts while discharging: one at LOW%, then an urgent one that
-# stays until clicked at CRITICAL%. Started by hyprland.lua; mako/config's
+# stays until clicked at CRITICAL%. Started by hyprland.lua; mako/config.in's
 # [app-name=battery] draws them above fullscreen windows.
 set -euo pipefail
 

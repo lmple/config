@@ -1,12 +1,11 @@
 # mako: notification popups for the Hyprland session (started by hyprland.lua).
-# The active theme's colours (theme/theme), with Waybar's font; the radius is hyprland.lua's rounding.
+# The template for mako/config, which theme/build.py writes (gitignored):
+# edit this file, then run the build. The colours come from the active
+# theme, the font from Waybar, the radius from hyprland.lua's rounding.
 # The border is the palette's accent; critical ones are red.
 
 font=JetBrainsMono Nerd Font 11
-# BEGIN theme:colours (theme/build.py writes this block from the active palette)
-background-color=#0c110dee
-text-color=#cfd6d1
-border-color=#5bbe62
+# BEGIN theme:colours (theme/build.py fills this block from the active palette)
 # END theme:colours
 border-size=2
 border-radius=8
@@ -18,8 +17,7 @@ default-timeout=5000
 
 # Critical ones stay until clicked: they are the ones that can't be missed
 [urgency=critical]
-# BEGIN theme:critical (theme/build.py writes this block from the active palette)
-border-color=#c86362
+# BEGIN theme:critical (theme/build.py fills this block from the active palette)
 # END theme:critical
 default-timeout=0
 

@@ -1,13 +1,16 @@
 ;;; $DOOMDIR/config.el -*- lexical-binding: t; -*-
 
 ;; The repo's own themes: theme/build.py writes one per palette in
-;; theme/palettes to themes/<name>-theme.el, and theme/theme names the active
-;; one. Each also sets the ansi-color-* faces that ghostel's terminals
+;; theme/palettes to themes/<name>-theme.el, and theme/theme (or this
+;; machine's theme/theme.local) names the active one. Each also sets the ansi-color-* faces that ghostel's terminals
 ;; inherit, so they match Alacritty.
 (defun my/active-theme ()
-  "The theme theme/theme names, as a symbol: its one uncommented line.
+  "This machine's theme, as a symbol: the one uncommented line of
+theme/theme.local, or of the committed theme/theme without one.
 Read from the repo that this config directory links into."
-  (let ((file (expand-file-name "../theme/theme" (file-truename doom-user-dir))))
+  (let* ((dir (expand-file-name "../theme/" (file-truename doom-user-dir)))
+         (local (expand-file-name "theme.local" dir))
+         (file (if (file-exists-p local) local (expand-file-name "theme" dir))))
     (with-temp-buffer
       (insert-file-contents file)
       (goto-char (point-min))

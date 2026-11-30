@@ -7,3 +7,13 @@ doom/extra_config.el
 doom/extra_packages.el
 doom/custom.el
 __pycache__/
+# Written by theme/build.py from this machine's active palette (README, "Theme")
+theme/theme.local
+alacritty/theme.toml
+zellij/themes/active.kdl
+waybar/colors.css
+hypr/colors.conf
+hypr/colors.lua
+zsh-theme.zsh
+starship.toml
+mako/config

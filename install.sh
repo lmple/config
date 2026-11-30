@@ -66,9 +66,9 @@ link gnupg/gpg-agent.conf "$HOME/.gnupg/gpg-agent.conf"
 # A running agent rereads its cache times; with none running, this is a no-op
 gpgconf --reload gpg-agent
 
-# Every app's colours are committed, so this only matters after an edit to
-# theme/theme or a palette in theme/palettes; hyprland.lua runs it on every
-# load too
+# Every app's colours from the active theme (theme/theme, or this machine's
+# theme/theme.local): they are gitignored, so a new clone has none until
+# this runs. hyprland.lua runs it on every load too
 "$REPO_DIR/theme/build.py" --verbose
 link agents/AGENTS.md "$HOME/.config/opencode/AGENTS.md"
 link agents/AGENTS.md "$HOME/.pi/agent/AGENTS.md"

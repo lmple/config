@@ -213,17 +213,25 @@ How it fits together:
   (the hue that marks the active workspace and window, the lock screen
   ring, zellij's selected tab and pane, notification borders and Emacs's
   mode line bar) and the contrast targets.
-- `theme/theme` names the active palette. To switch, edit it and run
-  `hyprctl reload`; Emacs follows after a daemon restart. Every palette is
-  an Emacs theme too, so `M-x load-theme` tries one without switching.
+- `theme/theme` names the default palette, committed. A machine that
+  wants another names it in `theme/theme.local` (same format, gitignored),
+  so `git status` stays clean and pulls don't conflict. Every palette is an
+  Emacs theme too, so `M-x load-theme` tries one without switching.
+- To switch on this machine:
+  `echo sanguine > theme/theme.local`, then `hyprctl reload` (outside
+  Hyprland, `theme/build.py --verbose`), then restart the Emacs daemon
+  and open new shells and zellij sessions. `rm theme/theme.local` goes
+  back to the default.
 - `theme/build.py` checks every palette (each colour's contrast against
   the background: text 12:1, comments 5:1, line numbers 3:1, hues 4.5:1)
-  and writes the active one into the apps. Whole files:
-  `alacritty/theme.toml`, `zellij/themes/active.kdl`, `waybar/colors.css`,
-  `hypr/colors.conf` and `colors.lua`, and `doom/themes/<name>-theme.el`
-  for every palette. Marked blocks (`# BEGIN theme:…`) in `starship.toml`,
-  `zshrc` and `mako/config`; the rest of those files stays hand-written.
-  The outputs are committed, so a clone works before any build.
+  and writes the active one into the apps. These outputs depend on the
+  machine's choice, so they are gitignored, and a new clone has them once
+  `install.sh` (or Hyprland) runs the build: `alacritty/theme.toml`,
+  `zellij/themes/active.kdl`, `waybar/colors.css`, `hypr/colors.conf` and
+  `colors.lua`, `zsh-theme.zsh` (which `zshrc` sources), and `starship.toml`
+  and `mako/config`, filled in from their templates `starship.toml.in` and
+  `mako/config.in`: edit the templates, not the generated files. Only
+  `doom/themes/<name>-theme.el`, one per palette, is committed.
 - After an edit, `hyprctl reload` runs the build and reloads the borders,
   Waybar and mako; an error shows as a notification and the last good
   colours stay. Alacritty reloads by itself; new zellij sessions, new

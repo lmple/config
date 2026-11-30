@@ -1,4 +1,6 @@
-# Starship prompt configuration
+# Starship prompt configuration: the template for starship.toml, which
+# theme/build.py writes (gitignored) with the active theme's palette. Edit
+# this file, then run the build.
 
 # Prompt format
 format = """
@@ -167,17 +169,5 @@ format = "[ $symbol$version ]($style)"
 # The active palette, referenced by `palette` at the top. The keys are role
 # names the styles above already use; pink is the bright magenta, purple the
 # magenta, and the hues are the terminal's, so the prompt matches it.
-# BEGIN theme:palette (theme/build.py writes this block from the active palette)
-[palettes.theme]
-background = "#070a08"
-current_line = "#161d18"
-foreground = "#cfd6d1"
-comment = "#7f8982"
-cyan = "#52b0ab"
-green = "#5bbe62"
-orange = "#c98c59"
-pink = "#b99bde"
-purple = "#a280c8"
-red = "#c86362"
-yellow = "#c6b96b"
+# BEGIN theme:palette (theme/build.py fills this block from the active palette)
 # END theme:palette

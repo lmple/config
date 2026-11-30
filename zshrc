@@ -15,24 +15,21 @@ plugins=(
     zsh-syntax-highlighting
 )
 
-# The active theme (theme/theme) for zsh-syntax-highlighting, grouped by
-# role (the roles follow catppuccin/zsh-syntax-highlighting's). Commands
-# take the function colour, options the constants, strings the strings, as
-# in Emacs. Set
+# The active theme for zsh-syntax-highlighting, grouped by role (the roles
+# follow catppuccin/zsh-syntax-highlighting's). Commands take the function
+# colour, options the constants, strings the strings, as in Emacs. Set
 # before oh-my-zsh loads the plugin, whose defaults only fill unset styles.
 ZSH_HIGHLIGHT_HIGHLIGHTERS=(main cursor)
 typeset -gA ZSH_HIGHLIGHT_STYLES
 () {
-    # BEGIN theme:colours (theme/build.py writes this block from the active palette)
-    local fg='#cfd6d1'
-    local comment='#7f8982'
-    local command='#afcdbb'
-    local option='#a280c8'
-    local substitution='#5bbe62'
-    local separator='#52b0ab'
-    local string='#b0cb67'
-    local error='#c86362'
-    # END theme:colours
+    # Its role colours (local fg=..., comment=...): theme/build.py writes them
+    # from the active palette next to this file, whose link is resolved
+    local colours=${${(%):-%x}:A:h}/zsh-theme.zsh
+    if [[ ! -r $colours ]]; then
+        print -u2 "zshrc: no $colours, run theme/build.py; no syntax colours"
+        return
+    fi
+    source "$colours"
     ZSH_HIGHLIGHT_STYLES[comment]="fg=$comment"
     local style
     for style in alias suffix-alias global-alias function command \
