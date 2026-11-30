@@ -3,9 +3,9 @@
 - Per-machine extras, outside git: `~/.extra_config` (zsh),
   `doom/extra_packages.el`, `doom/extra_config.el` (loaded last, so it wins).
 - `doom/config.el` holds the core settings and loads one file per topic from
-  `doom/lisp/`: `terminals`, `remote`, `documents` (org, LaTeX), `lang-python`,
-  `lang-js`, `secrets` (see [Secrets](#secrets)), `llm`, `llm-tools`,
-  `lang-lean`, `lang-quint`. A file that fails to load, `extra_config.el`
+  `doom/lisp/`: `terminals`, `remote`, `documents` (org, LaTeX, Markdown),
+  `lang-python`, `lang-js`, `secrets` (see [Secrets](#secrets)), `llm`,
+  `llm-tools`, `lang-lean`, `lang-quint`. A file that fails to load, `extra_config.el`
   included, shows as an error in `*Warnings*` and the others still load;
   `emacs --debug-init` opens the debugger on it.
 - After a pull that changes `doom/packages.el` or `doom/init.el`, and after

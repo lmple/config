@@ -24,3 +24,15 @@
 ;; Org's default sends .pdf to the system app, bypassing pdf-tools.
 (after! org
   (setf (alist-get "\\.pdf\\'" org-file-apps nil nil #'equal) 'emacs))
+
+;;; Markdown ───────────────────────────────────────────────────────────────────
+;; Doom's ligatures module covers code modes only, so README.md showed `->'
+;; and `!=' as two characters. Markdown gets arrows and comparisons, which
+;; are code there; not the rest of Doom's list, since the font would also
+;; join Markdown's own syntax (`**', `##', `---' rules and tables).
+;; gfm-mode derives from markdown-mode, so it's covered too.
+(after! ligature
+  (ligature-set-ligatures
+   'markdown-mode
+   '("->" "<-" "=>" "<=" ">=" "==" "!=" "===" "!==" "::" ":="
+     "->>" "<<-" "<->" "<=>" "==>" "<==" "...")))
