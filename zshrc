@@ -15,16 +15,23 @@ plugins=(
     zsh-syntax-highlighting
 )
 
-# Catppuccin Mocha for zsh-syntax-highlighting: the role colours of
-# catppuccin/zsh-syntax-highlighting's Mocha theme (commit 7926c3d3e17d),
-# grouped by role instead of pasted line by line. Set before oh-my-zsh loads
-# the plugin, whose defaults only fill unset styles.
+# ember for zsh-syntax-highlighting, grouped by role (the roles follow
+# catppuccin/zsh-syntax-highlighting's). Commands take ember's function
+# colour, options its constants, strings its strings, as in Emacs. Set
+# before oh-my-zsh loads the plugin, whose defaults only fill unset styles.
 ZSH_HIGHLIGHT_HIGHLIGHTERS=(main cursor)
 typeset -gA ZSH_HIGHLIGHT_STYLES
 () {
-    local fg='#cdd6f4' comment='#585b70' command='#a6e3a1' option='#fab387'
-    local substitution='#cba6f7' separator='#f38ba8' string='#f9e2af'
-    local error='#eba0ac'
+    # BEGIN ember:colours (theme/build.py writes this block from theme/palette.toml)
+    local fg='#dce0e5'
+    local comment='#858b93'
+    local command='#5fa1f3'
+    local option='#eb883b'
+    local substitution='#c374d5'
+    local separator='#3ebfc6'
+    local string='#61bd67'
+    local error='#eb6459'
+    # END ember:colours
     ZSH_HIGHLIGHT_STYLES[comment]="fg=$comment"
     local style
     for style in alias suffix-alias global-alias function command \

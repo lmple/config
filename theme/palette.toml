@@ -1,0 +1,53 @@
+# ember: the one palette for Emacs, the terminals and the desktop.
+# Edit here, then run theme/build.py, which checks the contrast targets
+# below and rewrites every app's colours (README, "Theme").
+#
+# Picked in OKLCH, where lightness is what the eye sees: the hues share a
+# lightness band, so none shouts over the others, and their chroma is high
+# enough to read as colour rather than pastel.
+
+# Greys, slightly cool, from the background up to the text
+[neutral]
+bg = "#0c0f12"      # editor and terminal background
+bg_alt = "#121519"  # bars, popups, the mode line
+surface = "#1d2126" # selection, current line, hovered items
+border = "#2c3136"  # window borders, separators
+fg_dim = "#676c73"  # line numbers, inactive tabs and text
+comment = "#858b93" # code comments, secondary text
+fg = "#dce0e5"      # text
+
+# The terminal's normal 8 hues, and the syntax colours
+[hue]
+red = "#eb6459"
+orange = "#eb883b"
+yellow = "#e6b731"
+green = "#61bd67"
+cyan = "#3ebfc6"
+blue = "#5fa1f3"
+magenta = "#c374d5"
+
+# The terminal's bright 8: the same hues, lighter
+[bright]
+red = "#ff8579"
+orange = "#faa365"
+yellow = "#f4cc64"
+green = "#81d584"
+cyan = "#5ddae0"
+blue = "#82baff"
+magenta = "#d892e8"
+
+# Code: five colours, everything else in fg. Values name a [hue].
+[syntax]
+keyword = "magenta"
+string = "green"
+function = "blue"
+constant = "orange" # numbers, booleans, constants
+type = "cyan"
+
+# Minimum contrast against bg (WCAG ratio, 1 to 21). A hue or bright
+# colour must reach `hue`; build.py fails on any miss.
+[contrast]
+fg = 12.0
+comment = 5.0
+fg_dim = 3.0
+hue = 4.5

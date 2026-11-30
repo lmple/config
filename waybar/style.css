@@ -1,28 +1,9 @@
-/* @accent, the accent named in theme/accent: theme/apply-accent.sh writes
-   accent.css (gitignored), which GTK only allows as the file's first rule. */
-@import url("accent.css");
-
-/* Catppuccin Mocha (https://catppuccin.com/palette), named as in its palette:
-   only the colours used here. The selected workspace is the accent on mantle,
-   like the selected tab in zellij's catppuccin-mocha-accent theme. */
-@define-color base #1e1e2e;
-@define-color mantle #181825;
-@define-color surface0 #313244;
-@define-color surface1 #45475a;
-@define-color overlay0 #6c7086;
-@define-color overlay2 #9399b2;
-@define-color subtext0 #a6adc8;
-@define-color text #cdd6f4;
-@define-color red #f38ba8;
-@define-color maroon #eba0ac;
-@define-color peach #fab387;
-@define-color yellow #f9e2af;
-@define-color green #a6e3a1;
-@define-color teal #94e2d5;
-@define-color sapphire #74c7ec;
-@define-color blue #89b4fa;
-@define-color lavender #b4befe;
-@define-color pink #f5c2e7;
+/* The ember palette (theme/palette.toml): theme/build.py writes colors.css,
+   which GTK only allows as the file's first rule. It names the greys bg,
+   bg_alt, surface, border, fg_dim, comment and fg, the hues red to magenta,
+   their bright_ variants, and accent (theme/accent). The selected workspace
+   is the accent on bg_alt, like the selected tab in zellij. */
+@import url("colors.css");
 
 * {
     font-family: "JetBrainsMono Nerd Font", "Noto Sans", monospace;
@@ -33,8 +14,8 @@
 }
 
 window#waybar {
-    background-color: alpha(@base, 0.92);
-    color: @text;
+    background-color: alpha(@bg, 0.92);
+    color: @fg;
     border-radius: 10px;
     transition: background-color 0.3s ease;
 }
@@ -60,8 +41,8 @@ window#waybar {
 #power-profiles-daemon,
 #custom-gpu,
 #custom-power {
-    background-color: @surface0;
-    color: @text;
+    background-color: @surface;
+    color: @fg;
     padding: 2px 10px;
     border-radius: 8px;
     margin: 4px 2px;
@@ -70,37 +51,37 @@ window#waybar {
 /* Workspaces */
 #workspaces button {
     padding: 0 6px;
-    color: @overlay0;
+    color: @fg_dim;
     border-radius: 6px;
     transition: all 0.2s;
 }
 
 #workspaces button.active {
-    color: @mantle;
+    color: @bg_alt;
     background-color: @accent;
 }
 
 #workspaces button:hover {
-    color: @text;
-    background-color: @surface1;
+    color: @fg;
+    background-color: @border;
 }
 
 /* Window title */
 #window {
-    color: @subtext0;
+    color: @comment;
     padding: 2px 10px;
     margin: 4px 2px;
 }
 
 /* Clock */
 #clock {
-    color: @lavender;
+    color: @bright_blue;
     font-weight: 500;
 }
 
 /* CPU */
 #cpu {
-    color: @peach;
+    color: @orange;
 }
 
 #cpu.warning {
@@ -111,14 +92,14 @@ window#waybar {
     color: @red;
 }
 
-/* GPU (gpu.sh): grey when idle, peach like the CPU when busy, red once
+/* GPU (gpu.sh): grey when idle, orange like the CPU when busy, red once
    VRAM is nearly full, dim while a laptop's dGPU sleeps */
 #custom-gpu.idle {
-    color: @overlay2;
+    color: @comment;
 }
 
 #custom-gpu.busy {
-    color: @peach;
+    color: @orange;
 }
 
 #custom-gpu.full {
@@ -126,7 +107,7 @@ window#waybar {
 }
 
 #custom-gpu.asleep {
-    color: @overlay0;
+    color: @fg_dim;
 }
 
 /* Memory */
@@ -136,7 +117,7 @@ window#waybar {
 
 /* Temperature */
 #temperature {
-    color: @maroon;
+    color: @bright_red;
 }
 
 #temperature.critical {
@@ -146,12 +127,12 @@ window#waybar {
 
 /* Disk */
 #disk {
-    color: @overlay2;
+    color: @comment;
 }
 
 /* Network */
 #network {
-    color: @sapphire;
+    color: @cyan;
 }
 
 #network.disconnected {
@@ -160,11 +141,11 @@ window#waybar {
 
 /* Audio */
 #pulseaudio {
-    color: @pink;
+    color: @magenta;
 }
 
 #pulseaudio.muted {
-    color: @overlay0;
+    color: @fg_dim;
 }
 
 /* Screen brightness: the palette's sunniest colour */
@@ -201,7 +182,7 @@ window#waybar {
 
 /* Last, so plugging in at a low level shows charging, not the alarm */
 #battery.charging {
-    color: @teal;
+    color: @bright_cyan;
 }
 
 /* Power profile: colour says which one is on */
@@ -225,7 +206,7 @@ window#waybar {
 /* Submap indicator: the accent, like the selected workspace */
 #submap {
     background-color: @accent;
-    color: @mantle;
+    color: @bg_alt;
     padding: 2px 10px;
     border-radius: 8px;
     margin: 4px 2px;

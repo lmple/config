@@ -10,8 +10,8 @@
   `emacs --debug-init` opens the debugger on it.
 - After a pull that changes `doom/packages.el` or `doom/init.el`, and after
   pacman upgrades Emacs, run `doom sync` and restart the daemon. Without
-  Catppuccin installed, Emacs falls back to `modus-vivendi` and says so in
-  `*Warnings*`. If a frame still opens blank and closes, `emacs --fg-daemon`
+  doom-themes installed, which ember needs, Emacs falls back to
+  `modus-vivendi` and says so in `*Warnings*`. If a frame still opens blank and closes, `emacs --fg-daemon`
   in a terminal prints the error.
 - `C-c o s` opens a workspace named after a host from `~/.ssh/config`: Dired
   of its home over TRAMP on the left (by hand: `C-x d`, then `/ssh:` and TAB),
@@ -164,16 +164,7 @@ linked into `~/.config` by `install.sh`.
   90% full; hidden without one, and a sleeping laptop dGPU isn't woken.
 - Notifications are mako's, top right. The battery warns at 15% and, until
   clicked, at 5%, even over a fullscreen window.
-- Everything is Catppuccin Mocha: Emacs, the terminal (Alacritty, zellij,
-  starship, zsh highlighting) and the desktop. `waybar/style.css` names the
-  palette, and mako, hyprlock and the window borders use the same values.
-- The accent (red) marks the active workspace and window, the
-  lock screen ring and zellij's selected tab and pane. To change it, put
-  another Mocha accent in `theme/accent` (red, mauve, blue… the file lists
-  all 14) and run `hyprctl reload`; new zellij sessions follow. A wrong name
-  shows an error and keeps the last good accent. `theme/apply-accent.sh`
-  writes the gitignored files the apps read; Hyprland runs it on every load
-  and `install.sh` on setup.
+- Colours are ember, this repo's own theme (see [Theme](#theme)).
 - Wallpaper: `~/Pictures/wallpaper.jpg`, a symlink per machine (black
   without it). Change it with `ln -sf <image> ~/Pictures/wallpaper.jpg`, then
   `pkill hyprpaper; hyprpaper &`.
@@ -196,9 +187,37 @@ Zellij links a wrapped URL only up to the end of its first row
 | Emacs buffer outside Zellij (`M-x ghostel`) | `C-c o u` |
 | Alacritty | `Shift`+click (Shift is needed inside Zellij), `Ctrl+Shift+O` opens, `Ctrl+Shift+Y` copies |
 
-Claude Code follows the terminal's Catppuccin colours with `/theme` → "Dark
+Claude Code follows the terminal's ember colours with `/theme` → "Dark
 mode (ANSI colors only)". The choice lives in `~/.claude.json`, outside this
 repo, so pick it once per machine.
+
+## Theme
+
+ember is near-black with slightly cool greys and clear, saturated hues, the
+same in Emacs, Alacritty, zellij, starship, zsh highlighting, Waybar, the
+window borders, hyprlock and mako.
+
+- `theme/palette.toml` holds every colour: seven greys from the background
+  to the text, seven hues with brighter variants for the terminal, the five
+  syntax colours (each names a hue) and the contrast targets.
+- `theme/accent` names the hue that marks the active workspace and window,
+  the lock screen ring, zellij's selected tab and pane, notification borders
+  and Emacs's mode line bar (orange; any of the seven).
+- `theme/build.py` checks the palette (each colour's contrast against the
+  background: text 12:1, comments 5:1, line numbers 3:1, hues 4.5:1) and
+  writes the apps' colours. Whole files: `alacritty/theme.toml`,
+  `zellij/themes/ember.kdl`, `waybar/colors.css`, `hypr/colors.conf` and
+  `colors.lua`, `doom/themes/ember-theme.el`. Marked blocks (`# BEGIN
+  ember:…`) in `starship.toml`, `zshrc` and `mako/config`; the rest of those
+  files stays hand-written. The outputs are committed, so a clone works
+  before any build.
+- After editing either file, `hyprctl reload` runs the build and reloads
+  the borders, Waybar and mako; a palette error shows as a notification and
+  the last good colours stay. Alacritty reloads by itself; new zellij
+  sessions, new shells and a restarted Emacs daemon pick up the rest.
+  Outside Hyprland, run `theme/build.py --verbose`.
+- `theme/build.py --check` fails when an output is out of date, and
+  `cd theme && pytest` runs its tests.
 
 ## Local LLM (llama.cpp)
 

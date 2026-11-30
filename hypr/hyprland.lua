@@ -53,39 +53,36 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("emacs --daemon")
 end)
 
--- ─── Accent ──────────────────────────────────────────────────────────────────
--- theme/accent names the Catppuccin Mocha accent. theme/apply-accent.sh turns
--- it into the files Waybar, hyprlock and zellij read and prints its hex,
--- which becomes the active border. It runs on every load, so `hyprctl reload`
--- applies a new accent. Its exit status can't be read here (Hyprland reaps
--- its children first), so success is output that is exactly one hex colour.
-local function apply_accent()
+-- ─── Theme ───────────────────────────────────────────────────────────────────
+-- theme/build.py turns theme/palette.toml and theme/accent into every app's
+-- colours, this file's included (hypr/colors.lua). It runs on every load, so
+-- `hyprctl reload` applies a palette or accent change. Its exit status can't
+-- be read here (Hyprland reaps its children first), so success is no output.
+-- On a failure it writes nothing, and the last good colours stay in use.
+local repo = '"$(dirname "$(realpath "$HOME/.config/hypr")")"'
+local function build_theme()
     -- An error raised here would stop the rest of this file loading, keys
     -- included, so a failure is reported instead
-    local run = io.popen('"$(dirname "$(realpath "$HOME/.config/hypr")")/theme/apply-accent.sh" 2>&1')
-    local out = "could not start theme/apply-accent.sh"
+    local run = io.popen(repo .. "/theme/build.py 2>&1")
+    local out = "could not start theme/build.py"
     if run then
         out = run:read("a")
         run:close()
     end
-    local hex = out:match("^(%x%x%x%x%x%x)\n$")
-    if hex then
+    if out == "" then
         -- After a reload Waybar is running; at login it starts later anyway
         os.execute("pkill -USR2 -x waybar")
-        return hex
-    end
-    hl.notification.create({ text = "Accent not applied: " .. out, timeout = 20000, color = "rgba(f38ba8ff)" })
-    -- The script wrote nothing, so hyprlock and Waybar keep the last good
-    -- accent: take the border from the same file
-    local last = io.open(os.getenv("HOME") .. "/.config/hypr/accent.conf")
-    if not last then
+        os.execute("makoctl reload 2>/dev/null")
         return nil
     end
-    local text = last:read("a")
-    last:close()
-    return text:match("rgba%((%x%x%x%x%x%x)ff%)")
+    return out
 end
-local accent = apply_accent()
+local theme_error = build_theme()
+-- Committed, so it exists even before the first build
+local colors = dofile(os.getenv("HOME") .. "/.config/hypr/colors.lua")
+if theme_error then
+    hl.notification.create({ text = "Theme not applied: " .. theme_error, timeout = 20000, color = colors.error })
+end
 
 -- ─── Look and feel ───────────────────────────────────────────────────────────
 hl.config({
@@ -94,11 +91,9 @@ hl.config({
         gaps_out = 5,
         border_size = 2,
         col = {
-            -- The accent (see above) and Catppuccin Mocha surface1. With no
-            -- accent at all (a fresh machine whose first run failed),
-            -- Hyprland's default border shows, next to the error.
-            active_border = accent and ("rgba(" .. accent .. "ff)") or nil,
-            inactive_border = "rgba(45475acc)",
+            -- The accent and ember's border grey (see Theme above)
+            active_border = colors.active_border,
+            inactive_border = colors.inactive_border,
         },
         layout = "dwindle",
         resize_on_border = true,

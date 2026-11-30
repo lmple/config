@@ -1,0 +1,637 @@
+#!/usr/bin/env python3
+"""Build the ember theme: check theme/palette.toml, then write each app's colours.
+
+Every colour lives in palette.toml, and the accent in theme/accent; this
+script is the only thing that turns them into app config. It fails loudly
+on a malformed palette, an unknown accent or a contrast target missed,
+and writes nothing then, so the last good build stays in place.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+THEME_DIR = Path(__file__).resolve().parent
+REPO_DIR = THEME_DIR.parent
+
+NEUTRALS = ("bg", "bg_alt", "surface", "border", "fg_dim", "comment", "fg")
+HUES = ("red", "orange", "yellow", "green", "cyan", "blue", "magenta")
+SYNTAX = ("keyword", "string", "function", "constant", "type")
+CONTRAST = ("fg", "comment", "fg_dim", "hue")
+# The terminal's hues, in ANSI order: there is no orange slot
+ANSI_HUES = ("red", "green", "yellow", "blue", "magenta", "cyan")
+
+HEX = re.compile(r"#[0-9a-f]{6}")
+
+
+class ThemeError(Exception):
+    """A palette or accent that can't be built from; the message says why."""
+
+
+@dataclass(frozen=True)
+class Palette:
+    """The checked contents of palette.toml."""
+
+    neutral: dict[str, str]
+    hue: dict[str, str]
+    bright: dict[str, str]
+    syntax: dict[str, str]
+    contrast: dict[str, float]
+
+    def syntax_hex(self, role: str) -> str:
+        """The hex colour of a syntax role, e.g. "#c374d5" for "keyword"."""
+        return self.hue[self.syntax[role]]
+
+
+def _table(
+    data: dict[str, object], name: str, keys: tuple[str, ...]
+) -> dict[str, object]:
+    """Return table NAME from DATA, which must hold exactly KEYS."""
+    table = data.get(name)
+    if not isinstance(table, dict):
+        raise ThemeError(f"palette: missing table [{name}]")
+    missing = [k for k in keys if k not in table]
+    extra = [k for k in table if k not in keys]
+    if missing or extra:
+        raise ThemeError(
+            f"palette: [{name}] must have exactly {', '.join(keys)}"
+            + (f"; missing {', '.join(missing)}" if missing else "")
+            + (f"; unknown {', '.join(extra)}" if extra else "")
+        )
+    return table
+
+
+def _colours(
+    data: dict[str, object], name: str, keys: tuple[str, ...]
+) -> dict[str, str]:
+    """Return table NAME as lowercase #rrggbb colours."""
+    colours = {}
+    for key, value in _table(data, name, keys).items():
+        if not (isinstance(value, str) and HEX.fullmatch(value.lower())):
+            raise ThemeError(
+                f"palette: [{name}] {key} = {value!r} isn't a #rrggbb colour"
+            )
+        colours[key] = value.lower()
+    return colours
+
+
+def parse_palette(text: str) -> Palette:
+    """Parse and validate palette.toml's TEXT (contrast is checked separately)."""
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as err:
+        raise ThemeError(f"palette: {err}") from err
+    syntax = {}
+    for role, hue in _table(data, "syntax", SYNTAX).items():
+        if hue not in HUES:
+            raise ThemeError(
+                f"palette: [syntax] {role} = {hue!r} isn't one of {', '.join(HUES)}"
+            )
+        syntax[role] = str(hue)
+    contrast = {}
+    for key, value in _table(data, "contrast", CONTRAST).items():
+        if not (isinstance(value, (int, float)) and 1 <= value <= 21):
+            raise ThemeError(
+                f"palette: [contrast] {key} = {value!r} isn't a ratio from 1 to 21"
+            )
+        contrast[key] = float(value)
+    return Palette(
+        neutral=_colours(data, "neutral", NEUTRALS),
+        hue=_colours(data, "hue", HUES),
+        bright=_colours(data, "bright", HUES),
+        syntax=syntax,
+        contrast=contrast,
+    )
+
+
+def relative_luminance(colour: str) -> float:
+    """WCAG 2 relative luminance of a #rrggbb colour, from 0 to 1."""
+
+    def linear(channel: int) -> float:
+        c = channel / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (int(colour[i : i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+
+
+def contrast_ratio(a: str, b: str) -> float:
+    """WCAG 2 contrast ratio between two #rrggbb colours, from 1 to 21."""
+    light, dark = sorted((relative_luminance(a), relative_luminance(b)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def contrast_misses(palette: Palette) -> list[str]:
+    """Each colour below its contrast target against bg, as a message."""
+    bg = palette.neutral["bg"]
+    checks = [
+        (key, palette.neutral[key], palette.contrast[key])
+        for key in ("fg", "comment", "fg_dim")
+    ]
+    checks += [(f"hue.{k}", v, palette.contrast["hue"]) for k, v in palette.hue.items()]
+    checks += [
+        (f"bright.{k}", v, palette.contrast["hue"]) for k, v in palette.bright.items()
+    ]
+    return [
+        f"{name} {colour} is {ratio:.2f}:1 against bg, below {target:g}:1"
+        for name, colour, target in checks
+        if (ratio := contrast_ratio(colour, bg)) < target
+    ]
+
+
+def load_palette(path: Path = THEME_DIR / "palette.toml") -> Palette:
+    """Read the palette at PATH and check its contrast targets."""
+    palette = parse_palette(path.read_text())
+    if misses := contrast_misses(palette):
+        raise ThemeError("contrast:\n  " + "\n  ".join(misses))
+    return palette
+
+
+def parse_accent(text: str) -> str:
+    """The hue named in theme/accent's TEXT: its one line that isn't a comment."""
+    lines = [
+        line.strip()
+        for line in text.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    if len(lines) != 1:
+        raise ThemeError(
+            f"theme/accent must name exactly one hue, it has {len(lines)} lines"
+        )
+    if lines[0] not in HUES:
+        raise ThemeError(
+            f"unknown accent {lines[0]!r} in theme/accent; pick one of: {' '.join(HUES)}"
+        )
+    return lines[0]
+
+
+# ─── Colour helpers ──────────────────────────────────────────────────────────
+
+
+def mix(a: str, b: str, t: float) -> str:
+    """The #rrggbb colour T of the way from A to B (0 is A, 1 is B), in sRGB."""
+    channels = (
+        round(int(a[i : i + 2], 16) * (1 - t) + int(b[i : i + 2], 16) * t)
+        for i in (1, 3, 5)
+    )
+    return "#" + "".join(f"{c:02x}" for c in channels)
+
+
+def rgb(colour: str) -> str:
+    """A #rrggbb colour as "r g b" decimals, zellij's form."""
+    return " ".join(str(int(colour[i : i + 2], 16)) for i in (1, 3, 5))
+
+
+def bare(colour: str) -> str:
+    """A #rrggbb colour without its #, Hyprland's form."""
+    return colour[1:]
+
+
+@dataclass(frozen=True)
+class Theme:
+    """Everything the outputs are written from: the palette and the accent."""
+
+    palette: Palette
+    accent_name: str
+
+    @property
+    def n(self) -> dict[str, str]:
+        return self.palette.neutral
+
+    @property
+    def accent(self) -> str:
+        return self.palette.hue[self.accent_name]
+
+    def terminal16(self) -> dict[str, str]:
+        """The terminal's 16 colours, by Alacritty's names (bright ones prefixed).
+
+        Black is the border grey, so text in "black" still shows; bright black,
+        which zsh's autosuggestions use, is fg_dim.
+        """
+        p = self.palette
+        normal = {"black": self.n["border"]} | {k: p.hue[k] for k in ANSI_HUES}
+        normal["white"] = mix(self.n["comment"], self.n["fg"], 0.6)
+        bright = {"black": self.n["fg_dim"]} | {k: p.bright[k] for k in ANSI_HUES}
+        bright["white"] = self.n["fg"]
+        return normal | {f"bright_{k}": v for k, v in bright.items()}
+
+
+GENERATED = (
+    "Generated by theme/build.py from theme/palette.toml and theme/accent: edit those"
+)
+
+
+# ─── Whole files ─────────────────────────────────────────────────────────────
+
+
+def alacritty(theme: Theme) -> str:
+    n, t16 = theme.n, theme.terminal16()
+    normal = "\n".join(f'{k} = "{t16[k]}"' for k in ("black", *ANSI_HUES, "white"))
+    bright = "\n".join(
+        f'{k} = "{t16["bright_" + k]}"' for k in ("black", *ANSI_HUES, "white")
+    )
+    return f"""# {GENERATED}.
+
+[colors.primary]
+background = "{n["bg"]}"
+foreground = "{n["fg"]}"
+dim_foreground = "{n["comment"]}"
+bright_foreground = "{n["fg"]}"
+
+[colors.cursor]
+text = "{n["bg"]}"
+cursor = "{n["fg"]}"
+
+[colors.vi_mode_cursor]
+text = "{n["bg"]}"
+cursor = "{theme.accent}"
+
+[colors.search.matches]
+foreground = "{n["bg"]}"
+background = "{n["comment"]}"
+
+[colors.search.focused_match]
+foreground = "{n["bg"]}"
+background = "{theme.palette.hue["yellow"]}"
+
+[colors.footer_bar]
+foreground = "{n["fg"]}"
+background = "{n["bg_alt"]}"
+
+[colors.hints.start]
+foreground = "{n["bg"]}"
+background = "{theme.palette.hue["yellow"]}"
+
+[colors.hints.end]
+foreground = "{n["bg"]}"
+background = "{n["comment"]}"
+
+[colors.selection]
+text = "CellForeground"
+background = "{n["surface"]}"
+
+[colors.normal]
+{normal}
+
+[colors.bright]
+{bright}
+"""
+
+
+def zellij(theme: Theme) -> str:
+    n, h, b, t16 = theme.n, theme.palette.hue, theme.palette.bright, theme.terminal16()
+
+    def component(
+        name: str, base: str, background: str | None, emphasis: tuple[str, ...]
+    ) -> str:
+        bg_line = f"background {rgb(background)}" if background else "background 0"
+        lines = [f"base {rgb(base)}", bg_line] + [
+            f"emphasis_{i} {rgb(c)}" for i, c in enumerate(emphasis)
+        ]
+        body = "\n".join(f"            {line}" for line in lines)
+        return f"        {name} {{\n{body}\n        }}"
+
+    emph = (h["orange"], h["cyan"], h["green"], h["magenta"])
+    emph_bright = (b["orange"], b["cyan"], b["green"], b["magenta"])
+    on_colour = (n["bg"],) * 4
+    components = [
+        component("text_unselected", n["fg"], n["bg_alt"], emph),
+        component("text_selected", n["fg"], n["surface"], emph_bright),
+        component("ribbon_selected", n["bg"], theme.accent, on_colour),
+        component("ribbon_unselected", n["fg"], n["surface"], emph),
+        component("ribbon_hover", n["fg"], n["border"], emph_bright),
+        component("table_title", theme.accent, n["bg_alt"], emph),
+        component("table_cell_selected", n["fg"], n["surface"], emph_bright),
+        component("table_cell_unselected", n["fg"], n["bg_alt"], emph),
+        component("list_selected", n["fg"], n["surface"], emph_bright),
+        component("list_unselected", n["fg"], n["bg_alt"], emph),
+        component("frame_selected", theme.accent, None, emph),
+        component("frame_highlight", h["magenta"], None, (h["magenta"],) * 4),
+        component(
+            "exit_code_success",
+            h["green"],
+            None,
+            (h["cyan"], n["bg"], h["magenta"], h["blue"]),
+        ),
+        component(
+            "exit_code_error",
+            h["red"],
+            None,
+            (h["yellow"], h["orange"], h["magenta"], h["cyan"]),
+        ),
+    ]
+    players = list(h.values()) + list(b.values())[:3]
+    player_lines = "\n".join(
+        f"            player_{i} {rgb(c)}" for i, c in enumerate(players, 1)
+    )
+    term_lines = "\n".join(f"            {k} {rgb(v)}" for k, v in t16.items())
+    return f"""// {GENERATED}.
+themes {{
+    ember {{
+{chr(10).join(components)}
+        multiplayer_user_colors {{
+{player_lines}
+        }}
+        terminal_colors {{
+{term_lines}
+        }}
+    }}
+}}
+"""
+
+
+def waybar(theme: Theme) -> str:
+    p = theme.palette
+    lines = [f"@define-color {k} {v};" for k, v in p.neutral.items()]
+    lines += [f"@define-color {k} {v};" for k, v in p.hue.items()]
+    lines += [f"@define-color bright_{k} {v};" for k, v in p.bright.items()]
+    lines.append(f"@define-color accent {theme.accent};")
+    return f"/* {GENERATED}. */\n" + "\n".join(lines) + "\n"
+
+
+def hyprlock(theme: Theme) -> str:
+    n, h = theme.n, theme.palette.hue
+    return f"""# {GENERATED}.
+$accent = rgba({bare(theme.accent)}ff)
+$bg_translucent = rgba({bare(n["bg"])}dd)
+$fg = rgba({bare(n["fg"])}ff)
+$comment_translucent = rgba({bare(n["comment"])}cc)
+$blue = rgba({bare(h["blue"])}ff)
+$red = rgba({bare(h["red"])}ff)
+$yellow = rgba({bare(h["yellow"])}ff)
+"""
+
+
+def hyprland(theme: Theme) -> str:
+    return f"""-- {GENERATED}.
+return {{
+    active_border = "rgba({bare(theme.accent)}ff)",
+    inactive_border = "rgba({bare(theme.n["border"])}cc)",
+    error = "rgba({bare(theme.palette.hue["red"])}ff)",
+}}
+"""
+
+
+def emacs(theme: Theme) -> str:
+    n, h, b, p = theme.n, theme.palette.hue, theme.palette.bright, theme.palette
+
+    def colour(name: str, hex_: str, tty: str) -> str:
+        return f'   ({name:<12} \'("{hex_}" "{hex_}" "{tty}"))'
+
+    palette_lines = [
+        colour("bg", n["bg"], "black"),
+        colour("fg", n["fg"], "brightwhite"),
+        colour("bg-alt", n["bg_alt"], "black"),
+        colour("fg-alt", n["fg_dim"], "white"),
+        colour("base0", mix(n["bg"], "#000000", 0.3), "black"),
+        colour("base1", n["bg_alt"], "brightblack"),
+        colour("base2", mix(n["bg_alt"], n["surface"], 0.5), "brightblack"),
+        colour("base3", n["surface"], "brightblack"),
+        colour("base4", n["border"], "brightblack"),
+        colour("base5", n["fg_dim"], "brightblack"),
+        colour("base6", mix(n["fg_dim"], n["comment"], 0.5), "brightblack"),
+        colour("base7", n["comment"], "brightblack"),
+        colour("base8", mix(n["fg"], "#ffffff", 0.3), "white"),
+        colour("red", h["red"], "red"),
+        colour("orange", h["orange"], "brightred"),
+        colour("green", h["green"], "green"),
+        colour("teal", mix(h["cyan"], h["green"], 0.5), "brightgreen"),
+        colour("yellow", h["yellow"], "yellow"),
+        colour("blue", h["blue"], "brightblue"),
+        colour("dark-blue", mix(h["blue"], n["bg"], 0.55), "blue"),
+        colour("magenta", h["magenta"], "brightmagenta"),
+        colour("violet", b["magenta"], "magenta"),
+        colour("cyan", h["cyan"], "brightcyan"),
+        colour("dark-cyan", mix(h["cyan"], n["bg"], 0.3), "cyan"),
+        colour("accent", theme.accent, "brightred"),
+        colour("region", mix(n["surface"], n["border"], 0.5), "brightblack"),
+        colour("doc", mix(n["comment"], n["fg"], 0.3), "white"),
+    ]
+    # Syntax colours name a hue, which is also one of the variables above
+    syntax = {role: p.syntax[role] for role in SYNTAX}
+    ansi = "\n".join(
+        f'   (ansi-color-{k.replace("_", "-")} :foreground "{v}" :background "{v}")'
+        for k, v in theme.terminal16().items()
+    )
+    return f""";;; ember-theme.el --- ember, near-black with clear colour -*- lexical-binding: t; no-byte-compile: t; -*-
+;;
+;; {GENERATED}.
+;; Built on doom-themes like its doom-one: the variables below are its
+;; palette, and doom-themes-base styles every package's faces from them.
+;;
+;;; Code:
+
+(require 'doom-themes)
+
+(def-doom-theme ember
+  "A near-black, slightly cool theme with clear colour."
+  :family 'ember
+  :background-mode 'dark
+
+  ;; name          default   256       16
+  ({chr(10).join(palette_lines).lstrip()}
+   (grey         base4)
+
+   (highlight    accent)
+   (vertical-bar base4)
+   (selection    base3)
+   (builtin      {syntax["keyword"]})
+   (comments     base7)
+   (doc-comments doc)
+   (constants    {syntax["constant"]})
+   (functions    {syntax["function"]})
+   (keywords     {syntax["keyword"]})
+   (methods      {syntax["function"]})
+   (operators    fg)
+   (type         {syntax["type"]})
+   (strings      {syntax["string"]})
+   (variables    fg)
+   (numbers      {syntax["constant"]})
+   (error        red)
+   (warning      yellow)
+   (success      green)
+   (vc-modified  orange)
+   (vc-added     green)
+   (vc-deleted   red)
+
+   (modeline-fg          fg)
+   (modeline-fg-alt      base5)
+   (modeline-bg          bg-alt)
+   (modeline-bg-inactive bg))
+
+  ;;;; Base theme face overrides
+  (((line-number &override) :foreground base5)
+   ((line-number-current-line &override) :foreground fg)
+   (mode-line :background modeline-bg :foreground modeline-fg)
+   (mode-line-inactive :background modeline-bg-inactive :foreground modeline-fg-alt)
+   (mode-line-emphasis :foreground highlight)
+   (doom-modeline-bar :background highlight)
+   (doom-modeline-buffer-file :inherit 'mode-line-buffer-id :weight 'bold)
+   (doom-modeline-buffer-project-root :foreground green :weight 'bold)
+   (solaire-mode-line-face :inherit 'mode-line :background modeline-bg)
+   (solaire-mode-line-inactive-face :inherit 'mode-line-inactive :background modeline-bg-inactive)
+   ;; ghostel draws with these: the terminal's 16, as in Alacritty
+{ansi})
+
+  ;;;; Base theme variable overrides
+  ())
+
+;;; ember-theme.el ends here
+"""
+
+
+# ─── Blocks inside hand-written files ────────────────────────────────────────
+
+
+def starship(theme: Theme) -> dict[str, str]:
+    n, h, b = theme.n, theme.palette.hue, theme.palette.bright
+    keys = {
+        "background": n["bg"],
+        "current_line": n["surface"],
+        "foreground": n["fg"],
+        "comment": n["comment"],
+        "cyan": h["cyan"],
+        "green": h["green"],
+        "orange": h["orange"],
+        "pink": b["magenta"],
+        "purple": h["magenta"],
+        "red": h["red"],
+        "yellow": h["yellow"],
+    }
+    return {
+        "palette": "[palettes.ember]\n"
+        + "\n".join(f'{k} = "{v}"' for k, v in keys.items())
+    }
+
+
+def zsh(theme: Theme) -> dict[str, str]:
+    n, h, s = theme.n, theme.palette.hue, theme.palette.syntax_hex
+    roles = {
+        "fg": n["fg"],
+        "comment": n["comment"],
+        "command": s("function"),
+        "option": s("constant"),
+        "substitution": s("keyword"),
+        "separator": h["cyan"],
+        "string": s("string"),
+        "error": h["red"],
+    }
+    return {"colours": "\n".join(f"local {k}='{v}'" for k, v in roles.items())}
+
+
+def mako(theme: Theme) -> dict[str, str]:
+    n = theme.n
+    return {
+        "colours": f"background-color={n['bg_alt']}ee\ntext-color={n['fg']}\nborder-color={theme.accent}",
+        "critical": f"border-color={theme.palette.hue['red']}",
+    }
+
+
+WHOLE = {
+    "alacritty/theme.toml": alacritty,
+    "zellij/themes/ember.kdl": zellij,
+    "waybar/colors.css": waybar,
+    "hypr/colors.conf": hyprlock,
+    "hypr/colors.lua": hyprland,
+    "doom/themes/ember-theme.el": emacs,
+}
+BLOCKS = {
+    "starship.toml": starship,
+    "zshrc": zsh,
+    "mako/config": mako,
+}
+
+
+def replace_blocks(text: str, blocks: dict[str, str], where: str) -> str:
+    """TEXT with each `# BEGIN ember:NAME` … `# END ember:NAME` body set to BLOCKS[NAME].
+
+    The body takes the BEGIN line's indentation. Every block must appear
+    exactly once, and the file must have no block BLOCKS doesn't name.
+    """
+    found = set(re.findall(r"^[ \t]*# BEGIN ember:(\S+)", text, flags=re.M))
+    if unknown := found - blocks.keys():
+        raise ThemeError(f"{where}: unknown block(s) {', '.join(sorted(unknown))}")
+    for name, body in blocks.items():
+        pattern = re.compile(
+            rf"^([ \t]*)(# BEGIN ember:{re.escape(name)}\b[^\n]*\n)(.*?)^[ \t]*# END ember:{re.escape(name)}$",
+            flags=re.M | re.S,
+        )
+        matches = pattern.findall(text)
+        if len(matches) != 1:
+            raise ThemeError(
+                f"{where}: expects one '# BEGIN ember:{name}' … '# END ember:{name}' block, found {len(matches)}"
+            )
+
+        def fill(m: re.Match[str], body: str = body, name: str = name) -> str:
+            indent = m.group(1)
+            lines = "".join(
+                f"{indent}{line}\n" if line else "\n" for line in body.split("\n")
+            )
+            return f"{indent}{m.group(2)}{lines}{indent}# END ember:{name}"
+
+        text = pattern.sub(fill, text)
+    return text
+
+
+def render(theme: Theme, repo: Path = REPO_DIR) -> dict[Path, str]:
+    """Every output's full new content, by path. Reads the block files; writes nothing."""
+    out = {repo / path: make(theme) for path, make in WHOLE.items()}
+    for path, make_blocks in BLOCKS.items():
+        out[repo / path] = replace_blocks(
+            (repo / path).read_text(), make_blocks(theme), path
+        )
+    return out
+
+
+def stale(outputs: dict[Path, str]) -> list[Path]:
+    """The outputs whose file is missing or differs from its new content."""
+    return [
+        path
+        for path, text in outputs.items()
+        if not path.exists() or path.read_text() != text
+    ]
+
+
+def write(path: Path, text: str) -> None:
+    """Replace PATH with TEXT in one rename, so an app never reads half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="write nothing; fail if a generated file isn't what a build would write",
+    )
+    parser.add_argument("--verbose", action="store_true", help="name each file written")
+    args = parser.parse_args(argv)
+    try:
+        theme = Theme(load_palette(), parse_accent((THEME_DIR / "accent").read_text()))
+        outputs = render(theme)
+    except (ThemeError, OSError) as err:
+        print(f"build.py: {err}", file=sys.stderr)
+        return 1
+    changed = stale(outputs)
+    if args.check:
+        for path in changed:
+            print(f"build.py: stale: {path.relative_to(REPO_DIR)}", file=sys.stderr)
+        return 1 if changed else 0
+    # Silent on success: hyprland.lua takes any output as an error
+    for path in changed:
+        write(path, outputs[path])
+        if args.verbose:
+            print(f"wrote {path.relative_to(REPO_DIR)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

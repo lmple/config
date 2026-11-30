@@ -1,42 +1,20 @@
 ;;; $DOOMDIR/config.el -*- lexical-binding: t; -*-
 
-;; Catppuccin (catppuccin-theme in packages.el) in its Mocha flavour, which
-;; must be set before Doom loads the theme. Ashen stays vendored in themes/,
-;; so `M-x load-theme RET ashen' still compares the two.
-(setq catppuccin-flavor 'mocha)
+;; ember, the repo's own theme (theme/palette.toml), which theme/build.py
+;; writes to themes/ember-theme.el. It also sets the ansi-color-* faces that
+;; ghostel's terminals inherit, so they match Alacritty.
 ;; Doom loads the theme while the daemon makes a frame, and an error there
 ;; deletes the frame: a missing theme (pulled without `doom sync', or Emacs
-;; upgraded since) left a blank frame that closed at once. modus-vivendi is
-;; built in, so it is always there.
+;; upgraded since) left a blank frame that closed at once. ember is built on
+;; doom-themes, so without it Emacs falls back to the built-in modus-vivendi.
 (setq doom-theme
-      (if (locate-library "catppuccin-theme")
-          'catppuccin
+      (if (locate-library "doom-themes")
+          'ember
         (display-warning 'my/config
-                         "catppuccin-theme isn't installed, run `doom sync'; using modus-vivendi"
+                         "doom-themes isn't installed, run `doom sync'; using modus-vivendi"
                          :error)
         'modus-vivendi))
 
-;; Catppuccin sets term-color-* but not ansi-color-*, which ghostel's
-;; ghostel-color-* faces inherit, so ghostel would fall back to Emacs's bright
-;; defaults. These are alacritty/theme.toml's 16 colours, so a terminal looks
-;; the same in Emacs and Alacritty. Bright is normal but for black and white.
-(custom-theme-set-faces! 'catppuccin
-  '(ansi-color-black          :foreground "#45475a" :background "#45475a")
-  '(ansi-color-red            :foreground "#f38ba8" :background "#f38ba8")
-  '(ansi-color-green          :foreground "#a6e3a1" :background "#a6e3a1")
-  '(ansi-color-yellow         :foreground "#f9e2af" :background "#f9e2af")
-  '(ansi-color-blue           :foreground "#89b4fa" :background "#89b4fa")
-  '(ansi-color-magenta        :foreground "#f5c2e7" :background "#f5c2e7")
-  '(ansi-color-cyan           :foreground "#94e2d5" :background "#94e2d5")
-  '(ansi-color-white          :foreground "#bac2de" :background "#bac2de")
-  '(ansi-color-bright-black   :foreground "#585b70" :background "#585b70")
-  '(ansi-color-bright-red     :foreground "#f38ba8" :background "#f38ba8")
-  '(ansi-color-bright-green   :foreground "#a6e3a1" :background "#a6e3a1")
-  '(ansi-color-bright-yellow  :foreground "#f9e2af" :background "#f9e2af")
-  '(ansi-color-bright-blue    :foreground "#89b4fa" :background "#89b4fa")
-  '(ansi-color-bright-magenta :foreground "#f5c2e7" :background "#f5c2e7")
-  '(ansi-color-bright-cyan    :foreground "#94e2d5" :background "#94e2d5")
-  '(ansi-color-bright-white   :foreground "#a6adc8" :background "#a6adc8"))
 (setq display-line-numbers-type t)
 (setq font-lock-maximum-decoration t)
 (setq org-directory "~/org/")

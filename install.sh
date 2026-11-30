@@ -66,10 +66,9 @@ link gnupg/gpg-agent.conf "$HOME/.gnupg/gpg-agent.conf"
 # A running agent rereads its cache times; with none running, this is a no-op
 gpgconf --reload gpg-agent
 
-# The accent's generated files (theme/accent), so zellij finds its theme
-# before the first Hyprland login, or in a Plasma session; hyprland.lua
-# rewrites them on every load. The hex it prints isn't needed here.
-"$REPO_DIR/theme/apply-accent.sh" >/dev/null
-printf 'accent applied from theme/accent\n'
+# Every app's ember colours are committed, so this only matters after an
+# edit to theme/palette.toml or theme/accent; hyprland.lua runs it on every
+# load too
+"$REPO_DIR/theme/build.py" --verbose
 link agents/AGENTS.md "$HOME/.config/opencode/AGENTS.md"
 link agents/AGENTS.md "$HOME/.pi/agent/AGENTS.md"
