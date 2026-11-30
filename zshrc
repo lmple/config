@@ -79,6 +79,8 @@ eval "$(starship init zsh)"
 # session older than the running Hyprland names an instance that is gone,
 # and `hyprctl reload` can't connect. Point it at the newest live one first.
 hyprctl() {
+    # The glob qualifiers below need zsh's own options, whoever calls this
+    emulate -L zsh
     if [[ -n $XDG_RUNTIME_DIR && ! -d $XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE ]]; then
         local live=($XDG_RUNTIME_DIR/hypr/*(N/om[1]))
         (( $#live )) && export HYPRLAND_INSTANCE_SIGNATURE=${live[1]:t}
