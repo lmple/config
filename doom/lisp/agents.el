@@ -205,25 +205,30 @@ this only schedules one redraw, however many changes come in."
 (with-eval-after-load 'ghostel-status
   (add-hook 'ghostel-program-status-functions #'my/agents--status-changed))
 
+(defun my/agents--go-to (buffer)
+  "Show agent terminal BUFFER in its project's workspace and select it.
+Doom names a project's workspace after it, as the terminals' buffers are;
+a buffer with no such workspace is shown where you are."
+  (let ((workspace (my/agents--project buffer)))
+    (when (and workspace (member workspace (+workspace-list-names)))
+      (+workspace-switch workspace))
+    (if-let* ((window (get-buffer-window buffer)))
+        (select-window window)
+      (switch-to-buffer buffer))))
+
 (defun my/agents-visit ()
   "Jump to the agent on this line, in its project's workspace.
-Doom names a project's workspace after it, as the terminals' buffers are.
 An agent with no buffer in Emacs only says where it runs."
   (interactive)
   (pcase-let ((`(,buffer ,session) (or (tabulated-list-get-id)
                                        (user-error "No agent on this line"))))
     (if (not (buffer-live-p buffer))
         (message "This agent runs in zellij session %s, outside Emacs" session)
-      (let ((workspace (my/agents--project buffer)))
-        ;; main keeps the list on screen. Anywhere else it was shown for the
-        ;; jump only, so it goes, and the layout left behind doesn't keep it.
-        (unless (equal (+workspace-current-name) +workspaces-main)
-          (quit-window))
-        (when (and workspace (member workspace (+workspace-list-names)))
-          (+workspace-switch workspace))
-        (if-let* ((window (get-buffer-window buffer)))
-            (select-window window)
-          (switch-to-buffer buffer))))))
+      ;; main keeps the list on screen. Anywhere else it was shown for the
+      ;; jump only, so it goes, and the layout left behind doesn't keep it.
+      (unless (equal (+workspace-current-name) +workspaces-main)
+        (quit-window))
+      (my/agents--go-to buffer))))
 
 (defvar-keymap my/agents-mode-map
   :parent tabulated-list-mode-map
@@ -280,3 +285,35 @@ or in the selected window when the shell isn't shown either."
 
 (map! :leader
       :desc "Agents" "o a" #'my/agents)
+
+;; The mode line counts, everywhere in Emacs, the terminals whose agent waits
+;; for you, is done or works (ghostel's indicator; hovering names them), so
+;; the list needn't be open to notice. A click on it, or C-c o n, jumps to
+;; the most urgent; again walks the rest. It counts what reports to ghostel,
+;; Emacs's Claude sessions: the agents in zellij show only in the list above.
+(after! ghostel
+  (ghostel-status-indicator-mode +1))
+
+(declare-function ghostel-status-buffers "ghostel-status")
+
+(defun my/agents-next ()
+  "Jump to the next agent needing attention, in its project's workspace.
+The walk of `ghostel-status-next': most urgent first, repeating goes
+through the rest and wraps.  But it switches workspace, as RET in the
+agents list does, where ghostel's shows the terminal in the selected
+window of whatever workspace you are in."
+  (interactive)
+  (require 'ghostel-status)
+  (let* ((buffers (or (ghostel-status-buffers)
+                      (user-error "No agent needs attention")))
+         (next (or (cadr (memq (current-buffer) buffers)) (car buffers))))
+    (if (eq next (current-buffer))
+        (message "Only this agent needs attention")
+      (my/agents--go-to next))))
+
+;; The indicator's click runs ghostel-status-next: make it this walk too,
+;; so the click and C-c o n go to the same place
+(advice-add 'ghostel-status-next :override #'my/agents-next)
+
+(map! :leader
+      :desc "Next agent waiting" "o n" #'my/agents-next)

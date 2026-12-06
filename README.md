@@ -130,6 +130,11 @@ them:
   as running. RET jumps to the agent's project workspace (an agent outside
   Emacs only says which session it's in), `g` refreshes, and it refreshes
   itself every 3 s while shown.
+- Without opening it, the mode line counts the agents waiting for you,
+  done or working (hover to name them). Click it, or press `C-c o n`, to
+  jump to the most urgent in its project's workspace, as RET in the list
+  does; again walks the rest. Only Emacs's Claude
+  sessions report there; the agents in zellij show in the list only.
 - Emacs's Claude is a claude-code-ide session: its edits open in ediff, and it
   sees the open file, the selection, diagnostics and xref. `C-c o c` opens its
   menu. `M-x claude-code-ide` starts another one in the project, under a name
