@@ -1,6 +1,7 @@
 # The default palette, one of theme/palettes/*.toml by name (ember,
-# sanguine, disclosure). A machine picks another in theme/theme.local, the
-# same format and gitignored, so switching there leaves git status clean.
+# sanguine, disclosure, warp). A machine picks another in
+# theme/theme.local, the same format and gitignored, so switching there
+# leaves git status clean.
 # theme/build.py writes the active one into every app; Hyprland runs it on
 # login and on `hyprctl reload`. New zellij sessions and shells, and a
 # restarted Emacs daemon, pick it up. Emacs has every palette as a theme:
