@@ -160,7 +160,7 @@ linked into `~/.config` by `install.sh`.
 | Emacs (a frame on the daemon started at login) | `Super C` |
 | Firefox | `Super B` |
 | Launch an app (wofi) | `Super P` or `Super Space` |
-| Lock | `Super L`; also after 10 min idle and before every suspend |
+| Lock | `Super L`; also after 10 min idle and before every suspend; the screens turn off after 30 min idle and the machine suspends after 1 h (`hypr/hypridle.conf`) |
 | Lock, suspend, log out, reboot, shut down | `Super Escape`, or the bar's power button |
 | Next / previous window, in order (not most-recent first) | `Alt Tab` / `Alt Shift Tab`, or `Super Tab` / `Super Shift Tab` |
 | Focus, move, resize a window | `Super` + arrows, `Super Shift` + `h j k l`, `Super Alt` + `h j k l` |
