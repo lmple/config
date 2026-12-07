@@ -72,5 +72,4 @@ gpgconf --reload gpg-agent
 # theme/theme.local): they are gitignored, so a new clone has none until
 # this runs. hyprland.lua runs it on every load too
 "$REPO_DIR/theme/build.py" --verbose
-link agents/AGENTS.md "$HOME/.config/opencode/AGENTS.md"
 link agents/AGENTS.md "$HOME/.pi/agent/AGENTS.md"

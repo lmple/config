@@ -20,7 +20,7 @@ usage() {
 Usage: ./deps.sh [options]
 
 Without options, installs the base set: distro packages, oh-my-zsh, Node (NVM),
-the coding agents (Claude Code, opencode, pi), npm/pipx tools, uv, Lean,
+the coding agents (Claude Code, pi), npm/pipx tools, uv, Lean,
 Quint and SDKMAN.
 
   --heavy       Also install TeX Live, LanguageTool, PlantUML, Jupyter (several GB)
@@ -210,16 +210,13 @@ nvm_node() {
 with_nvm() { run_sh ". \"$NVM_DIR/nvm.sh\" && $1"; }
 
 # Coding agents, each from its vendor's installer. Skipped once installed:
-# all three update themselves (claude on its own, opencode upgrade, pi update).
+# both update themselves (claude on its own, pi update).
 # zshrc already puts their bin directories on PATH, and ~/.zshrc is this
 # repo's zshrc, so no installer may add its own line there.
 agents() {
   log "Coding agents"
   if [[ ! -x "$HOME/.local/bin/claude" ]]; then
     run_sh 'curl -fsSL https://claude.ai/install.sh | bash'
-  fi
-  if [[ ! -x "$HOME/.opencode/bin/opencode" ]]; then
-    run_sh 'curl -fsSL https://opencode.ai/install | bash -s -- --no-modify-path'
   fi
   # pi needs Node 22.19+, so with NVM's on PATH rather than letting it install
   # its own. It asks through /dev/tty, not stdin, whether to add a PATH line

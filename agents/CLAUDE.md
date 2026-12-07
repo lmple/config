@@ -1,6 +1,6 @@
 # Global Preferences
 
-The rules shared with the other agents (opencode, pi), linked there by
+The rules shared with the other agent (pi), linked there by
 install.sh from agents/AGENTS.md in the config repo:
 @~/.claude/AGENTS.md
 

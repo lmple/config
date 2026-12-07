@@ -13,7 +13,7 @@
 set -euo pipefail
 
 # Basenames of the commands that count as agents
-readonly AGENTS=(claude pi opencode)
+readonly AGENTS=(claude pi)
 
 # Live sessions, one name per line: an EXITED one (lost to a reboot) has no
 # panes to ask about

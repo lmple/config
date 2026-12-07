@@ -129,7 +129,6 @@ alias pi-local='~/.config/pi/local.sh'
 typeset -U path PATH
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="$HOME/.config/emacs/bin:$PATH"
-export PATH="$HOME/.opencode/bin:$PATH"
 export PATH="$HOME/.pi/agent/bin:$PATH"
 export PATH="$HOME/.cargo/bin:$PATH"
 

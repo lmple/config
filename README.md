@@ -20,7 +20,7 @@
   PATH in `zshrc` or installing a new Node, run `doom sync --env` and restart it.
 - Coding rules for every agent (tests, style, README, commits) live in
   `agents/AGENTS.md`, linked by `install.sh` for Claude Code (through
-  `agents/CLAUDE.md`, which adds rtk), opencode and pi. Edit it there; each
+  `agents/CLAUDE.md`, which adds rtk) and pi. Edit it there; each
   agent reads it at the start of its next session. Rules for one project go
   in that project's own `AGENTS.md` or `CLAUDE.md`.
 - Claude Code subagents live in `agents/subagents/`, linked to
@@ -116,7 +116,7 @@ them:
 - A mouse selection in any pane, Emacs included, goes to the clipboard through
   `wl-copy` (`zellij/config.kdl`), not OSC 52, which ghostel ignores.
 - `C-c p p` asks which agent to start after the file picker: RET takes claude,
-  or pick `pi-local` (pi on the local model) or `opencode`. The list is
+  or pick `pi-local` (pi on the local model). The list is
   `my/project-agents` in `doom/lisp/terminals.el`; `my/project-agent` (per
   machine, in `extra_config.el`) is the one offered first. Treemacs opens on
   the left, on the file you picked, and follows the files you open next.
@@ -424,8 +424,8 @@ against:
   The rules and the hook are in `agents/claude-settings.json`, which
   `install.sh` links. Since the hook matches words, a commit message naming gpg is refused as
   well: Claude writes it to a file and uses `git commit -F`.
-- **pi-local** refuses encrypted files, as before. opencode and pi on a cloud
-  model only get the rule in `agents/AGENTS.md`.
+- **pi-local** refuses encrypted files, as before. pi on a cloud model only
+  gets the rule in `agents/AGENTS.md`.
 
 What this doesn't cover:
 - the system clipboard, which any program can read (`wl-paste`);
