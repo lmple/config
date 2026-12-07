@@ -41,6 +41,12 @@ link systemd/llama-server@.service "$HOME/.config/systemd/user/llama-server@.ser
 # directory, linked as a file since ~/.pi/agent also holds pi's logins
 link pi "$HOME/.config/pi"
 link pi/models.json "$HOME/.pi/agent/models.json"
+# What brings pi close to Claude Code (README, "pi on a cloud model"): the
+# extensions every pi loads, the subagents' definitions and their workflows.
+# Whole directories: pi keeps nothing else in them.
+link pi/extensions "$HOME/.pi/agent/extensions"
+link pi/agents "$HOME/.pi/agent/agents"
+link pi/prompts "$HOME/.pi/agent/prompts"
 
 # One set of coding rules for every agent. Each reads its own global file, in
 # a directory that also holds its logins and sessions, so the file is linked,

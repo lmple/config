@@ -326,6 +326,32 @@ it at work only. To set up a machine:
    the default: it goes to `defaultProvider` and `defaultModel` in
    `~/.pi/agent/settings.json`, which is what makes the menu offer `pi`.
 
+What brings it close to Claude Code lives in `pi/extensions/`, linked to
+`~/.pi/agent/extensions`, so every pi loads it (pi-local too, where
+`pi/guard.ts` still allows only its file tools):
+
+- `secrets.ts`: the secrets and credentials rules (see [Secrets](#secrets)).
+- `confirm-bash.ts`: asks before a command that is hard to undo or reaches
+  credentials (recursive or forced `rm`, `sudo`, force-push, `reset
+  --hard`, `curl | sh`, `~/.ssh`...); without a terminal to ask in, it's
+  refused, and the model is told not to look for another way.
+- `status.ts`: tells the terminal what pi does (OSC 7501, as Claude Code
+  does), so the agents list, the mode-line count and notifications show pi
+  working, waiting for you, or done.
+- `plan-mode/`: `/plan` (or `Ctrl+Alt+P`) for a read-only planning mode;
+  pi proposes a numbered plan and asks before executing it;
+  `/plan-steps` shows progress.
+- `todo.ts`: a todo list the model keeps; `/todos` shows it.
+- `subagent/`: a `subagent` tool that hands a task to another pi with its
+  own context, alone, in parallel or chained. The agents are
+  `pi/agents/*.md` (scout, planner, reviewer, worker), the workflows
+  `pi/prompts/*.md` (`/implement`, `/scout-and-plan`,
+  `/implement-and-review`); both use the default model.
+
+`todo.ts`, `plan-mode/` and `subagent/` are pi's own examples (MIT, from
+pi 1.8.0), copied so that what runs is what was reviewed. `node --test
+pi/test/` tests the rest.
+
 ### Add or change a model
 
 Add a section to the presets file and restart the server. The section name is
@@ -439,8 +465,10 @@ against:
   The rules and the hook are in `agents/claude-settings.json`, which
   `install.sh` links. Since the hook matches words, a commit message naming gpg is refused as
   well: Claude writes it to a file and uses `git commit -F`.
-- **pi-local** refuses encrypted files, as before. pi on a cloud model only
-  gets the rule in `agents/AGENTS.md`.
+- **pi**, local or cloud: `pi/extensions/secrets.ts` hands each tool call, in
+  Claude Code's form, to the same `secrets-guard.sh`, so one script decides
+  for both agents, and keeps pi's file tools out of the credential paths
+  `pi/guard.ts` lists. pi-local also refuses every encrypted file itself.
 
 What this doesn't cover:
 - the system clipboard, which any program can read (`wl-paste`);
