@@ -352,6 +352,14 @@ What brings it close to Claude Code lives in `pi/extensions/`, linked to
 pi 1.8.0), copied so that what runs is what was reviewed. `node --test
 pi/test/` tests the rest.
 
+Web access is [pi-web-access](https://pi.dev/packages/pi-web-access),
+pinned to 0.48.0 by `deps.sh` (`pi install`, recorded in pi's
+`settings.json`): `web_search` (Exa by default, no key), `fetch_content`
+(pages, GitHub, PDFs, videos) and `source_check`. It's third-party code
+running inside pi, reviewed at that version: its browser-cookie and remote
+fetching options stay off, and `secrets.ts` checks the local paths
+`fetch_content` is given. pi-local can't use it (`guard.ts`).
+
 ### Add or change a model
 
 Add a section to the presets file and restart the server. The section name is

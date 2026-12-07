@@ -225,6 +225,10 @@ agents() {
   if [[ ! -x "$HOME/.pi/agent/bin/pi" ]]; then
     with_nvm 'curl -fsSL https://pi.dev/install.sh | setsid -w sh'
   fi
+  # pi's web search and page fetching (README, "pi on a cloud model"), pinned:
+  # third-party code that runs inside pi, reviewed at this version. Bump the
+  # version only after reading what changed.
+  with_nvm '"$HOME/.pi/agent/bin/pi" install npm:pi-web-access@0.48.0'
 }
 
 npm_globals() {
