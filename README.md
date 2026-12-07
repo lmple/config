@@ -116,7 +116,9 @@ them:
 - A mouse selection in any pane, Emacs included, goes to the clipboard through
   `wl-copy` (`zellij/config.kdl`), not OSC 52, which ghostel ignores.
 - `C-c p p` asks which agent to start after the file picker: RET takes claude,
-  or pick `pi-local` (pi on the local model). The list is
+  or pick `pi-local` (pi on the local model) or `pi` (pi on its cloud
+  provider, offered only where `~/.pi/agent/settings.json` names one; see
+  [pi on a cloud model](#pi-on-a-cloud-model)). The list is
   `my/project-agents` in `doom/lisp/terminals.el`; `my/project-agent` (per
   machine, in `extra_config.el`) is the one offered first. Treemacs opens on
   the left, on the file you picked, and follows the files you open next.
@@ -310,6 +312,19 @@ those notes, read only (see [Secrets](#secrets)).
 reading runs, `edit`/`write` ask, no `bash`, the same denied paths plus
 `/proc`. Don't `/login llama.cpp` in pi: a stored key wins over the key file
 and goes stale.
+
+### pi on a cloud model
+
+Plain `pi` uses the provider set up on each machine, never in this repo: at
+work GitHub Copilot, at home none (pi-local only), so the agent menu offers
+it at work only. To set up a machine:
+
+1. `pi`, then `/login github-copilot` (leave the domain blank for
+   github.com) and enter the code it shows on GitHub. The login goes to
+   `~/.pi/agent/auth.json`.
+2. `/model`, highlight a Copilot model and press `Ctrl+S` to save it as
+   the default: it goes to `defaultProvider` and `defaultModel` in
+   `~/.pi/agent/settings.json`, which is what makes the menu offer `pi`.
 
 ### Add or change a model
 

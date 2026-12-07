@@ -240,17 +240,39 @@ Any other agent runs in a zellij terminal, and the command also names its
 buffer, \"<project> :: <command>\", and its zellij session, so neither is
 reused for another agent.  Set it per machine in extra_config.el.")
 
-(defvar my/project-agents '("claude" "pi-local")
+(defvar my/project-agents '("claude" "pi-local" "pi")
   "Agent commands `my/project-terminals' lets you pick from.
 Each runs as `my/project-agent' describes.  \"pi-local\" is zshrc's alias
 for pi on the local llama-server: it works because the terminal's zsh
-types the command in.")
+types the command in.  \"pi\" is pi on its cloud provider, offered only
+where it has one (`my/pi-cloud-p').")
+
+(defvar my/pi-settings-file "~/.pi/agent/settings.json"
+  "pi's own settings, per machine: its default provider is set there.")
+
+(defun my/pi-cloud-p ()
+  "Non-nil when plain pi has a default provider other than the local one.
+pi without one would start nowhere useful: at home pi-local is the only
+pi, at work `/login github-copilot' and `/model' set it."
+  (let ((file (expand-file-name my/pi-settings-file)))
+    (when (file-readable-p file)
+      (let ((provider (gethash "defaultProvider"
+                               (with-temp-buffer
+                                 (insert-file-contents file)
+                                 (json-parse-buffer)))))
+        (and (stringp provider) (not (equal provider "llama.cpp")))))))
+
+(defun my/available-project-agents ()
+  "`my/project-agents', without \"pi\" where it has no cloud provider."
+  (if (my/pi-cloud-p)
+      my/project-agents
+    (remove "pi" my/project-agents)))
 
 (defun my/read-project-agent ()
   "Ask which agent to start, `my/project-agent' offered first.
 Asks nothing when `my/project-agents' holds no other agent."
   (let ((agents (cons my/project-agent
-                      (remove my/project-agent my/project-agents))))
+                      (remove my/project-agent (my/available-project-agents)))))
     (if (cdr agents)
         (completing-read
          "Agent: "
