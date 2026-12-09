@@ -95,8 +95,11 @@ nerd_font() {
 
 pkgs_arch() {
   log "Arch packages"
-  # Base tooling (base-devel builds pdf-tools, tree-sitter grammars and AUR packages)
-  pacman_install git base-devel curl wget unzip
+  # Base tooling (base-devel builds pdf-tools, tree-sitter grammars and AUR
+  # packages; SDKMAN's installer refuses to run without zip and unzip)
+  pacman_install git base-devel curl wget zip unzip
+  # xdg-open: links from Ghostty, Emacs and zellij's URL picker (Alt u)
+  pacman_install xdg-utils
   # Shell: zshrc loads starship, pyenv and direnv; fzf/ripgrep/fd back fuzzy search in Emacs;
   # jq parses zellij's pane list for zellij/url-picker.sh
   pacman_install zsh starship pyenv direnv fzf ripgrep fd jq
@@ -128,7 +131,8 @@ pkgs_arch() {
   # Doom web: tidy formats HTML (stylelint and js-beautify come from npm)
   pacman_install tidy
   # Doom org +dragndrop: doctor wants maim/scrot/gnome-screenshot, but on Wayland
-  # config.el takes screenshots with spectacle; scrot only quiets the warning
+  # doom/lisp/documents.el takes screenshots with grim and slurp under
+  # Hyprland, spectacle under Plasma; scrot only quiets the warning
   pacman_install scrot
 }
 
@@ -136,8 +140,9 @@ pkgs_arch() {
 pkgs_apt() {
   local distro=$1
   log "apt packages ($distro)"
-  # Base tooling, plus the -dev libraries needed to build pdf-tools and pyenv Pythons
-  apt_install git build-essential curl wget unzip pkg-config autoconf automake \
+  # Base tooling (SDKMAN's installer refuses to run without zip and unzip),
+  # plus the -dev libraries needed to build pdf-tools and pyenv Pythons
+  apt_install git build-essential curl wget zip unzip xdg-utils pkg-config autoconf automake \
     libpoppler-glib-dev libpng-dev zlib1g-dev libssl-dev libbz2-dev libreadline-dev \
     libsqlite3-dev libncurses-dev xz-utils tk-dev libffi-dev liblzma-dev libxml2-dev
   # Shell: Debian and Ubuntu ship fd as fdfind, link it so Emacs finds it as fd
@@ -173,7 +178,8 @@ pkgs_apt() {
   # Doom web: tidy formats HTML (stylelint and js-beautify come from npm)
   apt_install tidy
   # Doom org +dragndrop: doctor wants maim/scrot/gnome-screenshot, but on Wayland
-  # config.el takes screenshots with spectacle; scrot only quiets the warning
+  # doom/lisp/documents.el takes screenshots with grim and slurp under
+  # Hyprland, spectacle under Plasma; scrot only quiets the warning
   apt_install scrot
 }
 
@@ -218,6 +224,14 @@ agents() {
   if [[ ! -x "$HOME/.local/bin/claude" ]]; then
     run_sh 'curl -fsSL https://claude.ai/install.sh | bash'
   fi
+  # rtk: Claude Code runs `rtk hook claude` before every Bash call
+  # (agents/claude-settings.json), so without it each one reports a hook
+  # error. Its installer puts one static binary in ~/.local/bin, checks its
+  # SHA-256 first, and edits no shell file. ~/.claude/RTK.md comes from
+  # `rtk init -g --no-patch` (README, "Set up a machine").
+  if [[ ! -x "$HOME/.local/bin/rtk" ]]; then
+    run_sh 'curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh'
+  fi
   # pi needs Node 22.19+, so with NVM's on PATH rather than letting it install
   # its own. It asks through /dev/tty, not stdin, whether to add a PATH line
   # to ~/.zshrc (its duplicate check misses zshrc's $HOME form) and whether to
@@ -246,7 +260,8 @@ npm_globals() {
 
 pipx_tools() {
   log "pipx tools"
-  run pipx install ruff mypy pylint basedpyright
+  # pytest: theme/build.py's tests (cd theme && pytest)
+  run pipx install ruff mypy pylint basedpyright pytest
 }
 
 toolchains() {

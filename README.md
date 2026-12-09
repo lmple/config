@@ -41,7 +41,8 @@
   in it; an API key goes in `~/.extra_config`. Its first hook is rtk's,
   `rtk hook claude`, built into the rtk binary (1.x; older versions installed
   a `~/.claude/hooks/rtk-rewrite.sh` script, which a fresh machine doesn't
-  have); without rtk, every Bash call reports a hook error.
+  have); without rtk, every Bash call reports a hook error. `deps.sh` installs
+  it (its official installer, into `~/.local/bin`).
 - `deps.sh` registers the Lean MCP server `lean-lsp` (lean-lsp-mcp, pinned)
   for Claude Code at user scope: proof goals, diagnostics and local search
   without a full `lake build`. Its remote search tools (LeanSearch, Loogle,
@@ -169,6 +170,7 @@ linked into `~/.config` by `install.sh`.
 | Power profile | click the bolt/scale/leaf in the bar: performance, balanced, power saver |
 | Screen brightness | the brightness keys (`Fn F5` / `Fn F6`, held to repeat, also on the lock screen), or scroll on the bar's brightness pill: 5% steps, never below 5% (hidden without a backlight) |
 | Screenshot of a region, then copy it, save it to `~/Pictures/Screenshots`, or both | `Print` or `Super Shift S` |
+| Screenshot of a region into an org file (`org-download-screenshot`) | grim and slurp under Hyprland, spectacle under Plasma (`doom/lisp/documents.el`) |
 | Dismiss a notification | click it |
 | See the agents, and which one waits | Emacs's agents list, in its `main` workspace; `C-c o a` from anywhere in Emacs (see [Terminals and crashes](#terminals-and-crashes)) |
 
