@@ -243,6 +243,14 @@ agents() {
   # third-party code that runs inside pi, reviewed at this version. Bump the
   # version only after reading what changed.
   with_nvm '"$HOME/.pi/agent/bin/pi" install npm:pi-web-access@0.48.0'
+  # The running Emacs as tools for both agents (doom/lisp/emacs-tools.el):
+  # mcp-server-lib's emacsclient script, which the daemon copies to this
+  # fixed path at start. pi-local can't use them (pi/guard.ts).
+  local emacs_mcp="$HOME/.local/share/emacs-mcp/emacs-mcp-stdio.sh"
+  with_nvm "\"\$HOME/.pi/agent/bin/pi\" mcp add emacs -- \"$emacs_mcp\" --server-id=emacs"
+  if ! { [[ -x "$HOME/.local/bin/claude" ]] && "$HOME/.local/bin/claude" mcp get emacs >/dev/null 2>&1; }; then
+    run "$HOME/.local/bin/claude" mcp add emacs --scope user -- "$emacs_mcp" --server-id=emacs
+  fi
 }
 
 npm_globals() {

@@ -5,8 +5,10 @@
 - `doom/config.el` holds the core settings and loads one file per topic from
   `doom/lisp/`: `terminals`, `remote`, `documents` (org, LaTeX, Markdown),
   `lang-python`, `lang-js`, `secrets` (see [Secrets](#secrets)), `llm`,
-  `llm-tools`, `lang-lean`, `lang-quint`. A file that fails to load, `extra_config.el`
-  included, shows as an error in `*Warnings*` and the others still load;
+  `llm-tools`, `emacs-tools` (see [Emacs tools for the
+  agents](#emacs-tools-for-the-agents)), `lang-lean`, `lang-quint`. A file
+  that fails to load, `extra_config.el` included, shows as an error in
+  `*Warnings*` and the others still load;
   `emacs --debug-init` opens the debugger on it.
 - After a pull that changes `doom/packages.el` or `doom/init.el`, and after
   pacman upgrades Emacs, run `doom sync` and restart the daemon. Without
@@ -142,6 +144,36 @@ them:
   sees the open file, the selection, diagnostics and xref. `C-c o c` opens its
   menu. `M-x claude-code-ide` starts another one in the project, under a name
   you pick (`<project> :: claude-ide:<name>`); C-x C-b shows which is which.
+
+## Emacs tools for the agents
+
+The running Emacs is open to the agents, as a Lisp machine was to its user:
+they can look anything up, read its source, see what went wrong, and change
+it live once you approve, so they can explain the system and improve it.
+`doom/lisp/emacs-tools.el` defines the tools once; gptel calls them
+directly, pi and Claude Code over MCP (`emacs` in `pi mcp list` and `claude
+mcp list`, registered by `deps.sh`). pi-local can't use them (`pi/guard.ts`).
+
+| Tool | What it returns |
+| --- | --- |
+| `describe_function` | arguments, the keys bound to it, documentation, file |
+| `function_source` | its Elisp source, with file and line |
+| `describe_variable` | documentation, type, customizable or buffer-local; never the value |
+| `apropos` | the functions and variables whose name matches a regexp |
+| `messages` | the last lines of `*Messages*` |
+| `backtrace` | the last error the debugger caught, and the functions it went through, without their arguments |
+| `eval_elisp` | the value of the code, once you approve it |
+
+- Every `eval_elisp` asks you: Emacs shows the code in `*AI eval*`, sends a
+  notification, and runs it only once you type `yes`. Every request, run,
+  declined or refused, goes to `*AI eval log*`. With no Emacs frame open,
+  it's refused rather than waiting for an answer nobody can give.
+- The MCP server is mcp-server-lib (pinned in `doom/packages.el`), started
+  by the daemon, which copies its emacsclient script to
+  `~/.local/share/emacs-mcp/`. While a prompt waits for you, Emacs answers
+  no other request.
+- Tests: `emacs -Q --batch -l doom/test/emacs-tools-test.el -f
+  ert-run-tests-batch-and-exit`, the MCP tests included.
 
 ## Hyprland desktop
 
@@ -490,6 +522,12 @@ against:
   Claude Code's form, to the same `secrets-guard.sh`, so one script decides
   for both agents, and keeps pi's file tools out of the credential paths
   `pi/guard.ts` lists. pi-local also refuses every encrypted file itself.
+- **The Emacs tools** (see [Emacs tools for the agents](#emacs-tools-for-the-agents)):
+  agents reach the running Emacs through them, not through `emacsclient
+  --eval`. `eval_elisp` refuses code naming the secrets, encrypted files or
+  epa/epg without asking, and asks you about the rest; no tool reads a
+  secret file, shows a variable's value, a backtrace's arguments, or a
+  `*Messages*` line naming the secrets.
 
 What this doesn't cover:
 - the system clipboard, which any program can read (`wl-paste`);

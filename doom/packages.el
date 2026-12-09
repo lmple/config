@@ -7,6 +7,10 @@
 ;; wired to Emacs over MCP for diffs, selection and diagnostics
 (package! claude-code-ide
   :recipe (:host github :repo "manzaltu/claude-code-ide.el"))
+;; An MCP server inside Emacs (lisp/emacs-tools.el): pi and Claude Code reach
+;; the Emacs tools through its emacsclient script. Pinned to the reviewed
+;; commit: it dispatches agents' requests into the running Emacs.
+(package! mcp-server-lib :pin "e93ef3a2c0b9d4e965321608f2b1c19ea655bb52")
 
 ;;; Python
 (package! pyvenv-auto)

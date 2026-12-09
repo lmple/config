@@ -123,6 +123,9 @@ still resolves FILE against this file's directory."
 (my/load! "lisp/lang-js")
 (my/load! "lisp/llm")
 (my/load! "lisp/llm-tools")
+;; The running Emacs as tools for gptel, pi and Claude Code (after
+;; lisp/llm-tools, whose gptel tool list it extends)
+(my/load! "lisp/emacs-tools")
 (my/load! "lisp/lang-lean")
 (my/load! "lisp/lang-quint")
 
