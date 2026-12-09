@@ -64,7 +64,7 @@ Opt-in extras, combinable:
 
 | Flag | Adds |
 | --- | --- |
-| `--heavy` | TeX Live, LanguageTool (Arch), PlantUML, Jupyter: several GB |
+| `--heavy` | TeX Live, LanguageTool (Arch), PlantUML: several GB |
 | `--firewall` | ufw: deny inbound, allow outbound |
 | `--clamav` | ClamAV with its signature updater and daemon (about 1 GB of RAM); scan by hand with `clamdscan --multiscan --fdpass <path>` |
 | `--llama` | llama.cpp from the llama.app installer, on every distro, see [Local LLM](#local-llm-llamacpp) |

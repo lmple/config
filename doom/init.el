@@ -57,7 +57,6 @@
  biblio
  debugger
  direnv
- ein
  (eval +overlay)
  lookup
  llm
@@ -82,7 +81,7 @@
  (javascript +lsp +tree-sitter)
  latex
  markdown
- (org +brain +dragndrop +gnuplot +journal +jupyter +noter +pandoc +present +pretty +roam)
+ (org +brain +dragndrop +gnuplot +journal +noter +pandoc +present +pretty +roam)
  plantuml
  graphviz
  (python +lsp +pyright +pyenv +tree-sitter)

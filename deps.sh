@@ -23,7 +23,7 @@ Without options, installs the base set: distro packages, oh-my-zsh, Node (NVM),
 the coding agents (Claude Code, pi), npm/pipx tools, uv, Lean,
 Quint and SDKMAN.
 
-  --heavy       Also install TeX Live, LanguageTool, PlantUML, Jupyter (several GB)
+  --heavy       Also install TeX Live, LanguageTool, PlantUML (several GB)
   --firewall    Also install and configure ufw (deny inbound, allow outbound)
   --clamav      Also install ClamAV and enable its signature updater and
                 scanning daemon (clamd, about 1 GB of RAM); scans are manual
@@ -323,8 +323,8 @@ heavy() {
     # modules let texlab format with latexindent.
     pacman_install texlive texlive-langfrench biber texlab \
       perl-yaml-tiny perl-file-homedir
-    # Grammar checking, PlantUML, Jupyter (ein)
-    pacman_install languagetool plantuml jupyter-notebook
+    # Grammar checking, PlantUML
+    pacman_install languagetool plantuml
   else
     # texlive-full is the full TeX Live, every language included, and already
     # pulls in latexmk, chktex and biber
@@ -334,9 +334,9 @@ heavy() {
     if [[ "$distro" == ubuntu ]]; then
       apt_install texlab
     fi
-    # PlantUML, Jupyter (ein); LanguageTool is not packaged on Debian or
-    # Ubuntu, Doom's grammar module just warns without it
-    apt_install plantuml jupyter-notebook
+    # PlantUML; LanguageTool is not packaged on Debian or Ubuntu, Doom's
+    # grammar module just warns without it
+    apt_install plantuml
   fi
 }
 
