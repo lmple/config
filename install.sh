@@ -47,12 +47,15 @@ link pi/models.json "$HOME/.pi/agent/models.json"
 link pi/extensions "$HOME/.pi/agent/extensions"
 link pi/agents "$HOME/.pi/agent/agents"
 link pi/prompts "$HOME/.pi/agent/prompts"
+# The orchestrator's rules for handing tasks to the worker subagent
+link pi/APPEND_SYSTEM.md "$HOME/.pi/agent/APPEND_SYSTEM.md"
 
 # One set of coding rules for every agent. Each reads its own global file, in
 # a directory that also holds its logins and sessions, so the file is linked,
 # not the directory. Claude Code doesn't read AGENTS.md: its CLAUDE.md imports
-# it and adds what only Claude needs. Subagents are Claude Code only, and
-# ~/.claude/agents holds nothing else, so that directory is linked whole.
+# it and adds what only Claude needs. Claude Code's subagents (pi's are
+# above) are the only thing in ~/.claude/agents, so that directory is linked
+# whole.
 link agents/AGENTS.md "$HOME/.claude/AGENTS.md"
 link agents/CLAUDE.md "$HOME/.claude/CLAUDE.md"
 link agents/subagents "$HOME/.claude/agents"

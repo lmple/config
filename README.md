@@ -348,7 +348,18 @@ What brings it close to Claude Code lives in `pi/extensions/`, linked to
   own context, alone, in parallel or chained. The agents are
   `pi/agents/*.md` (scout, planner, reviewer, worker), the workflows
   `pi/prompts/*.md` (`/implement`, `/scout-and-plan`,
-  `/implement-and-review`); both use the default model.
+  `/implement-and-review`); all use the default model but the worker.
+
+Like Claude Code with its `implementer`, pi splits the work: the default
+model (saved with Ctrl+S, a top Copilot model) orchestrates, and hands small,
+fully specified tasks to the `worker` subagent (`pi/agents/worker.md`) on a
+cheaper model, `model: sonnet` (a pattern over the Copilot models; change it
+there if the plan names it otherwise, e.g. `gpt-5-mini`, and `pi
+--list-models` shows them). The worker has no `subagent` tool, so it never
+delegates in turn. The rules for when to delegate, reviewing its diff, and
+parallel workers in their own git worktrees are in `pi/APPEND_SYSTEM.md`,
+linked to `~/.pi/agent/APPEND_SYSTEM.md`. pi-local, whose own
+`--append-system-prompt` replaces that file, doesn't delegate.
 
 `todo.ts`, `plan-mode/` and `subagent/` are pi's own examples (MIT, from
 pi 1.8.0), copied so that what runs is what was reviewed. `node --test
