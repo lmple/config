@@ -1,0 +1,18 @@
+# %UserProfile%\.wslconfig on Windows, put there by deps.sh on a WSL2 install
+# (README, "WSL2"). WSL reads it when it starts: `wsl --shutdown`, then
+# reopen. Sections as in learn.microsoft.com/windows/wsl/wsl-config.
+
+[wsl2]
+# The same localhost on both sides, and better behaviour with VPNs
+# (Windows 11 22H2 or later; ignored before)
+networkingMode=mirrored
+# Per machine, if the defaults (half the RAM, every core) don't suit:
+# memory=16GB
+# processors=8
+
+[experimental]
+# Give memory WSL no longer uses back to Windows slowly, instead of
+# dropping the whole page cache at once
+autoMemoryReclaim=gradual
+# The virtual disk shrinks again when files are deleted
+sparseVhd=true

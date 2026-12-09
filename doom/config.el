@@ -44,6 +44,17 @@ Read from the repo that this config directory links into."
 (setq doom-font (font-spec :family "FiraCode Nerd Font" :size 13)
       doom-big-font (font-spec :family "FiraCode Nerd Font" :size 20))
 
+;; WSL2 (README, "WSL2"): links open in Windows' browser, through wslu's
+;; wslview, as the shell's do (zshrc's BROWSER)
+(when (and (file-readable-p "/proc/sys/kernel/osrelease")
+           (string-match-p "[Mm]icrosoft"
+                           (with-temp-buffer
+                             (insert-file-contents "/proc/sys/kernel/osrelease")
+                             (buffer-string)))
+           (executable-find "wslview"))
+  (setq browse-url-browser-function #'browse-url-generic
+        browse-url-generic-program "wslview"))
+
 ;; Ctrl+click → go to definition
 (global-set-key [C-down-mouse-1] #'ignore)
 (global-set-key [C-mouse-1] (lambda (event)

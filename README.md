@@ -55,7 +55,7 @@
 ## Setup
 
 ```sh
-./deps.sh                     # packages, oh-my-zsh, Node, coding agents, Lean, Quint, SDKMAN, ...
+./deps.sh                     # packages, oh-my-zsh, Node, coding agents, Lean, Quint, SDKMAN, ... (and WSL settings on WSL2)
 ./install.sh                  # symlink the configs into ~ and ~/.config
 ./deps.sh --skip-base --doom  # Doom Emacs, once ~/.config/doom points at this repo
 ```
@@ -255,6 +255,33 @@ console, in the active theme, without KDE.
 - `Super M` quits Hyprland without asking.
 - `Hyprland --verify-config -c hypr/hyprland.lua` checks syntax and option
   names, not dispatcher arguments.
+
+## WSL2
+
+On a WSL2 install (Ubuntu at work), `./deps.sh` adds a WSL step to the base
+set: WSL's defaults, not this config, made the shell and Emacs slow there.
+
+- `wsl/wsl.conf` becomes `/etc/wsl.conf`: no Windows PATH
+  (`appendWindowsPath=false`), whose `/mnt/c` directories the shell,
+  starship and Emacs searched for every command, and systemd for the user
+  services (llama-server). zshrc names the Windows tools still wanted:
+  `explorer`, `cmd`, `powershell`, `wsl`, `clip`.
+- `wsl/wslconfig` becomes Windows' `%UserProfile%\.wslconfig`: mirrored
+  networking (the same localhost on both sides, better with VPNs; Windows
+  11 22H2+), memory given back to Windows gradually, a virtual disk that
+  shrinks again. Memory and processors are left commented, per machine.
+- Neither file replaces one with other settings: the step stops and shows
+  both, to merge by hand.
+- `wslu`'s `wslview` opens links in Windows' browser, from the shell
+  (`BROWSER`) and from Emacs.
+- WSL reads these at its next start: in Windows `wsl --shutdown`, reopen
+  the distro, then `doom env` (its snapshot still holds the old PATH) and
+  restart the Emacs daemon.
+- Keep projects in `~`: anything under `/mnt/c` crosses into Windows on
+  every file access. If IT allows it, excluding WSL's virtual disk from
+  Windows Defender's scans helps too.
+- To compare before and after: `time zsh -i -c exit`, and Emacs's startup
+  time in `*Messages*`. `echo $PATH` shows no `/mnt/c` once it's applied.
 
 ## Long URLs
 

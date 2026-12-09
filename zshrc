@@ -132,6 +132,19 @@ export PATH="$HOME/.config/emacs/bin:$PATH"
 export PATH="$HOME/.pi/agent/bin:$PATH"
 export PATH="$HOME/.cargo/bin:$PATH"
 
+# WSL2 (README, "WSL2"): wsl/wsl.conf leaves the Windows PATH out, since
+# searching its /mnt/c directories made every command and prompt slow. The
+# few Windows tools wanted are named here instead, by their full paths, and
+# links open in Windows' browser through wslu's wslview.
+if [[ -r /proc/sys/kernel/osrelease && "$(</proc/sys/kernel/osrelease)" == *[Mm]icrosoft* ]]; then
+    explorer() { /mnt/c/Windows/explorer.exe "$@" }
+    cmd() { /mnt/c/Windows/System32/cmd.exe "$@" }
+    powershell() { /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe "$@" }
+    wsl() { /mnt/c/Windows/System32/wsl.exe "$@" }
+    clip() { /mnt/c/Windows/System32/clip.exe "$@" }
+    export BROWSER=wslview
+fi
+
 # PyEnv
 export PYENV_ROOT="$HOME/.pyenv"
 export PATH="$PYENV_ROOT/bin:$PATH"

@@ -64,6 +64,16 @@ run_sh() {
   "$DRY_RUN" || bash -o pipefail -c "$1"
 }
 
+# WSL2: Microsoft's kernel says so in its release. DEPS_WSL=1|0 overrides,
+# to try the WSL step with --dry-run on another machine.
+is_wsl() {
+  case "${DEPS_WSL:-}" in
+    1) return 0 ;;
+    0) return 1 ;;
+  esac
+  grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null
+}
+
 detect_distro() {
   if [[ -n "${DEPS_DISTRO:-}" ]]; then
     printf '%s\n' "$DEPS_DISTRO"
@@ -321,6 +331,49 @@ base() {
   pipx_tools
   toolchains
   sdkman
+  # if, not `&&`: bash disables `set -e` inside a function called from a && list
+  if is_wsl; then wsl_setup "$distro"; fi
+}
+
+# Put SRC at DEST (with sudo when the third argument is "sudo") unless DEST
+# already holds the same; a DEST with other contents stops the script with
+# both shown, to merge by hand: it may hold settings of its own.
+install_unless_different() {
+  local src=$1 dest=$2 sudo=${3:-}
+  if [[ ! -e "$dest" ]]; then
+    run ${sudo:+"$sudo"} install -Dm644 "$src" "$dest"
+  elif cmp -s "$src" "$dest"; then
+    log "$dest already set"
+  else
+    diff -u "$dest" "$src" >&2 || true
+    die "$dest has other settings: merge $src into it by hand (diff above), then rerun"
+  fi
+}
+
+# Windows' %UserProfile%, as a Linux path. cmd.exe by its full path: zshrc's
+# PATH has no Windows directory once wsl.conf is in effect.
+windows_profile() {
+  local cmd=/mnt/c/Windows/System32/cmd.exe
+  if [[ ! -x "$cmd" ]]; then
+    "$DRY_RUN" && { printf '/mnt/c/Users/%%USERNAME%%\n'; return; }
+    die "no $cmd: is this WSL?"
+  fi
+  wslpath "$("$cmd" /c 'echo %UserProfile%' 2>/dev/null | tr -d '\r')"
+}
+
+# WSL2 (README, "WSL2"): its defaults made the shell and Emacs slow. WSL
+# reads both files at its next start, so it ends with the steps only Windows
+# can do.
+wsl_setup() {
+  local distro=$1
+  log "WSL"
+  # wslview: links open in Windows' browser (zshrc's BROWSER, Emacs)
+  if [[ "$distro" != arch ]]; then
+    apt_install wslu
+  fi
+  install_unless_different "$REPO_DIR/wsl/wsl.conf" /etc/wsl.conf sudo
+  install_unless_different "$REPO_DIR/wsl/wslconfig" "$(windows_profile)/.wslconfig"
+  warn "WSL applies these at its next start: in Windows run 'wsl --shutdown', reopen the distro, then run 'doom env' and restart the Emacs daemon"
 }
 
 # ---------------------------------------------------------------- extras
