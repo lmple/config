@@ -70,7 +70,7 @@ Opt-in extras, combinable:
 | `--firewall` | ufw: deny inbound, allow outbound |
 | `--clamav` | ClamAV with its signature updater and daemon (about 1 GB of RAM); scan by hand with `clamdscan --multiscan --fdpass <path>` |
 | `--llama` | llama.cpp from the llama.app installer, on every distro, see [Local LLM](#local-llm-llamacpp) |
-| `--hyprland` | Hyprland, Waybar, hyprlock/hypridle, wofi, Dolphin, nm-applet, power-profiles-daemon, mako, btop (Arch only), see [Hyprland desktop](#hyprland-desktop) |
+| `--hyprland` | Hyprland, Waybar, hyprlock/hypridle, wofi, COSMIC Files, nm-applet, power-profiles-daemon, mako, btop (Arch only), see [Hyprland desktop](#hyprland-desktop) |
 | `--doom` | Doom Emacs core + `doom install` |
 
 `--dry-run` prints the commands without running them; `--help` lists every flag.
@@ -189,7 +189,7 @@ linked into `~/.config` by `install.sh`.
 | Want | Key or click |
 | --- | --- |
 | Terminal: Ghostty, joining zellij's `main` | `Super Return` |
-| Files (Dolphin) | `Super E` |
+| Files: Emacs's dired (dirvish), or COSMIC Files for drag and drop, phones and thumbnails | `Super E`, `Super Shift E` |
 | Emacs (a frame on the daemon started at login) | `Super C` |
 | Firefox | `Super B` |
 | Launch an app (wofi) | `Super P` or `Super Space` |
