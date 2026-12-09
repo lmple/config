@@ -462,6 +462,9 @@ greeter() {
   run sudo install -Dm644 "$REPO_DIR/greetd/pam" /etc/pam.d/greetd
   run sudo install -Dm644 "$REPO_DIR/console/vtrgb" /etc/vtrgb
   run sudo install -Dm644 "$REPO_DIR/systemd/setvtrgb.service" /etc/systemd/system/setvtrgb.service
+  # greetd waits for the boot to finish and has VT1 to itself: no lag, no
+  # boot lines over the login screen
+  run sudo install -Dm644 "$REPO_DIR/systemd/greetd-tty.conf" /etc/systemd/system/greetd.service.d/tty.conf
   # --remember's cache, which tuigreet writes as the greeter user
   run sudo install -d -m 755 -o greeter -g greeter /var/cache/tuigreet
   run sudo systemctl daemon-reload

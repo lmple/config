@@ -204,6 +204,15 @@ console, in the active theme, without KDE.
 - It takes effect at the next boot. If it doesn't come up, log in on a
   console (Ctrl+Alt+F2) and go back to SDDM:
   `sudo systemctl disable greetd && sudo systemctl enable sddm`.
+- greetd waits for the boot to finish and has VT1 to itself
+  (`systemd/greetd-tty.conf`, installed as a drop-in for greetd.service):
+  without it, greetd started mid-boot, felt laggy, and boot lines printed
+  over the login screen.
+- For a quiet boot before it (no kernel or systemd progress on the
+  console), add `quiet loglevel=3 systemd.show_status=auto
+  rd.udev.log_level=3` to `/etc/kernel/cmdline`, then run `sudo
+  reinstall-kernels` (EndeavourOS; `sudo kernel-install add` elsewhere).
+  Not automated: a mistake there can stop the machine from booting.
 
 ```sh
 ./deps.sh --skip-base --hyprland   # Arch only
