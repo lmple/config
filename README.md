@@ -71,6 +71,7 @@ Opt-in extras, combinable:
 | `--clamav` | ClamAV with its signature updater and daemon (about 1 GB of RAM); scan by hand with `clamdscan --multiscan --fdpass <path>` |
 | `--llama` | llama.cpp from the llama.app installer, on every distro, see [Local LLM](#local-llm-llamacpp) |
 | `--hyprland` | Hyprland, Waybar, hyprlock/hypridle, wofi, COSMIC Files, nm-applet, power-profiles-daemon, mako, btop (Arch only), see [Hyprland desktop](#hyprland-desktop) |
+| `--greeter` | greetd + tuigreet instead of SDDM, in the active theme (Arch only; next boot), see [Login screen](#login-screen) |
 | `--doom` | Doom Emacs core + `doom install` |
 
 `--dry-run` prints the commands without running them; `--help` lists every flag.
@@ -180,6 +181,29 @@ mcp list`, registered by `deps.sh`). pi-local can't use them (`pi/guard.ts`).
 A Hyprland session beside Plasma: pick it at the login screen, Plasma stays
 the fallback and keeps its own settings. `hypr/`, `waybar/` and `mako/` are
 linked into `~/.config` by `install.sh`.
+
+### Login screen
+
+Hyprland has no login screen of its own. `./deps.sh --greeter` (Arch)
+replaces SDDM, Plasma's, with greetd and tuigreet: a text login in the
+console, in the active theme, without KDE.
+
+- It remembers the last user and their session; Hyprland is the default.
+  The key hints along its bottom edge pick another session from
+  `/usr/share/wayland-sessions` (Plasma, COSMIC, GNOME, Hyprland under
+  uwsm) or shut down.
+- The colours: `theme/build.py` writes the console's 16 colours
+  (`console/vtrgb`, the background first) and greetd's config
+  (`greetd/config.toml`, the accent named as a console colour, since
+  tuigreet takes names only). The greeter user can't read `~`, so
+  `--greeter` copies them into `/etc`, with `setvtrgb.service`
+  (`systemd/`) setting the colours before greetd starts. Rerun it after
+  switching themes.
+- The login password still unlocks the GNOME keyring and KWallet:
+  `greetd/pam`, installed as `/etc/pam.d/greetd`, has SDDM's keyring lines.
+- It takes effect at the next boot. If it doesn't come up, log in on a
+  console (Ctrl+Alt+F2) and go back to SDDM:
+  `sudo systemctl disable greetd && sudo systemctl enable sddm`.
 
 ```sh
 ./deps.sh --skip-base --hyprland   # Arch only

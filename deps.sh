@@ -31,6 +31,8 @@ Quint and SDKMAN.
                 distro: CUDA/ROCm/Vulkan/CPU build into ~/.local/bin/llama
   --hyprland    Also install the Hyprland desktop: Waybar, lock, idle, wifi
                 and power tools (Arch only)
+  --greeter     Replace SDDM with greetd + tuigreet, a text login screen in
+                the active theme (Arch only; from the next boot)
   --doom        Also install Doom Emacs (run ./install.sh first)
   --skip-base   Skip the base set, e.g. ./deps.sh --skip-base --doom
   --dry-run     Print the commands instead of running them
@@ -440,6 +442,38 @@ hyprland() {
   run sudo systemctl enable --now power-profiles-daemon
 }
 
+# The login screen (README, "Login screen"): greetd + tuigreet, in the active
+# theme, instead of SDDM. The greeter user can't read ~ (mode 700), so it
+# gets copies in /etc. Takes effect at the next boot: switching display
+# managers now would end this session. Rerun after switching themes to
+# recolour it.
+greeter() {
+  local distro=$1
+  log "Login screen (greetd + tuigreet)"
+  if [[ "$distro" != arch ]]; then
+    warn "--greeter is Arch only; skipping"
+    return 0
+  fi
+  # kbd: setvtrgb, which sets the console's colours
+  pacman_install greetd greetd-tuigreet kbd
+  # console/vtrgb and greetd/config.toml, from the active palette
+  run "$REPO_DIR/theme/build.py"
+  run sudo install -Dm644 "$REPO_DIR/greetd/config.toml" /etc/greetd/config.toml
+  run sudo install -Dm644 "$REPO_DIR/greetd/pam" /etc/pam.d/greetd
+  run sudo install -Dm644 "$REPO_DIR/console/vtrgb" /etc/vtrgb
+  run sudo install -Dm644 "$REPO_DIR/systemd/setvtrgb.service" /etc/systemd/system/setvtrgb.service
+  # --remember's cache, which tuigreet writes as the greeter user
+  run sudo install -d -m 755 -o greeter -g greeter /var/cache/tuigreet
+  run sudo systemctl daemon-reload
+  run sudo systemctl enable setvtrgb.service
+  # One display manager: display-manager.service can point at only one
+  if systemctl is-enabled --quiet sddm 2>/dev/null; then
+    run sudo systemctl disable sddm
+  fi
+  run sudo systemctl enable greetd.service
+  warn "the login screen changes at the next boot; to go back: sudo systemctl disable greetd && sudo systemctl enable sddm"
+}
+
 doom() {
   log "Doom Emacs"
   if [[ "$(realpath "$HOME/.config/doom" 2>/dev/null)" != "$REPO_DIR/doom" ]]; then
@@ -454,7 +488,7 @@ doom() {
 # ---------------------------------------------------------------- main
 
 main() {
-  local want_base=true want_heavy=false want_firewall=false want_clamav=false want_llama=false want_hyprland=false want_doom=false
+  local want_base=true want_heavy=false want_firewall=false want_clamav=false want_llama=false want_hyprland=false want_greeter=false want_doom=false
   local arg
   for arg in "$@"; do
     case "$arg" in
@@ -463,6 +497,7 @@ main() {
       --clamav) want_clamav=true ;;
       --llama) want_llama=true ;;
       --hyprland) want_hyprland=true ;;
+      --greeter) want_greeter=true ;;
       --doom) want_doom=true ;;
       --skip-base) want_base=false ;;
       --dry-run) DRY_RUN=true ;;
@@ -490,6 +525,7 @@ main() {
   if "$want_clamav"; then clamav "$distro"; fi
   if "$want_llama"; then llama; fi
   if "$want_hyprland"; then hyprland "$distro"; fi
+  if "$want_greeter"; then greeter "$distro"; fi
   if "$want_doom"; then doom; fi
   log "Done"
 }

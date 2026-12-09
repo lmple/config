@@ -216,3 +216,21 @@ def test_the_committed_emacs_themes_are_up_to_date() -> None:
     }
     assert len(emacs) == len(names)
     assert build.stale(emacs) == []
+
+
+def test_vtrgb_is_three_lines_of_16_colours_with_the_background_first() -> None:
+    t = theme()
+    lines = build.vtrgb(t).splitlines()
+    assert len(lines) == 3
+    assert all(len(line.split(",")) == 16 for line in lines)
+    bg = t.n["bg"]
+    assert [int(line.split(",")[0]) for line in lines] == [
+        int(bg[i : i + 2], 16) for i in (1, 3, 5)
+    ]
+
+
+def test_greetd_names_the_accent_as_a_console_colour() -> None:
+    red = build.greetd(theme())
+    assert "border=red" in red and "--cmd /usr/bin/start-hyprland" in red
+    orange = build.greetd(theme(PALETTE.replace('accent = "red"', 'accent = "orange"')))
+    assert "border=yellow" in orange

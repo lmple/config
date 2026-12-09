@@ -560,8 +560,59 @@ def mako(theme: Theme) -> dict[str, str]:
     }
 
 
+# The console (the login screen's): its colour 0 is the background, not
+# the terminals' black, or the whole screen would be that grey
+def vtrgb(theme: Theme) -> str:
+    """The 16 console colours, as setvtrgb reads them: a line of reds, one
+    of greens, one of blues, each 16 comma-separated decimals."""
+    t16 = theme.terminal16()
+    order = ["black", *ANSI_HUES, "white"]
+    colours = [t16[k] for k in order] + [t16["bright_" + k] for k in order]
+    colours[0] = theme.n["bg"]
+    return (
+        "\n".join(
+            ",".join(str(int(c[i : i + 2], 16)) for c in colours) for i in (1, 3, 5)
+        )
+        + "\n"
+    )
+
+
+# The accent as the nearest of the console's colour names: tuigreet takes
+# names only, which the console shows in vtrgb's colours
+ANSI_ACCENT = {"orange": "yellow"}
+
+
+def greetd(theme: Theme) -> str:
+    accent = ANSI_ACCENT.get(theme.palette.accent, theme.palette.accent)
+    colours = {
+        "border": accent,
+        "title": accent,
+        "greet": accent,
+        "button": accent,
+        "time": "gray",
+        "action": "gray",
+        "text": "white",
+        "prompt": "white",
+        "input": "white",
+    }
+    theme_arg = ";".join(f"{k}={v}" for k, v in colours.items())
+    return f"""# {theme.generated}.
+# greetd's config, installed to /etc/greetd/config.toml by
+# `./deps.sh --greeter` (README, "Login screen"): the greeter user can't read
+# this repo, so it gets a copy. Rerun that after switching themes.
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --remember --remember-user-session --sessions /usr/share/wayland-sessions --cmd /usr/bin/start-hyprland --theme '{theme_arg}'"
+user = "greeter"
+"""
+
+
 WHOLE = {
     "ghostty/theme": ghostty,
+    "console/vtrgb": vtrgb,
+    "greetd/config.toml": greetd,
     "zellij/themes/active.kdl": zellij,
     "waybar/colors.css": waybar,
     "hypr/colors.conf": hyprlock,

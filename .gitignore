@@ -17,3 +17,5 @@ hypr/colors.lua
 zsh-theme.zsh
 starship.toml
 mako/config
+console/vtrgb
+greetd/config.toml

@@ -1,0 +1,20 @@
+#%PAM-1.0
+# greetd's login, installed to /etc/pam.d/greetd by `./deps.sh --greeter`
+# (README, "Login screen"). greetd's own rules, plus the keyring lines SDDM's
+# had: the login password also unlocks the GNOME keyring and KWallet, as it
+# did with SDDM. The leading "-" skips a module that isn't installed.
+
+auth       required     pam_securetty.so
+auth       requisite    pam_nologin.so
+auth       include      system-local-login
+-auth      optional     pam_gnome_keyring.so
+-auth      optional     pam_kwallet5.so
+
+account    include      system-local-login
+
+password   include      system-local-login
+-password  optional     pam_gnome_keyring.so    use_authtok
+
+session    include      system-local-login
+-session   optional     pam_gnome_keyring.so    auto_start
+-session   optional     pam_kwallet5.so         auto_start
