@@ -276,6 +276,9 @@ set: WSL's defaults, not this config, made the shell and Emacs slow there.
   both, to merge by hand.
 - `wslu`'s `wslview` opens links in Windows' browser, from the shell
   (`BROWSER`) and from Emacs.
+- A Windows terminal starting `wsl.exe` (Alacritty) sets `TERM` on the
+  Windows side only, so zsh started as a dumb terminal; zshrc now sets
+  `xterm-256color` there, except in Emacs's own shells, which want `dumb`.
 - WSL reads these at its next start: in Windows `wsl --shutdown`, reopen
   the distro, then `doom env` (its snapshot still holds the old PATH) and
   restart the Emacs daemon.

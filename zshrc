@@ -1,3 +1,14 @@
+# WSL2 (README, "WSL2"): Windows Alacritty starting wsl.exe sets TERM on the
+# Windows side only (WSLENV doesn't carry it), so zsh started with none, or
+# "dumb", and everything after fell back to a dumb terminal. First, before
+# oh-my-zsh, starship and zellij read it. Emacs's own shells and TRAMP set
+# TERM=dumb on purpose (with INSIDE_EMACS), so they keep it.
+if [[ -o interactive && -t 1 && -z "${INSIDE_EMACS:-}" &&
+      ( -z "${TERM:-}" || "$TERM" == dumb ) &&
+      -r /proc/sys/kernel/osrelease && "$(</proc/sys/kernel/osrelease)" == *[Mm]icrosoft* ]]; then
+    export TERM=xterm-256color
+fi
+
 # Path to Oh My Zsh installation
 export ZSH="$HOME/.oh-my-zsh"
 
