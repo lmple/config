@@ -20,6 +20,8 @@
   a shell logged in with `ssh` on the right. Run again, it switches back.
 - Emacs loads a snapshot of the shell environment, not zshrc: after changing
   PATH in `zshrc` or installing a new Node, run `doom sync --env` and restart it.
+- GitHub's CLI, `gh`, comes with `deps.sh`; log in once per machine with
+  `gh auth login` (the agents use it too, for pull requests and issues).
 - Coding rules for every agent (tests, style, README, commits) live in
   `agents/AGENTS.md`, linked by `install.sh` for Claude Code (through
   `agents/CLAUDE.md`, which adds rtk) and pi. Edit it there; each

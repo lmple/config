@@ -121,8 +121,9 @@ pkgs_arch() {
   # Doom's other fonts: nerd-icons draws its icons with Symbols Nerd Font
   # Mono, and (emoji +unicode) needs a colour emoji font
   pacman_install ttf-nerd-fonts-symbols-mono noto-fonts-emoji
-  # Terminal git UI, alongside magit
-  pacman_install lazygit
+  # Terminal git UI, alongside magit; gh for GitHub (pull requests, issues,
+  # releases), which the agents use too. Log in per machine: gh auth login
+  pacman_install lazygit github-cli
   # GUI file manager, without KDE: Super+Shift+E in Hyprland (Super+E is
   # Emacs's dired), and the default for opening a folder from other apps
   pacman_install cosmic-files
@@ -173,8 +174,9 @@ pkgs_apt() {
   # Mono (not packaged either), and (emoji +unicode) needs a colour emoji font
   nerd_font NerdFontsSymbolsOnly NerdFontsSymbolsOnly
   apt_install fonts-noto-color-emoji
-  # emacs-pgtk is for Wayland, swap in emacs-gtk on X11; lazygit is a terminal git UI
-  apt_install emacs-pgtk lazygit
+  # emacs-pgtk is for Wayland, swap in emacs-gtk on X11; lazygit is a terminal
+  # git UI; gh is GitHub's CLI (log in per machine: gh auth login)
+  apt_install emacs-pgtk lazygit gh
   # Browser: Super+B in Hyprland opens it. Debian packages only the ESR;
   # Ubuntu's firefox deb installs the snap.
   if [[ "$distro" == debian ]]; then
