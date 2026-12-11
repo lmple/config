@@ -102,3 +102,70 @@ test("plan mode: Shift+Tab switches modes, and keybindings.json frees it from th
   planMode({ registerFlag: noop, registerCommand: noop, on: noop, registerShortcut: (key: string) => shortcuts.push(key) } as never);
   assert.deepEqual(shortcuts, ["shift+tab"]);
 });
+
+test("plan mode: only read-only agents may be subagents", async () => {
+  const { writingAgents } = await import("../extensions/plan-mode/index.ts");
+  const agents = [
+    { name: "scout", tools: ["read", "grep", "find", "ls", "bash"] },
+    { name: "planner", tools: ["read", "grep", "find", "ls"] },
+    { name: "worker", tools: ["read", "bash", "edit", "write"] },
+    { name: "anything", tools: undefined }, // no tools listed: every tool
+  ];
+  assert.deepEqual(writingAgents({ agent: "scout" }, agents), []);
+  assert.deepEqual(writingAgents({ agent: "worker" }, agents), ["worker"]);
+  assert.deepEqual(writingAgents({ agent: "anything" }, agents), ["anything"]);
+  assert.deepEqual(writingAgents({ tasks: [{ agent: "scout" }, { agent: "worker" }] }, agents), ["worker"]);
+  assert.deepEqual(writingAgents({ chain: [{ agent: "planner" }, { agent: "worker" }] }, agents), ["worker"]);
+  assert.deepEqual(writingAgents({ agent: "nobody" }, agents), []); // the subagent tool reports it
+});
+
+// A fake pi holding one plan-mode extension's handlers, for the tests below
+async function loadPlanMode(env: string | undefined) {
+  const { default: planMode, READ_ONLY_ENV } = await import("../extensions/plan-mode/index.ts");
+  if (env === undefined) delete process.env[READ_ONLY_ENV];
+  else process.env[READ_ONLY_ENV] = env;
+  const handlers = new Map<string, (event: unknown, ctx: unknown) => Promise<unknown>>();
+  const commands = new Map<string, (args: string, ctx: unknown) => Promise<void>>();
+  let active = ["read", "bash", "edit", "write", "grep"];
+  const noop = () => {};
+  planMode({
+    registerFlag: noop,
+    registerShortcut: noop,
+    registerCommand: (name: string, c: { handler: (args: string, ctx: unknown) => Promise<void> }) => commands.set(name, c.handler),
+    on: (event: string, h: (event: unknown, ctx: unknown) => Promise<unknown>) => handlers.set(event, h),
+    getFlag: () => false,
+    getActiveTools: () => active,
+    setActiveTools: (tools: string[]) => { active = tools; },
+    appendEntry: noop,
+  } as never);
+  const ctx = {
+    cwd,
+    hasUI: false,
+    sessionManager: { getEntries: () => [] },
+    ui: { notify: noop, setStatus: noop, setWidget: noop, theme: { fg: (_: string, t: string) => t } },
+  };
+  await handlers.get("session_start")!({}, ctx);
+  const call = (toolName: string, input: Record<string, unknown>) =>
+    handlers.get("tool_call")!({ toolName, input }, ctx) as Promise<{ block?: boolean } | undefined>;
+  return { READ_ONLY_ENV, active: () => active, call, toggle: () => commands.get("plan")!("", ctx) };
+}
+
+test("plan mode: a subagent of a pi in plan mode is read-only", async () => {
+  const sub = await loadPlanMode("1");
+  assert.deepEqual(sub.active(), ["read", "bash", "grep"]);
+  assert.equal((await sub.call("edit", { path: "a.txt" }))?.block, true);
+  assert.equal((await sub.call("write", { path: "a.txt" }))?.block, true);
+  assert.equal((await sub.call("bash", { command: "rm -rf build" }))?.block, true);
+  assert.equal(await sub.call("bash", { command: "git log --oneline" }), undefined);
+  assert.equal(await sub.call("read", { path: "a.txt" }), undefined);
+});
+
+test("plan mode: subagents inherit it only while it is on", async () => {
+  const main = await loadPlanMode(undefined);
+  assert.equal(process.env[main.READ_ONLY_ENV], undefined);
+  assert.equal(await main.call("edit", { path: "a.txt" }), undefined); // work mode
+  await main.toggle();
+  assert.equal(process.env[main.READ_ONLY_ENV], "1");
+  await main.toggle();
+  assert.equal(process.env[main.READ_ONLY_ENV], undefined);
+});

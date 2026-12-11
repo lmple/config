@@ -440,7 +440,10 @@ What brings it close to Claude Code lives in `pi/extensions/`, linked to
 - `plan-mode/`: `Shift+Tab` (or `/plan`) switches between work mode and a
   read-only plan mode, as in Claude Code; the footer shows `⏸ plan`. pi
   proposes a numbered plan and asks before executing it; `/plan-steps`
-  shows progress. pi binds Shift+Tab to cycling the thinking level and
+  shows progress. Subagents started in plan mode are read-only too (no
+  edit or write, the same read-only bash), and agents that can write
+  files, such as `worker`, are refused: research goes to scout, planner
+  or reviewer. pi binds Shift+Tab to cycling the thinking level and
   won't let an extension take it, so `pi/keybindings.json` (linked to
   `~/.pi/agent/keybindings.json`) moves that to `Alt+T`, Claude Code's
   thinking key.

@@ -1,6 +1,7 @@
 // Copied from pi 1.8.0's examples/extensions/plan-mode/index.ts (MIT, github.com/earendil-works/pi).
 // Changed: its /todos command is /plan-steps, since todo.ts has /todos; Shift+Tab
-// switches modes, as in Claude Code, in place of Ctrl+Alt+P.
+// switches modes, as in Claude Code, in place of Ctrl+Alt+P; subagents started in
+// plan mode are read-only too, and the ones that write files are refused.
 
 /**
  * Plan Mode Extension
@@ -19,6 +20,7 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, TextContent } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { AgentScope } from "../subagent/agents.ts";
 import { allStepsComplete, extractTodoItems, isSafeCommand, markCompletedSteps, type TodoItem } from "./utils.ts";
 
 // Tools
@@ -26,6 +28,30 @@ const PLAN_MODE_TOOLS = ["read", "bash", "grep", "find", "ls", "questionnaire"];
 const NORMAL_MODE_TOOLS = ["read", "bash", "edit", "write"];
 const PLAN_MODE_DISABLED_TOOLS = new Set<string>(["edit", "write"]);
 const PLAN_MANAGED_TOOLS = new Set<string>([...PLAN_MODE_TOOLS, ...NORMAL_MODE_TOOLS]);
+
+// Set while plan mode is on. Subagents are pi processes that inherit it, and
+// their own copy of this extension then runs them read-only: without it, a
+// subagent could edit what plan mode keeps the main pi from editing.
+export const READ_ONLY_ENV = "PI_PLAN_MODE_READ_ONLY";
+
+interface SubagentCall {
+	agent?: string;
+	tasks?: { agent: string }[];
+	chain?: { agent: string }[];
+}
+
+/**
+ * The agents a subagent call names that can write files: those whose tools
+ * include edit or write, or that list no tools and so get every one.
+ * Unknown names are left to the subagent tool, which reports them.
+ */
+export function writingAgents(call: SubagentCall, agents: { name: string; tools?: string[] }[]): string[] {
+	const named = [call.agent, ...(call.tasks ?? []).map((t) => t.agent), ...(call.chain ?? []).map((c) => c.agent)];
+	return [...new Set(named)].filter((name): name is string => {
+		const agent = agents.find((a) => a.name === name);
+		return agent !== undefined && (agent.tools === undefined || agent.tools.some((t) => PLAN_MODE_DISABLED_TOOLS.has(t)));
+	});
+}
 
 interface PlanModeState {
 	enabled: boolean;
@@ -57,6 +83,13 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 	let executionMode = false;
 	let todoItems: TodoItem[] = [];
 	let toolsBeforePlanMode: string[] | undefined;
+	// This pi is a subagent of a pi in plan mode: read-only, without the planning prompt
+	const readOnlySubagent = process.env[READ_ONLY_ENV] === "1";
+
+	function shareModeWithSubagents(): void {
+		if (planModeEnabled) process.env[READ_ONLY_ENV] = "1";
+		else if (!readOnlySubagent) delete process.env[READ_ONLY_ENV];
+	}
 
 	pi.registerFlag("plan", {
 		description: "Start in plan mode (read-only exploration)",
@@ -141,6 +174,7 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 			restoreNormalModeTools();
 			ctx.ui.notify("Work mode: full access. Shift+Tab for plan mode.");
 		}
+		shareModeWithSubagents();
 		updateStatus(ctx);
 		persistState();
 	}
@@ -169,15 +203,37 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 		handler: async (ctx) => togglePlanMode(ctx),
 	});
 
-	// Block destructive bash commands in plan mode
-	pi.on("tool_call", async (event) => {
-		if (!planModeEnabled || event.toolName !== "bash") return;
+	// In plan mode, and in its subagents: no file writes, no subagent that writes,
+	// only allowlisted bash
+	pi.on("tool_call", async (event, ctx) => {
+		if (!planModeEnabled && !readOnlySubagent) return;
+		const leave = readOnlySubagent ? "The main pi is in plan mode." : "Leave plan mode first (Shift+Tab or /plan).";
 
+		// A subagent's --tools may be applied after session_start filtered them
+		if (readOnlySubagent && PLAN_MODE_DISABLED_TOOLS.has(event.toolName)) {
+			return { block: true, reason: `Plan mode: ${event.toolName} is disabled. ${leave}` };
+		}
+
+		if (event.toolName === "subagent") {
+			const call = event.input as SubagentCall & { agentScope?: AgentScope };
+			// Loaded here, not at the top: it needs pi's own package, which the tests run without
+			const { discoverAgents } = await import("../subagent/agents.ts");
+			const writers = writingAgents(call, discoverAgents(ctx.cwd, call.agentScope ?? "user").agents);
+			if (writers.length > 0) {
+				return {
+					block: true,
+					reason: `Plan mode: ${writers.join(", ")} can write files. Use read-only agents (scout, planner, reviewer). ${leave}`,
+				};
+			}
+			return;
+		}
+
+		if (event.toolName !== "bash") return;
 		const command = event.input.command as string;
 		if (!isSafeCommand(command)) {
 			return {
 				block: true,
-				reason: `Plan mode: command blocked (not allowlisted). Leave plan mode first (Shift+Tab or /plan).\nCommand: ${command}`,
+				reason: `Plan mode: command blocked (not allowlisted). ${leave}\nCommand: ${command}`,
 			};
 		}
 	});
@@ -212,6 +268,18 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 	pi.on("before_agent_start", async (event) => {
 		if (event.messageType !== "user") return;
 
+		if (readOnlySubagent) {
+			return {
+				message: {
+					customType: "plan-mode-subagent-context",
+					content: `[READ-ONLY: the main pi is in plan mode]
+Edit and write are disabled, and bash runs only allowlisted read-only commands.
+Research and report; don't try to change files.`,
+					display: false,
+				},
+			};
+		}
+
 		if (planModeEnabled) {
 			return {
 				message: {
@@ -223,6 +291,8 @@ Restrictions:
 - Built-in edit and write tools are disabled
 - Other currently active tools remain available
 - Bash is restricted to an allowlist of read-only commands
+- Subagents run read-only too, and agents that write files (worker) are refused:
+  research with scout, planner or reviewer
 
 Ask clarifying questions using the questionnaire tool.
 Use brave-search skill via bash for web research.
@@ -330,6 +400,7 @@ After completing a step, include a [DONE:n] tag in your response.`,
 			planModeEnabled = false;
 			executionMode = true;
 			restoreNormalModeTools();
+			shareModeWithSubagents();
 			updateStatus(ctx);
 			persistState();
 
@@ -404,6 +475,10 @@ After completing a step, include a [DONE:n] tag in your response.`;
 		if (planModeEnabled) {
 			enablePlanModeTools();
 		}
+		if (readOnlySubagent) {
+			pi.setActiveTools(pi.getActiveTools().filter((name) => !PLAN_MODE_DISABLED_TOOLS.has(name)));
+		}
+		shareModeWithSubagents();
 		updateStatus(ctx);
 	});
 }
