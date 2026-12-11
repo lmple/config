@@ -15,6 +15,12 @@ mode reviews the command that actually runs instead of asking for it twice:
 jq: `rtk jq` prints a compressed view, not JSON, and hides jq's failures, so
 use `rtk proxy jq` whenever its output feeds a pipe or a file.
 
+In Code Mode, the code you write calls commands plainly, without rtk: the
+code reads their output itself, and the rtk hook leaves calls from code
+alone. Prefer one piece of code over many tool calls when a step takes many
+related calls (the same change across files, a search to filter, commands
+that can run in parallel), and return only what you need to read.
+
 Hand a task to the `implementer` subagent (Sonnet) when it is small and fully
 specified: the files, the change, how to verify it. Keep design, debugging
 and anything ambiguous here. Delegate only when doing the work costs more

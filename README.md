@@ -42,11 +42,27 @@
   and the status line. Claude Code writes to it as well (`/model`, `/effort`,
   `/config`), so check `git diff` for what changed, its own edits to its
   permissions or hooks included. The repo is public: never put a key or token
-  in it; an API key goes in `~/.extra_config`. Its first hook is rtk's,
-  `rtk hook claude`, built into the rtk binary (1.x; older versions installed
-  a `~/.claude/hooks/rtk-rewrite.sh` script, which a fresh machine doesn't
-  have); without rtk, every Bash call reports a hook error. `deps.sh` installs
-  it (its official installer, into `~/.local/bin`).
+  in it; an API key goes in `~/.extra_config` (its `env` block holds only
+  feature switches). Its first hook is rtk's, `rtk hook claude`, built into
+  the rtk binary (1.x; older versions installed a
+  `~/.claude/hooks/rtk-rewrite.sh` script, which a fresh machine doesn't
+  have), run through `agents/hooks/rtk-hook.sh` (see Code Mode below);
+  without rtk, every Bash call reports a hook error. `deps.sh` installs it
+  (its official installer, into `~/.local/bin`).
+- Claude Code runs in Code Mode (experimental, `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`
+  in the settings' `env`), as pi's codemode: Claude writes JavaScript that
+  makes several tool calls in one step, in parallel or filtered, and reads
+  only what the code returns, which saves tokens on tasks with many related
+  calls. `Ctrl+O` shows the code. Each call from code still goes through the
+  permission rules and hooks under its own name (`Bash`, `Read`...), and the
+  secrets hook has `"onFailure": "block"`, so a call goes ahead only once
+  the hook has passed it. `rtk-hook.sh` leaves the commands that code runs
+  alone, since the code parses their output, and `implementer` names the
+  `REPL` tool, as a subagent with a tool list must. A Code Mode session
+  resumes only with Code Mode on. Where it can't run (a gateway, an older
+  version, a model before Opus/Sonnet 5.5), the session says why near its
+  top and uses the ordinary tools. See
+  [Code Mode](https://code.claude.com/docs/en/code-mode).
 - `deps.sh` registers the Lean MCP server `lean-lsp` (lean-lsp-mcp, pinned)
   for Claude Code at user scope: proof goals, diagnostics and local search
   without a full `lake build`. Its remote search tools (LeanSearch, Loogle,

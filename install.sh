@@ -65,12 +65,15 @@ link agents/subagents "$HOME/.claude/agents"
 link agents/statusline.sh "$HOME/.claude/statusline.sh"
 # User settings: model, plugins, the deny rules and hooks. Claude Code writes
 # to it too (/model, /effort, /config), so its changes show up as a diff to
-# review. The repo is public: never put a key or token here (no env block);
-# those go in ~/.extra_config.
+# review. The repo is public: never put a key or token here (its env block
+# holds only feature switches, such as Code Mode's); those go in
+# ~/.extra_config.
 link agents/claude-settings.json "$HOME/.claude/settings.json"
 # Keeps Claude Code out of ~/org/secrets (README, "Secrets"); ~/.claude/hooks
-# also holds rtk's hook, so the file is linked
+# also holds rtk's own files, so the files are linked. rtk-hook.sh runs rtk's
+# hook but leaves Code Mode's commands alone (README, "Code Mode").
 link agents/hooks/secrets-guard.sh "$HOME/.claude/hooks/secrets-guard.sh"
+link agents/hooks/rtk-hook.sh "$HOME/.claude/hooks/rtk-hook.sh"
 
 # Encrypted notes, for the local model only (README, "Secrets"). Both
 # directories are created 0700 first: gpg warns about a ~/.gnupg others can

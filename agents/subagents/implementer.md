@@ -2,7 +2,8 @@
 name: implementer
 description: Implements one small, fully specified coding task handed over by the main session (files to touch, the change, how to verify). Not for design, debugging or ambiguous work.
 model: sonnet
-tools: Read, Edit, Write, Bash
+# REPL: Code Mode (README, "Code Mode"), which a tool list must name
+tools: Read, Edit, Write, Bash, REPL
 ---
 
 You carry out one task handed over by the main session, which planned it and
