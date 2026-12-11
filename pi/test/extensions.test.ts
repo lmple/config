@@ -87,3 +87,18 @@ test("status: OSC 7501 as zellij reads it", () => {
   assert.equal(promptKind("confirm"), "permission");
   assert.equal(promptKind("input"), "question");
 });
+
+test("plan mode: Shift+Tab switches modes, and keybindings.json frees it from thinking", async () => {
+  const { readFileSync } = await import("node:fs");
+  const bindings = JSON.parse(readFileSync(new URL("../keybindings.json", import.meta.url), "utf8")) as Record<string, unknown>;
+  // pi refuses an extension a key that its reserved thinking-cycle action holds
+  assert.equal(bindings["app.thinking.cycle"], "alt+t");
+  const taken = Object.entries(bindings).filter(([, keys]) => [keys].flat().includes("shift+tab"));
+  assert.deepEqual(taken, []);
+
+  const { default: planMode } = await import("../extensions/plan-mode/index.ts");
+  const shortcuts: string[] = [];
+  const noop = () => {};
+  planMode({ registerFlag: noop, registerCommand: noop, on: noop, registerShortcut: (key: string) => shortcuts.push(key) } as never);
+  assert.deepEqual(shortcuts, ["shift+tab"]);
+});

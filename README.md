@@ -437,9 +437,13 @@ What brings it close to Claude Code lives in `pi/extensions/`, linked to
 - `status.ts`: tells the terminal what pi does (OSC 7501, as Claude Code
   does), so the agents list, the mode-line count and notifications show pi
   working, waiting for you, or done.
-- `plan-mode/`: `/plan` (or `Ctrl+Alt+P`) for a read-only planning mode;
-  pi proposes a numbered plan and asks before executing it;
-  `/plan-steps` shows progress.
+- `plan-mode/`: `Shift+Tab` (or `/plan`) switches between work mode and a
+  read-only plan mode, as in Claude Code; the footer shows `⏸ plan`. pi
+  proposes a numbered plan and asks before executing it; `/plan-steps`
+  shows progress. pi binds Shift+Tab to cycling the thinking level and
+  won't let an extension take it, so `pi/keybindings.json` (linked to
+  `~/.pi/agent/keybindings.json`) moves that to `Alt+T`, Claude Code's
+  thinking key.
 - `todo.ts`: a todo list the model keeps; `/todos` shows it.
 - `subagent/`: a `subagent` tool that hands a task to another pi with its
   own context, alone, in parallel or chained. The agents are

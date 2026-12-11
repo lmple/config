@@ -47,6 +47,9 @@ link pi/models.json "$HOME/.pi/agent/models.json"
 link pi/extensions "$HOME/.pi/agent/extensions"
 link pi/agents "$HOME/.pi/agent/agents"
 link pi/prompts "$HOME/.pi/agent/prompts"
+# Shift+Tab switches plan and work mode, as in Claude Code: thinking-level
+# cycling, which pi binds to it, moves to Alt+T (README, "pi on a cloud model")
+link pi/keybindings.json "$HOME/.pi/agent/keybindings.json"
 # The orchestrator's rules for handing tasks to the worker subagent
 link pi/APPEND_SYSTEM.md "$HOME/.pi/agent/APPEND_SYSTEM.md"
 

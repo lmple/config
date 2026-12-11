@@ -1,5 +1,6 @@
 // Copied from pi 1.8.0's examples/extensions/plan-mode/index.ts (MIT, github.com/earendil-works/pi).
-// Changed: its /todos command is /plan-steps, since todo.ts has /todos.
+// Changed: its /todos command is /plan-steps, since todo.ts has /todos; Shift+Tab
+// switches modes, as in Claude Code, in place of Ctrl+Alt+P.
 
 /**
  * Plan Mode Extension
@@ -8,7 +9,7 @@
  * When enabled, built-in write tools are disabled.
  *
  * Features:
- * - /plan command or Ctrl+Alt+P to toggle
+ * - /plan command or Shift+Tab to toggle
  * - Bash restricted to allowlisted read-only commands
  * - Extracts numbered plan steps from "Plan:" sections
  * - [DONE:n] markers to complete steps during execution
@@ -18,7 +19,6 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, TextContent } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { Key } from "@earendil-works/pi-tui";
 import { allStepsComplete, extractTodoItems, isSafeCommand, markCompletedSteps, type TodoItem } from "./utils.ts";
 
 // Tools
@@ -136,10 +136,10 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 
 		if (planModeEnabled) {
 			enablePlanModeTools();
-			ctx.ui.notify("Plan mode enabled. Built-in write tools disabled.");
+			ctx.ui.notify("Plan mode: read-only. Shift+Tab to go back to work mode.");
 		} else {
 			restoreNormalModeTools();
-			ctx.ui.notify("Plan mode disabled. Full access restored.");
+			ctx.ui.notify("Work mode: full access. Shift+Tab for plan mode.");
 		}
 		updateStatus(ctx);
 		persistState();
@@ -162,7 +162,9 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 		},
 	});
 
-	pi.registerShortcut(Key.ctrlAlt("p"), {
+	// pi reserves Shift+Tab for cycling the thinking level and refuses it to an
+	// extension while that action holds it: pi/keybindings.json moves it to Alt+T.
+	pi.registerShortcut("shift+tab", {
 		description: "Toggle plan mode",
 		handler: async (ctx) => togglePlanMode(ctx),
 	});
@@ -175,7 +177,7 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 		if (!isSafeCommand(command)) {
 			return {
 				block: true,
-				reason: `Plan mode: command blocked (not allowlisted). Use /plan to disable plan mode first.\nCommand: ${command}`,
+				reason: `Plan mode: command blocked (not allowlisted). Leave plan mode first (Shift+Tab or /plan).\nCommand: ${command}`,
 			};
 		}
 	});
