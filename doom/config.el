@@ -134,9 +134,10 @@ still resolves FILE against this file's directory."
 (my/load! "lisp/lang-js")
 (my/load! "lisp/llm")
 (my/load! "lisp/llm-tools")
-;; Memory across chats (after lisp/llm-tools, whose gptel tool list and
-;; secrets checks it uses)
+;; Memory across chats and searching the notes by meaning (after
+;; lisp/llm-tools, whose gptel tool list and secrets checks they use)
 (my/load! "lisp/llm-memory")
+(my/load! "lisp/notes-search")
 ;; The running Emacs as tools for gptel, pi and Claude Code (after
 ;; lisp/llm-tools, whose gptel tool list it extends)
 (my/load! "lisp/emacs-tools")

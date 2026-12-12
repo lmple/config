@@ -1,0 +1,24 @@
+# llama.cpp serving an embedding model for Emacs's notes search
+# (doom/lisp/notes-search.el, README "Memory and search by meaning"), as a
+# systemd user service. A server of its own, not a preset of
+# llama-server@.service: that router keeps one model loaded (--models-max 1),
+# so loading this one would unload the chat model, and gptel and pi-local
+# would offer it as a chat model.
+[Unit]
+Description=llama.cpp embedding server for Emacs's notes search
+
+[Service]
+# embeddinggemma-300m: 334 MB, 100+ languages, 2048 tokens per input. On the
+# CPU (--device none), so it never takes VRAM from the chat model. Four slots
+# of 2048 tokens each: a note's chunk is ~1500 characters, well under that,
+# and a batch is embedded four at a time. Same launcher and API key file as
+# llama-server@.service.
+ExecStart=%h/.config/llama/serve.sh --hf-repo ggml-org/embeddinggemma-300M-GGUF:Q8_0 \
+  --embeddings --device none --parallel 4 --ctx-size 8192 --ubatch-size 2048 \
+  --host 127.0.0.1 --port 9092 \
+  --api-key-file %h/.config/llama-server/api-key
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -211,8 +211,40 @@ file with its system prompt, whatever the backend, and pi-local gets it too
   tokens of the local 16k context) `remember` refuses, and requests get only
   the start of the file, saying so, until you prune it.
 
-Tests: `emacs -Q --batch -l doom/test/llm-memory-test.el -f
-ert-run-tests-batch-and-exit`.
+**Search by meaning** (`doom/lisp/notes-search.el`): gptel's `search_notes`
+tool finds the passages about a topic even when they use other words, where
+`search_org` matches a regexp. `M-x my/notes-search` does the same for you
+and jumps to the passage you pick.
+- **What's indexed:** each `.org` file under `org-directory`, and each `.md`
+  under `MY_NOTES_DIR` (or `~/notes`), cut at its headings.
+- **What never is:** `~/org/secrets`, encrypted files (`.gpg`, `.age`), the
+  credential paths the gptel tools refuse, and hidden directories. Files are
+  read without decrypting anything.
+- **The model:** embeddinggemma-300m, 100+ languages, running on the CPU in
+  its own llama-server, `systemd/llama-embed.service` on port 9092, with the
+  same API key file. It's not a preset of the router, which keeps one model
+  loaded: it would unload the chat model.
+- **The index:** Emacs's built-in SQLite, in
+  `~/.config/emacs/.local/cache/notes-index.sqlite`. Each search first
+  re-embeds the files that changed and drops the deleted ones. Delete the
+  file to rebuild it from scratch.
+
+Setup, once per machine, after the llama-server setup in
+[Local LLM](#local-llm-llamacpp) (same key file):
+
+```sh
+./install.sh                              # links the unit
+systemctl --user daemon-reload
+systemctl --user enable --now llama-embed # downloads the model, 334 MB
+```
+
+Then `M-x my/notes-index` builds the index in the background; the first run
+embeds every note, later ones only what changed.
+
+Tests (the embedding server stubbed):
+`emacs -Q --batch -l doom/test/llm-memory-test.el -f
+ert-run-tests-batch-and-exit`, and the same for
+`doom/test/notes-search-test.el`.
 
 ## Hyprland desktop
 
