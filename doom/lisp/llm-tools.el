@@ -309,13 +309,17 @@ An entry is a buffer, a file name, or either one consed to a spec."
            (let ((file (expand-file-name source)))
              (or (epa-file-name-p file) (my/secrets-file-p file)))))))
 
+(defun my/gptel-chat-secret-p ()
+  "Non-nil if the current chat holds text from `my/secrets-dir'.
+That is, a tool gave it some, it is a secret buffer, or a secret buffer or
+file is in its context."
+  (or my/gptel-holds-secrets
+      (my/secrets-buffer-p)
+      (seq-some #'my/gptel-context-secret-p (bound-and-true-p gptel-context))))
+
 (define-advice gptel-request (:before (&optional _prompt &rest keys) my/secrets)
   (let ((buffer (or (plist-get keys :buffer) (current-buffer))))
     (with-current-buffer buffer
-      (when (and (not (my/gptel-local-p))
-                 (or my/gptel-holds-secrets
-                     (my/secrets-buffer-p)
-                     (seq-some #'my/gptel-context-secret-p
-                               (bound-and-true-p gptel-context))))
+      (when (and (not (my/gptel-local-p)) (my/gptel-chat-secret-p))
         (user-error "This chat holds text from %s, which is for the local model only; pick llama-cpp in gptel's menu"
                     (abbreviate-file-name my/secrets-dir))))))

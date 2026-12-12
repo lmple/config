@@ -69,9 +69,27 @@ $notes, or inside a project's directory, never the home directory as a \
 whole: that search is refused, because it holds credentials.")
 fi
 
+# What the models remember across chats, the file gptel's `remember' tool
+# writes (my/gptel-memory-file in doom/lisp/llm-memory.el, README "Memory
+# and search by meaning"), cut to the same 6000 characters. pi-local adds to
+# it with its edit tool, which the guard shows to the user first.
+readonly MEMORY="$HOME/org/memory.org"
+memory=(--append-system-prompt "To remember a fact about the user for future \
+chats, and only when the user asks you to, append one line \"- [$(date +%F)] \
+the fact\" to $MEMORY with your edit tool (write creates the file if it \
+doesn't exist).")
+if [[ -s "$MEMORY" ]]; then
+  facts="$(<"$MEMORY")"
+  # Characters, not bytes, so an accent isn't cut in half
+  memory+=(--append-system-prompt "Facts you remember about the user, from \
+$MEMORY (the user can edit it):
+
+${facts:0:6000}")
+fi
+
 # Never another provider: this pane is for the local model only. bash isn't
 # among the tools, and the guard refuses any tool not listed here anyway.
 export LLAMA_BASE_URL="http://$HOST"
 exec pi --provider llama.cpp --model "$model" \
   --tools read,grep,find,ls,edit,write \
-  --extension "$HERE/guard.ts" "${hint[@]}" "$@"
+  --extension "$HERE/guard.ts" "${hint[@]}" "${memory[@]}" "$@"

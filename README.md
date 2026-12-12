@@ -194,6 +194,26 @@ mcp list`, registered by `deps.sh`). pi-local can't use them (`pi/guard.ts`).
 - Tests: `emacs -Q --batch -l doom/test/emacs-tools-test.el -f
   ert-run-tests-batch-and-exit`, the MCP tests included.
 
+## Memory and search by meaning
+
+Two ideas taken from OpenJarvis, kept local and in plain text.
+
+**Memory across chats** (`doom/lisp/llm-memory.el`): gptel's `remember`
+tool adds a dated line to `~/org/memory.org`. Every gptel request gets that
+file with its system prompt, whatever the backend, and pi-local gets it too
+(`pi/local.sh`), so a new chat knows what an earlier one learned.
+- `remember` asks you before each call, like `write_file`; pi-local adds its
+  lines with its edit tool, which `pi/guard.ts` shows you first. They're
+  told to remember only when you ask.
+- It refuses in a chat that read a secret note, since the file is plain
+  text.
+- The file is yours: edit or prune it. Past 6000 characters (about 1.5k
+  tokens of the local 16k context) `remember` refuses, and requests get only
+  the start of the file, saying so, until you prune it.
+
+Tests: `emacs -Q --batch -l doom/test/llm-memory-test.el -f
+ert-run-tests-batch-and-exit`.
+
 ## Hyprland desktop
 
 A Hyprland session beside Plasma: pick it at the login screen, Plasma stays
