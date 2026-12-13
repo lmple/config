@@ -22,6 +22,12 @@
 (map! :leader
       :desc "New project terminal" "o T" #'my/project-ghostel-new)
 
+;; ghostel-new too opens a terminal backed by zellij, named after the current
+;; workspace (`my/workspace-ghostel-new'): an agent typed into it survives an
+;; Emacs crash and shows in the agents list under the workspace.  Only plain
+;; M-x ghostel stays outside zellij.
+(advice-add 'ghostel-new :override #'my/workspace-ghostel-new)
+
 ;; ghostel's own URL detection stops at newlines, including the ones it inserts
 ;; for soft wraps (marked `ghostel-wrap'), so a long URL opens truncated.
 ;; Dropping those newlines first rejoins it. Inside zellij, where project
@@ -94,6 +100,23 @@ BUFFER is \"<project> :: NAME\" and SESSION names its zellij session."
           (concat prefix
                   (my/zellij-safe-name (truncate-string-to-width name 16))
                   suffix))))
+
+(defun my/workspace-terminal-names (name)
+  "Return (BUFFER . SESSION) for terminal NAME of the current workspace.
+In a project's workspace these are the project's
+`my/project-terminal-names', so \\[my/project-reattach-terminals] brings
+the terminal back after a crash.  In any other, such as main or org,
+BUFFER is \"<workspace> :: NAME\" and SESSION emacs-<workspace>-NAME,
+with no project hash, as emacs-org-shell has none."
+  (let ((workspace (+workspace-current-name))
+        (project (project-current)))
+    (if (and project (equal (project-name project) workspace))
+        (my/project-terminal-names name)
+      (cons (format "%s :: %s" workspace name)
+            (my/zellij-safe-name
+             (format "emacs-%s-%s"
+                     (truncate-string-to-width workspace 32)
+                     (truncate-string-to-width name 16)))))))
 
 (defun my/terminal-role (buffer-name)
   "Return NAME from a \"<project> :: NAME\" BUFFER-NAME, or nil."
@@ -191,18 +214,38 @@ in `my/ghostel-session'.  Returns the buffer."
     (pcase-let ((`(,buffer . ,session) (my/project-terminal-names name)))
       (my/ghostel-session default-directory buffer session command))))
 
+(defun my/free-terminal-names (names-function live)
+  "Return (BUFFER . SESSION) of the lowest free term-N.
+NAMES-FUNCTION maps a name to (BUFFER . SESSION); free means neither the
+buffer nor the session is in use, LIVE being the live sessions.  So a
+session that survived a crash is left for \\[my/project-reattach-terminals]."
+  (named-let next ((n 1))
+    (let ((names (funcall names-function (format "term-%d" n))))
+      (if (or (get-buffer (car names)) (member (cdr names) live))
+          (next (1+ n))
+        names))))
+
 (defun my/project-ghostel-new ()
   "Open a new project terminal, \"<project> :: term-N\", in its own session.
-N is the lowest number taken by neither a buffer nor a live session, so a
-session that survived a crash is left for \\[my/project-reattach-terminals]."
+It starts at the project root; N is the lowest free number
+\(`my/free-terminal-names')."
   (interactive)
-  (let ((live (my/zellij-live-sessions)))
-    (named-let next ((n 1))
-      (let* ((name (format "term-%d" n))
-             (names (my/project-terminal-names name)))
-        (if (or (get-buffer (car names)) (member (cdr names) live))
-            (next (1+ n))
-          (my/project-ghostel name))))))
+  (let ((default-directory (project-root (project-current t))))
+    (pcase-let ((`(,buffer . ,session)
+                 (my/free-terminal-names #'my/project-terminal-names
+                                         (my/zellij-live-sessions))))
+      (my/ghostel-session default-directory buffer session))))
+
+(defun my/workspace-ghostel-new ()
+  "Open a new terminal here, \"<workspace> :: term-N\", in its own session.
+It starts in `default-directory', named after the current workspace
+\(`my/workspace-terminal-names'); N is the lowest free number
+\(`my/free-terminal-names').  Replaces `ghostel-new'.  Returns the buffer."
+  (interactive)
+  (pcase-let ((`(,buffer . ,session)
+               (my/free-terminal-names #'my/workspace-terminal-names
+                                       (my/zellij-live-sessions))))
+    (my/ghostel-session default-directory buffer session)))
 
 (defun my/project-reattach-terminals ()
   "Reattach the project's live zellij sessions that have no buffer.

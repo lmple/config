@@ -122,6 +122,7 @@ them:
 | Emacs `C-c o T` | the same, with `term-1`, `term-2`, ... as names | `C-c o z` reattaches every one the project still has |
 | Ghostty (Super+Return) | `main`, shared by every window, each on its own tab | a new window attaches `main` again |
 | Emacs `C-c o s` | `emacs-ssh-<host>`, buffer `<host> :: ssh`, `ssh` typed into a local shell | `C-c o s` the host again: reattached, still logged in |
+| Emacs `M-x ghostel-new` | `emacs-<workspace>-term-N`, buffer `<workspace> :: term-N`, in the current directory; in a project's workspace the project's names, as `C-c o T` | in a project, `C-c o z`; elsewhere `zellij attach <session>` |
 | `M-x ghostel` | none, plain zsh | gone with Emacs |
 
 - Ghostty (`ghostty/config.ghostty`) shares its engine with ghostel and
