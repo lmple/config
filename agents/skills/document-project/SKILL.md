@@ -7,24 +7,24 @@ description: Document the project in the current directory for a reader new to i
 
 Write, or bring up to date, the docs that let someone understand a project
 visually: what its parts are, how they connect, where to look in the code.
-Everything goes in the project's `docs/›:
+Everything goes in the project's `docs/`:
 
-- `architecture.json›: the model. Components, the modules in each, the links
-  between them with the line of code that proves each one. `render.py›
+- `architecture.json`: the model. Components, the modules in each, the links
+  between them with the line of code that proves each one. `render.py`
   (in this skill's directory) draws it: the SVGs below, and the clickable map
-  in Emacs (`C-c o m›).
-- `architecture.svg›, `architecture-<component>.svg›: drawn by `render.py›,
+  in Emacs (`C-c o m`).
+- `architecture.svg`, `architecture-<component>.svg`: drawn by `render.py`,
   never by hand.
-- `architecture.org›: the overview, then a section per component.
-- `flows.org› and its `flow-<name>.svg›: one to three sequence diagrams.
+- `architecture.org`: the overview, then a section per component.
+- `flows.org` and its `flow-<name>.svg`: one to three sequence diagrams.
 
 Never commit: end with the summary below, the user reviews and commits.
-Don't touch other files in `docs/›. Docs aren't a behaviour change, so in a
-project with `openspec/› they go in directly, with no OpenSpec change.
+Don't touch other files in `docs/`. Docs aren't a behaviour change, so in a
+project with `openspec/` they go in directly, with no OpenSpec change.
 
 ## 1. Full pass or update
 
-Read `docs/architecture.json› if it exists.
+Read `docs/architecture.json` if it exists.
 
 - **No model**: a full pass, steps 2 to 6.
 - **A model**: an update. List what changed since the commit it records,
@@ -43,9 +43,9 @@ Read `docs/architecture.json› if it exists.
 ## 2. Read the project
 
 Start from what it says about itself (README, the build file, the entry
-points: `main›, the CLI, the server, the init file), then follow the code
-from there. Read; don't guess from names. In a project with `openspec/›,
-read `openspec/specs/›: the docs link to them, never restate them.
+points: `main`, the CLI, the server, the init file), then follow the code
+from there. Read; don't guess from names. In a project with `openspec/`,
+read `openspec/specs/`: the docs link to them, never restate them.
 
 ## 3. Decide the components
 
@@ -56,11 +56,11 @@ modules: the files or directories it is made of, each with its role.
 
 Things the project uses but doesn't contain (a database, an API, another
 program it drives) are **external** components: no modules. Mark the
-components where execution starts (a CLI, a server, `main›) as **entry**.
+components where execution starts (a CLI, a server, `main`) as **entry**.
 
 ## 4. Write the model
 
-`docs/architecture.json›, exactly this shape (`render.py check› rejects any
+`docs/architecture.json`, exactly this shape (`render.py check` rejects any
 other key):
 
 ```json
@@ -87,17 +87,17 @@ other key):
 }
 ```
 
-- `id›s: lowercase letters, digits and `-›. A link's end is a component
-  (`core›) or a module (`core/run›). Link modules when you know which; a
+- `id`s: lowercase letters, digits and `-`. A link's end is a component
+  (`core`) or a module (`core/run`). Link modules when you know which; a
   link between modules of two components also shows between the components.
-- `kind›: `calls› (one runs the other), `data› (reads or writes the other's
-  data, a file, a table), `events› (signals, hooks, messages, callbacks),
-  `imports› (only depends on it). `label›: a few words, optional.
-- `evidence›: `path:line› of the line that shows the link: the call, the
+- `kind`: `calls` (one runs the other), `data` (reads or writes the other's
+  data, a file, a table), `events` (signals, hooks, messages, callbacks),
+  `imports` (only depends on it). `label`: a few words, optional.
+- `evidence`: `path:line` of the line that shows the link: the call, the
   import, the query, the hook added. **Open the file and read that line**
   before writing it down; a link without a line that proves it doesn't go
   in. Paths are relative to the project's root.
-- `commit›: `git rev-parse HEAD›, even with uncommitted changes: the update
+- `commit`: `git rev-parse HEAD`, even with uncommitted changes: the update
   diffs against it.
 
 Then check it, and fix everything it reports until it passes:
@@ -108,7 +108,7 @@ Then check it, and fix everything it reports until it passes:
 
 ## 5. Write the docs
 
-**`docs/architecture.org›**:
+**`docs/architecture.org`**:
 
 ```org
 #+title: <Project>: architecture
@@ -129,14 +129,14 @@ what surprises newcomers (pitfalls), the decisions behind it.>
 ```
 
 - A section per internal component, in the model's order, with the
-  `CUSTOM_ID› its id: the map in Emacs opens the docs there.
-- Link code as `[[file:../src/cli.py::42][cli.py:42]]›, relative to `docs/›.
+  `CUSTOM_ID` its id: the map in Emacs opens the docs there.
+- Link code as `[[file:../src/cli.py::42][cli.py:42]]`, relative to `docs/`.
 - Explain why, not what the code already says. No tutorial, no glossary,
   nothing the README covers: link it.
-- A section longer than a screen moves to `docs/<id>.org›, linked from a
-  short section that keeps the `CUSTOM_ID›.
+- A section longer than a screen moves to `docs/<id>.org`, linked from a
+  short section that keeps the `CUSTOM_ID`.
 
-**`docs/flows.org›**: the one to three paths that matter most (a request,
+**`docs/flows.org`**: the one to three paths that matter most (a request,
 a command, a build, a save), each a heading with a sentence on when it
 happens and a PlantUML sequence diagram whose participants are the model's
 components:
@@ -157,8 +157,8 @@ Core -> Postgres: INSERT result
 [[file:flow-save.svg]]
 ```
 
-Render each one: pipe the block's body through `plantuml -tsvg -pipe› into
-its `:file›, in `docs/›.
+Render each one: pipe the block's body through `plantuml -tsvg -pipe` into
+its `:file`, in `docs/`.
 
 ## 6. Draw, check, report
 

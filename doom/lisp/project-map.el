@@ -73,7 +73,7 @@ SVG-WIDTH points shown SHOWN-WIDTH pixels wide."
 
 (defun my/project-map--fit (size width height)
   "Return the scale at which an image of SIZE, (W . H) pixels, fits in
-WIDTH by HEIGHT pixels, growing at most ‹my/project-map-max-scale'."
+WIDTH by HEIGHT pixels, growing at most `my/project-map-max-scale'."
   (min my/project-map-max-scale
        (/ (float width) (car size))
        (/ (float height) (cdr size))))
