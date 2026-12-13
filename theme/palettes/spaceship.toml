@@ -1,0 +1,65 @@
+# spaceship: a starship's bridge at night, periwinkle and ice blue on a
+# navy console, with amber readouts. Edit here, then run theme/build.py,
+# which checks the contrast targets below and rewrites every app's colours
+# when this is the active palette (theme/theme; README, "Theme").
+#
+# Began as disclosure turned blue; its saturated aqua on black tired the
+# eyes, so this one, after herdr.dev's showcases, lifts the background to
+# navy, keeps the text off-white and the hues soft. Blue dominates; amber
+# strings are the warm counterpoint, violet constants the one alien
+# colour. Even green is cooled to aqua mint, since Doom and the prompt use
+# it for text (org's verbatim, the directory, which-key's keys); it stays
+# apart from the sky cyan. Picked in OKLCH.
+
+description = "Periwinkle and ice blue on a navy console, with amber readouts"
+# The hue that marks the active workspace and window, the lock screen ring,
+# zellij's selected tab and pane, notification borders and Emacs's mode
+# line bar
+accent = "blue"
+
+# Navy greys, from the background up to the text
+[neutral]
+bg = "#0e1522"      # editor and terminal background
+bg_alt = "#141c2a"  # bars, popups, the mode line
+surface = "#1e2839" # selection, current line, hovered items
+border = "#2f394c"  # window borders, separators
+fg_dim = "#758194"  # line numbers, inactive tabs and text
+comment = "#92a0b1" # code comments, secondary text
+fg = "#e4eaf1"      # text
+
+# The terminal's hues, soft so none glows: blue leads, amber answers
+[hue]
+red = "#e07876"
+orange = "#e39761"
+yellow = "#edbb64"  # amber
+green = "#79c7ba"   # aqua mint
+cyan = "#71cadf"    # sky
+blue = "#93aef8"    # periwinkle
+magenta = "#c997e0" # alien violet
+
+# The terminal's bright 8: the same hues, lighter
+[bright]
+red = "#f59693"
+orange = "#f4b082"
+yellow = "#fad18a"
+green = "#9addd1"
+cyan = "#92dff2"
+blue = "#b2c8fe"
+magenta = "#dfb5f2"
+
+# Code: periwinkle keywords, ice functions, sky types, amber strings,
+# violet constants. A value names a [hue], a bright one (bright.blue) or
+# is its own #rrggbb.
+[syntax]
+keyword = "blue"
+string = "yellow"    # amber
+function = "#bcddf1" # ice
+constant = "magenta" # numbers, booleans, constants
+type = "cyan"
+
+# Minimum contrast against bg (WCAG ratio, 1 to 21)
+[contrast]
+fg = 12.0
+comment = 5.0
+fg_dim = 3.0
+hue = 4.5
