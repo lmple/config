@@ -214,6 +214,58 @@ as its detail."
     (should (equal (my/agents--detail (nth 0 case)) (nth 2 case))))
   (should (eq (my/agents--face "error") 'my/agents-failed)))
 
+(ert-deftest my/agents-logos ()
+  (require 'nerd-icons)
+  (let ((claude (my/agents--logo "claude-ide")))
+    (should (string= claude (nerd-icons-codicon "nf-cod-claude")))
+    (should (memq 'my/agents-claude
+                  (ensure-list (plist-get (get-text-property 0 'face claude)
+                                          :inherit)))))
+  (should (string= (my/agents--logo "pi-local #ab12") (nerd-icons-mdicon "nf-md-pi")))
+  (should-not (my/agents--logo "zsh")))
+
+(unless (fboundp 'ghostel-mode)
+  (define-derived-mode ghostel-mode fundamental-mode "Ghostel"))
+
+(defun my/test-as-ghostel ()
+  "Put this buffer in ghostel-mode, keeping the status record set before:
+a mode starts by killing the buffer's local variables."
+  (let ((status ghostel-program-status))
+    (ghostel-mode)
+    (setq-local ghostel-program-status status)))
+
+(ert-deftest my/agents-terminal-icons ()
+  "A terminal's icon is its agent's logo, a shell's a terminal; other
+modes keep theirs."
+  (require 'nerd-icons)
+  (let ((terminal (nerd-icons-devicon "nf-dev-terminal"))
+        (icon (lambda () (nerd-icons-icon-for-mode major-mode))))
+    (my/test-with-terminal "config :: claude-ide" nil
+      (with-current-buffer buffer
+        (my/test-as-ghostel)
+        (should (string= (funcall icon) (my/agents--logo "claude")))))
+    (my/test-with-terminal "*ghostel*" '(:state working :app "pi")
+      (with-current-buffer buffer
+        (my/test-as-ghostel)
+        (should (string= (funcall icon) (my/agents--logo "pi")))))
+    (my/test-with-terminal "org :: term-1" '(:state idle :app "zellij")
+      (with-current-buffer buffer
+        (my/test-as-ghostel)
+        (setq my/zellij-session "emacs-org-term-1")
+        (should (string= (funcall icon) terminal))
+        (let ((my/agents--zellij
+               '((:session "emacs-org-term-1" :id 0 :cmd "pi" :state "running"))))
+          (should (string= (funcall icon) (my/agents--logo "pi"))))))
+    (my/test-with-terminal "config :: shell" nil
+      (with-current-buffer buffer
+        (my/test-as-ghostel)
+        (should (string= (funcall icon) terminal))))
+    (with-temp-buffer
+      (emacs-lisp-mode)
+      ;; nerd-icons' own, from its table
+      (let ((own (cdr (assq 'emacs-lisp-mode nerd-icons-mode-icon-alist))))
+        (should (string= (funcall icon) (apply (car own) (cdr own))))))))
+
 (ert-deftest my/agents-navigation ()
   (my/test-with-rows (list (my/test-row 'a "waiting" "one")
                            (my/test-row 'b "idle" "two")

@@ -91,6 +91,9 @@
 (defface my/agents-rule '((t :inherit shadow :strike-through t))
   "The thin line after a project's heading, in the agents list."
   :group 'my/agents)
+(defface my/agents-claude '((t :foreground "#d97757"))
+  "Claude's logo, in Claude's own coral whatever the theme."
+  :group 'my/agents)
 
 (defvar my/agents-row-functions
   (list #'my/agents--ghostel-rows #'my/agents--zellij-rows)
@@ -299,14 +302,59 @@ from when this list first saw its state.  Gone agents are forgotten."
                         row)))
             rows)))
 
-(defun my/agents--icon (row)
-  "Return the icon of ROW's agent."
+(defun my/agents--logo (agent &rest args)
+  "Return the logo of AGENT, named as \"claude-ide\" or \"pi-local #ab12\".
+Claude's real one, in its coral (Nerd Fonts' nf-cod-claude); pi has none
+in any icon font, so its π.  Nil for anything else.  ARGS are nerd-icons'
+:height, :v-adjust and :face, taking precedence."
   (require 'nerd-icons)
-  (let ((agent (or (plist-get row :agent) "")))
-    (cond ((string-prefix-p "claude" agent)
-           (nerd-icons-mdicon "nf-md-robot_outline"))
-          ((string-prefix-p "pi" agent) (nerd-icons-mdicon "nf-md-pi"))
-          (t " "))))
+  (cond ((string-prefix-p "claude" agent)
+         (apply #'nerd-icons-codicon "nf-cod-claude"
+                (append args '(:face my/agents-claude))))
+        ((string-prefix-p "pi" agent)
+         (apply #'nerd-icons-mdicon "nf-md-pi" args))))
+
+(defun my/agents--icon (row)
+  "Return the icon of ROW's agent, a space for an unknown one."
+  (or (my/agents--logo (or (plist-get row :agent) "")) " "))
+
+(defun my/agents--terminal-agent ()
+  "Return the name of the agent in this terminal buffer, nil for a shell.
+A Claude session by its buffer's name, a zellij-backed terminal by the
+agent `my/agents-script' last found in its session, any other by the app
+reporting to it."
+  (let ((role (my/terminal-role (buffer-name)))
+        (app (plist-get (cdr (assoc "" (bound-and-true-p ghostel-program-status)))
+                        :app)))
+    (cond ((and role (string-prefix-p "claude-ide" role)) role)
+          ((bound-and-true-p my/zellij-session)
+           (plist-get (seq-find (lambda (agent)
+                                  (equal (plist-get agent :session)
+                                         my/zellij-session))
+                                my/agents--zellij)
+                      :cmd))
+          (t app))))
+
+(defun my/agents--terminal-icon (icon-for-mode mode &rest args)
+  "Give a terminal the logo of its agent, a shell a terminal's icon.
+Around `nerd-icons-icon-for-mode' (ICON-FOR-MODE, MODE, ARGS), which the
+mode line and the tabs ask in the buffer itself: ghostel-mode has no icon
+of its own, and one per mode couldn't tell an agent from a shell."
+  (if (and (eq mode major-mode) (provided-mode-derived-p mode 'ghostel-mode))
+      (or (apply #'my/agents--logo (or (my/agents--terminal-agent) "") args)
+          (apply #'nerd-icons-devicon "nf-dev-terminal" args))
+    (apply icon-for-mode mode args)))
+
+(with-eval-after-load 'nerd-icons
+  (advice-add 'nerd-icons-icon-for-mode :around #'my/agents--terminal-icon))
+
+(declare-function doom-modeline-update-buffer-file-icon "doom-modeline-segments")
+
+(defun my/agents--refresh-icon ()
+  "Redraw this buffer's mode line icon, which doom-modeline keeps until
+the mode changes, after its agent changed."
+  (when (fboundp 'doom-modeline-update-buffer-file-icon)
+    (doom-modeline-update-buffer-file-icon)))
 
 (defun my/agents--line (row now)
   "Return ROW as a line of the list, without the newline, at time NOW."
@@ -415,7 +463,12 @@ waits on it.  A failed run keeps the previous list."
                                (condition-case nil
                                    (json-parse-buffer :object-type 'plist
                                                       :array-type 'list)
-                                 (json-error my/agents--zellij)))))
+                                 (json-error my/agents--zellij))))
+                       ;; Their agents may have changed
+                       (dolist (terminal (my/agents--terminals))
+                         (with-current-buffer terminal
+                           (when (bound-and-true-p my/zellij-session)
+                             (my/agents--refresh-icon)))))
                    (kill-buffer out)
                    (kill-buffer err))
                  (my/agents--render))))))))
@@ -442,7 +495,8 @@ the list is hidden, so its time in state is right when it shows, and only
 one redraw is scheduled however many changes come in."
   (when (equal id "")
     (my/agents--track my/agents--since (current-buffer)
-                      (my/agents--claude-buffer-state) (float-time)))
+                      (my/agents--claude-buffer-state) (float-time))
+    (my/agents--refresh-icon))
   (when (and (not my/agents--render-pending)
              (get-buffer-window my/agents-buffer-name t))
     (setq my/agents--render-pending t)

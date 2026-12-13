@@ -156,7 +156,7 @@ them:
   (below). Its first line counts them (`2 waiting · 1 working · 3 idle ·
   1 helper`); then come the projects, in capitals under a thin rule, the
   one with the most urgent agent first, each listing its agents and their
-  helpers (`↳`) with an icon, a fixed-width tag
+  helpers (`↳`) with its logo (Claude's own, π for pi), a fixed-width tag
   in the state's colour (`[WAIT]` for you, `[DONE]`, `[FAIL]`, `[ RUN]`,
   `[IDLE]`), the time in it, and why it waits before its task. pi in
   zellij reports nothing, so it shows as `[LIVE]`, and an agent in
@@ -169,6 +169,9 @@ them:
   jump to the most urgent in its project's workspace, as RET in the list
   does; again walks the rest. Only Emacs's Claude
   sessions report there; the agents in zellij show in the list only.
+- A terminal's icon, in the mode line and the tabs, is its agent's logo:
+  Claude's own in its coral, π for pi, a terminal for a shell. A terminal
+  backed by zellij learns its agent when the agents list refreshes.
 - Emacs's Claude is a claude-code-ide session: its edits open in ediff, and it
   sees the open file, the selection, diagnostics and xref. `C-c o c` opens its
   menu. `M-x claude-code-ide` starts another one in the project, under a name
