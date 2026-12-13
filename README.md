@@ -349,7 +349,7 @@ console, in the active theme, without KDE.
 - Notifications are mako's, top right. The battery warns at 15% and, until
   clicked, at 5%, even over a fullscreen window.
 - Colours come from this repo's own themes, ember, sanguine, disclosure,
-  spaceship, blackhole, orbital or warp (see [Theme](#theme)).
+  spaceship, blackhole, orbital, rogue or warp (see [Theme](#theme)).
 - Wallpaper: `~/Pictures/wallpaper.jpg`, a symlink per machine (black
   without it). Change it with `ln -sf <image> ~/Pictures/wallpaper.jpg`, then
   `pkill hyprpaper; hyprpaper &`.
@@ -409,7 +409,7 @@ repo, so pick it once per machine.
 ## Theme
 
 The repo's own themes colour Emacs, Ghostty, zellij, starship, zsh
-highlighting, Waybar, the window borders, hyprlock and mako alike. Seven
+highlighting, Waybar, the window borders, hyprlock and mako alike. Eight
 palettes, in `theme/palettes/`:
 
 - **ember**: near-black, slightly cool greys, clear saturated hues.
@@ -430,6 +430,11 @@ palettes, in `theme/palettes/`:
   night: dark slate lifted from black, ranked greys for the code's
   structure, cyan names, amber strings, violet constants, an amber cursor
   and search matches; semi-bold definitions and italic comments.
+- **rogue**: an AI gone rogue, orbital's frame recoloured: a cold, neutral
+  black, white text, and red as its eye and nothing else shouting: the
+  cursor, search, scarlet function names and dim-red keywords, with
+  rose-grey strings and amber constants, the one warm warning. Green and
+  blue stay, muted, for diffs and test output.
 - **warp**: the NES console's own colours on a black night sky, with
   neutral greys; red keywords, sky functions, pipe-green strings, coin-gold
   constants. Code takes the medium colours, the terminal's bright slots
@@ -447,7 +452,7 @@ How it fits together:
   comments (`normal`, `italic`, `semi-bold`, `bold`, `semi-bold italic`,
   `bold italic`), and the hue of the cursor and of search matches, in
   Emacs and Ghostty. A palette without one keeps doom-themes' type and a
-  plain cursor; only orbital has one.
+  plain cursor; orbital and rogue have one.
 - `theme/theme` names the default palette, committed. A machine that
   wants another names it in `theme/theme.local` (same format, gitignored),
   so `git status` stays clean and pulls don't conflict. Every palette is an

@@ -1,0 +1,76 @@
+# rogue: an AI gone rogue, its red eye on a cold black console. Edit
+# here, then run theme/build.py, which checks the contrast targets below and
+# rewrites every app's colours when this is the active palette
+# (theme/theme; README, "Theme").
+#
+# Built on orbital's frame, recoloured. Picked in OKLCH like it. The black
+# is neutral with a breath of blue: greys that lean red read as brown, and
+# a cold black makes the red glow. Red is the eye and nothing else shouts:
+# the accent, the cursor, search, scarlet function names and dim-red
+# keywords. The text stays cold white for hours of reading, and code is
+# ranked by lightness and weight more than by hue. Amber constants are the
+# only warm warning; green and blue stay, muted, for diffs and test output.
+
+description = "A rogue AI's red eye on a cold black console"
+# The hue that marks the active workspace and window, the lock screen ring,
+# zellij's selected tab and pane, notification borders and Emacs's mode
+# line bar
+accent = "red"
+
+# Cold greys, a breath of blue, from the background up to the text
+[neutral]
+bg = "#07080a"      # editor and terminal background
+bg_alt = "#0d0f10"  # bars, popups, the mode line
+surface = "#191c1f" # selection, current line, hovered items
+border = "#2a2d30"  # window borders, separators
+fg_dim = "#6a6f74"  # line numbers, inactive tabs and text
+comment = "#888d92" # code comments, secondary text
+fg = "#dde0e3"      # text
+
+# The terminal's hues: scarlet leads, amber warns, the others muted
+[hue]
+red = "#f74543"     # scarlet
+orange = "#f7a73b"  # amber
+yellow = "#e7d17a"
+green = "#7cbc92"
+cyan = "#77bac6"
+blue = "#7ba6d2"
+magenta = "#e06c94" # crimson rose
+
+# The terminal's bright 8: the same hues, lighter
+[bright]
+red = "#fc7a75"
+orange = "#fbc27b"
+yellow = "#f5e5a8"
+green = "#9ed3af"
+cyan = "#9ad3dd"
+blue = "#9cc2ea"
+magenta = "#f393b1"
+
+# Code: one red family ranked by lightness, cold white and an amber
+# warning. A value names a [hue], a bright one (bright.red) or is its own
+# #rrggbb.
+[syntax]
+keyword = "#bf7472"  # dim red: the structure, quieter than the text
+string = "#dab7b9"   # pale rose-grey
+function = "#fb6157" # bright scarlet, semi-bold below
+constant = "orange"  # numbers, booleans, constants: amber
+type = "#eceff1"     # cold white, semi-bold below
+
+# Minimum contrast against bg (WCAG ratio, 1 to 21)
+[contrast]
+fg = 12.0
+comment = 5.0
+fg_dim = 3.0
+hue = 4.5
+
+# Type and the cursor (README, "Theme"): definitions and types weigh more
+# than the rest, comments lean back, and the red eye marks where you are
+# and what you searched
+[style]
+keyword = "normal"
+function = "semi-bold"
+type = "semi-bold"
+comment = "italic"
+cursor = "red"
+search = "red"
