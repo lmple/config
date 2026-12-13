@@ -259,6 +259,21 @@ model that breaks the schema or points at a file or line that isn't there,
 and draws nothing then: `render.py check docs/architecture.json` shows
 why. Tests: `pytest` in `agents/skills/document-project/`.
 
+`C-c o m` shows the map of the project you're in, beside the code
+(`doom/lisp/project-map.el`), in the theme's colours:
+
+- Click a component to open its modules, a module to open its file, an
+  arrow to see the line that proves the link. Hovering says what each is;
+  clicking the component already shown, or an external one, opens its docs
+  or says what it is.
+- `TAB`/`S-TAB` walk the boxes and `RET` opens one, `^` (or `l`) goes back
+  to the overview, `d` opens `architecture.org` at the component, `g`
+  redraws (after the window is resized, or the model updated).
+- The header says how many files changed since the map's commit: time to
+  run the skill again.
+- Tests: `emacs -Q --batch -l doom/test/project-map-test.el -f
+  ert-run-tests-batch-and-exit`.
+
 ## Memory and search by meaning
 
 Two ideas taken from OpenJarvis, kept local and in plain text.

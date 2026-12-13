@@ -124,6 +124,8 @@ still resolves FILE against this file's directory."
 (my/load! "lisp/terminals")
 (my/load! "lisp/agents")
 (my/load! "lisp/agent-helpers")
+;; C-c o m: the project's architecture map (README, "Project docs and map")
+(my/load! "lisp/project-map")
 (my/load! "lisp/remote")
 (my/load! "lisp/documents")
 ;; Before lisp/llm-tools, whose tools ask it what is secret. If it fails,
