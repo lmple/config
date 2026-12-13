@@ -14,7 +14,7 @@
 ;;   session in turn.
 ;; Helpers (lisp/agent-helpers.el) add theirs through
 ;; `my/agents-row-functions'.  The list counts them all on its first line,
-;; then groups them by project, with a badge for each state and the time
+;; then groups them by project, with a tag for each state and the time
 ;; spent in it.
 
 (require 'json)
@@ -65,7 +65,7 @@
     (and (string-match "\\`\\(.*\\) :: .+\\'" name)
          (match-string 1 name))))
 
-;; How each kind of state looks: a badge in the list, a count in its summary
+;; How each kind of state looks: a tag in the list, a count in its summary
 (defgroup my/agents nil
   "The agents list, C-c o a."
   :group 'tools)
@@ -82,8 +82,14 @@
 (defface my/agents-idle '((t :inherit shadow))
   "An idle agent, or one that reports nothing, in the agents list."
   :group 'my/agents)
+(defface my/agents-failed '((t :inherit error :weight bold))
+  "An agent that failed, in the agents list."
+  :group 'my/agents)
 (defface my/agents-project '((t :inherit font-lock-function-name-face :weight bold))
   "A project's heading in the agents list."
+  :group 'my/agents)
+(defface my/agents-rule '((t :inherit shadow :strike-through t))
+  "The thin line after a project's heading, in the agents list."
   :group 'my/agents)
 
 (defvar my/agents-row-functions
@@ -111,12 +117,25 @@ knows) and :visit (a function RET calls instead).")
 
 (defun my/agents--face (state)
   "Return the face STATE is shown in."
-  (intern (concat "my/agents-" (my/agents--bucket state))))
+  (if (equal state "error")
+      'my/agents-failed
+    (intern (concat "my/agents-" (my/agents--bucket state)))))
 
-(defun my/agents--glyph (state)
-  "Return the badge glyph of STATE."
-  (pcase (my/agents--bucket state)
-    ("waiting" "●") ("done" "✔") ("working" "◐") (_ "○")))
+(defun my/agents--tag (state)
+  "Return STATE as a readout of fixed width: [WAIT], [DONE], [ RUN] or
+[IDLE] for its kind, [FAIL] for an error and [LIVE] for an agent that
+runs but reports nothing (pi in zellij)."
+  (cond ((equal state "error") "[FAIL]")
+        ((equal state "running") "[LIVE]")
+        (t (pcase (my/agents--bucket state)
+             ("waiting" "[WAIT]") ("done" "[DONE]") ("working" "[ RUN]")
+             (_ "[IDLE]")))))
+
+(defun my/agents--detail (state)
+  "Return what STATE says beyond its tag, or nil: why an agent waits
+\(\"waiting: permission\"), a helper's undelivered report."
+  (cond ((string-prefix-p "waiting: " state) (substring state 9))
+        ((equal state "undelivered") state)))
 
 (defun my/agents--track (table id state now)
   "Return when agent ID entered STATE, as a float time.
@@ -293,8 +312,8 @@ from when this list first saw its state.  Gone agents are forgotten."
   "Return ROW as a line of the list, without the newline, at time NOW."
   (let* ((state (plist-get row :state))
          (since (plist-get row :since))
-         (badge (propertize (concat (my/agents--glyph state) " " state)
-                            'face (my/agents--face state)))
+         (face (my/agents--face state))
+         (detail (my/agents--detail state))
          (task (replace-regexp-in-string "[\n\t]+" " "
                                          (or (plist-get row :task) ""))))
     (concat "  "
@@ -302,9 +321,12 @@ from when this list first saw its state.  Gone agents are forgotten."
             (my/agents--icon row) " "
             (truncate-string-to-width (or (plist-get row :agent) "") 20 nil ?\s)
             " "
-            (truncate-string-to-width badge 22 nil ?\s)
+            (propertize (my/agents--tag state)
+                        'face (list :inherit face :weight 'bold))
+            " "
             (string-pad (if since (my/agents--age (- now since)) "") 4 nil t)
             "  "
+            (if detail (concat (propertize detail 'face face) " · ") "")
             task)))
 
 (defun my/agents--insert (rows now)
@@ -313,8 +335,12 @@ Each row's line carries the row as its `my/agents-row' property."
   (insert " " (my/agents--summary rows) "\n")
   (pcase-dolist (`(,project . ,members) (my/agents--group rows))
     (insert "\n "
-            (propertize (if (string-empty-p project) "elsewhere" project)
+            (propertize (upcase (if (string-empty-p project) "elsewhere" project))
                         'face 'my/agents-project)
+            " "
+            ;; A rule to the window's edge, however wide
+            (propertize " " 'display '(space :align-to (- right 1))
+                        'face 'my/agents-rule)
             "\n")
     (dolist (row members)
       (insert (propertize (concat (my/agents--line row now) "\n")
@@ -497,7 +523,7 @@ buffer in Emacs only says where it runs."
 (define-derived-mode my/agents-mode special-mode "Agents"
   "The coding agents by project: what they do, for how long, which wait.
 The first line counts them; then each project, the one with the most
-urgent agent first, lists its agents and their helpers, a badge for the
+urgent agent first, lists its agents and their helpers, a tag for the
 state and the time in it.
 \\<my/agents-mode-map>\\[my/agents-visit] jumps to one, \\[my/agents-next-row] and \\[my/agents-previous-row] move between them,
 \\[my/agents-dismiss] drops a helper's report that has no agent to go to,

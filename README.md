@@ -154,11 +154,13 @@ them:
   found by their process by `doom/agents.sh`, those in Ghostty included,
   and the helpers
   (below). Its first line counts them (`2 waiting · 1 working · 3 idle ·
-  1 helper`); then come the projects, the one with the most urgent agent
-  first, each listing its agents and their helpers (`↳`) with an icon, a
-  coloured badge for the state (waiting for you, done, working, idle) and
-  the time in it. pi in zellij only ever shows as running, and an agent in zellij's
-  time counts from when the list first saw its state. RET jumps to the
+  1 helper`); then come the projects, in capitals under a thin rule, the
+  one with the most urgent agent first, each listing its agents and their
+  helpers (`↳`) with an icon, a fixed-width tag
+  in the state's colour (`[WAIT]` for you, `[DONE]`, `[FAIL]`, `[ RUN]`,
+  `[IDLE]`), the time in it, and why it waits before its task. pi in
+  zellij reports nothing, so it shows as `[LIVE]`, and an agent in
+  zellij's time counts from when the list first saw its state. RET jumps to the
   agent's project workspace (an agent outside Emacs only says which session
   it's in), `n`/`p` move between agents, `g` refreshes, and it refreshes
   itself every 3 s while shown.

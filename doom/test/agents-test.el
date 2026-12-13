@@ -112,10 +112,12 @@ evaluated on every render."
     (let ((text (buffer-string)))
       (should (string-match-p "\\` 1 waiting · 1 working · 1 helper\n" text))
       ;; notes, with the waiting agent, before config
-      (should (< (string-search "\n notes\n" text)
-                 (string-search "\n config\n" text)))
-      (should (string-match-p "● waiting: question" text))
-      (should (string-match-p "↳ .*pi-local #ab12 +◐ working +0s  task z" text)))
+      ;; Headings in capitals, with a rule after
+      (should (< (string-search "\n NOTES " text)
+                 (string-search "\n CONFIG " text)))
+      ;; Why it waits goes before its task
+      (should (string-match-p "\\[WAIT\\] +0s  question · task y" text))
+      (should (string-match-p "↳ .*pi-local #ab12 +\\[ RUN\\] +0s  task z" text)))
     ;; Point starts on the first agent
     (should (eq (my/agents--id-at (point)) 'y))))
 
@@ -128,7 +130,7 @@ evaluated on every render."
       (setq rows (cons (my/test-row 'w "waiting" "aaa") rows))
       (my/agents--render)
       (should (eq (my/agents--id-at (point)) 'y))
-      (should (string-match-p "\n aaa\n" (buffer-string))))))
+      (should (string-match-p "\n AAA " (buffer-string))))))
 
 (ert-deftest my/agents-time-in-state ()
   (let ((rows (list (my/test-row 'x "working" "config")
@@ -196,6 +198,21 @@ agents come from zellij's rows."
                                    (list (list pi "pi" "done" nil)
                                          (list claude "claude-ide" "idle"
                                                "config"))))))))))))))
+
+(ert-deftest my/agents-tags ()
+  "Each state reads as a tag of the same width, what it says beyond that
+as its detail."
+  (dolist (case '(("waiting" "[WAIT]" nil)
+                  ("waiting: permission" "[WAIT]" "permission")
+                  ("done" "[DONE]" nil)
+                  ("undelivered" "[DONE]" "undelivered")
+                  ("error" "[FAIL]" nil)
+                  ("working" "[ RUN]" nil)
+                  ("idle" "[IDLE]" nil)
+                  ("running" "[LIVE]" nil)))
+    (should (equal (my/agents--tag (nth 0 case)) (nth 1 case)))
+    (should (equal (my/agents--detail (nth 0 case)) (nth 2 case))))
+  (should (eq (my/agents--face "error") 'my/agents-failed)))
 
 (ert-deftest my/agents-navigation ()
   (my/test-with-rows (list (my/test-row 'a "waiting" "one")
