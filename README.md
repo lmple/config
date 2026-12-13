@@ -234,6 +234,31 @@ mcp list`, registered by `deps.sh`). pi-local can't use them (`pi/guard.ts`).
 - Tests: `emacs -Q --batch -l doom/test/emacs-tools-test.el -f
   ert-run-tests-batch-and-exit`, the MCP tests included.
 
+## Project docs and map
+
+The `document-project` skill (`agents/skills/document-project/`, linked
+for both agents by `install.sh`) documents the project you're in for a
+reader new to it: `/document-project` in Claude Code, `/skill:document-project`
+in pi. It writes, in the project's `docs/`:
+
+- `architecture.json`, the model: at most twelve components, the modules
+  in each, and the links between them (calls, data, events, imports), each
+  with the `file:line` that shows it, and the commit it describes.
+- `architecture.org`: an overview, then a section per component (its role,
+  entry points, invariants, pitfalls), linked into the code.
+- `flows.org`: one to three PlantUML sequence diagrams of the paths that
+  matter.
+- The SVGs, drawn from the model by `render.py`: the overview and one per
+  component, neutral grey on a transparent background, readable on GitHub
+  light or dark.
+
+Run again, it updates: it re-reads only the files changed since the
+model's commit and rechecks the evidence of each link. It never commits.
+`render.py` (Python, standard library and Graphviz's `dot`) refuses a
+model that breaks the schema or points at a file or line that isn't there,
+and draws nothing then: `render.py check docs/architecture.json` shows
+why. Tests: `pytest` in `agents/skills/document-project/`.
+
 ## Memory and search by meaning
 
 Two ideas taken from OpenJarvis, kept local and in plain text.

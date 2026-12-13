@@ -80,6 +80,10 @@ link agents/hooks/rtk-hook.sh "$HOME/.claude/hooks/rtk-hook.sh"
 # Lets an agent hand a task to a helper agent and get its report back
 # (README, "Helpers that report back")
 link agents/agent-helper "$HOME/.local/bin/agent-helper"
+# Skills shared by both agents (README, "Project docs and map"): Claude Code
+# reads ~/.claude/skills, pi ~/.agents/skills
+link agents/skills/document-project "$HOME/.claude/skills/document-project"
+link agents/skills/document-project "$HOME/.agents/skills/document-project"
 
 # Encrypted notes, for the local model only (README, "Secrets"). Both
 # directories are created 0700 first: gpg warns about a ~/.gnupg others can
