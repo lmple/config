@@ -148,14 +148,16 @@ them:
   `C-c p P` opens a project the same way without the agent and the shell:
   only the file picker and treemacs.
 - The agents list sits in `main`, above the `~` shell; `C-c o a` goes there
-  from anywhere (`doom/lisp/agents.el`). It shows every agent: Emacs's Claude
-  sessions, from the state Claude Code reports to ghostel, the agents in
-  zellij, from `doom/agents.sh`, those in Ghostty included, and the helpers
+  from anywhere (`doom/lisp/agents.el`). It shows every agent: those in a
+  ghostel buffer of their own (Emacs's Claude sessions, pi in `M-x
+  ghostel`), from the state they report to ghostel, the agents in zellij,
+  found by their process by `doom/agents.sh`, those in Ghostty included,
+  and the helpers
   (below). Its first line counts them (`2 waiting · 1 working · 3 idle ·
   1 helper`); then come the projects, the one with the most urgent agent
   first, each listing its agents and their helpers (`↳`) with an icon, a
   coloured badge for the state (waiting for you, done, working, idle) and
-  the time in it. pi only ever shows as running, and an agent in zellij's
+  the time in it. pi in zellij only ever shows as running, and an agent in zellij's
   time counts from when the list first saw its state. RET jumps to the
   agent's project workspace (an agent outside Emacs only says which session
   it's in), `n`/`p` move between agents, `g` refreshes, and it refreshes

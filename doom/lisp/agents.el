@@ -3,13 +3,15 @@
 ;; C-c o a: every coding agent, what it's doing and whether it waits for you,
 ;; with RET to jump to it.  Two sources, because the agents report in two
 ;; places:
-;; - Emacs's Claude (claude-code-ide) talks straight to its ghostel buffer,
-;;   which keeps the state Claude Code reports (OSC 7501) in
-;;   `ghostel-program-status': working, blocked (a permission or a question),
-;;   done, idle, with what it's doing.
-;; - An agent in zellij (pi-local, pi) reports to zellij, which
-;;   doesn't pass it on to the terminal around it.  doom/agents.sh reads
-;;   zellij, in the background, since it asks every session in turn.
+;; - An agent in a ghostel buffer of its own, Emacs's Claude (claude-code-ide)
+;;   or pi in a plain M-x ghostel, talks straight to it, and ghostel keeps
+;;   the state it reports (OSC 7501) in `ghostel-program-status': working,
+;;   blocked (a permission or a question), done, idle, with what it's doing.
+;; - An agent in zellij (pi-local, pi, in a project's terminal or
+;;   ghostel-new's) reports to zellij, which doesn't pass it on to the
+;;   terminal around it.  doom/agents.sh finds it by its process and reads
+;;   its pane's state from zellij, in the background, since it asks every
+;;   session in turn.
 ;; Helpers (lisp/agent-helpers.el) add theirs through
 ;; `my/agents-row-functions'.  The list counts them all on its first line,
 ;; then groups them by project, with a badge for each state and the time
@@ -23,6 +25,8 @@
 ;; the buffer-local values, not lexical bindings
 (defvar ghostel-program-status)
 (defvar ghostel-title)
+;; From lisp/terminals.el
+(defvar my/zellij-session)
 (declare-function ghostel-buffer-list "ghostel")
 ;; Doom's :ui workspaces
 (declare-function +workspace-list-names "autoload/workspaces")
@@ -83,7 +87,7 @@
   :group 'my/agents)
 
 (defvar my/agents-row-functions
-  (list #'my/agents--claude-rows #'my/agents--zellij-rows)
+  (list #'my/agents--ghostel-rows #'my/agents--zellij-rows)
   "Functions returning the agents list's rows, each a list of plists.
 A row has :id (the same agent's across refreshes), :state, :workspace
 \(its project), :agent and :task.  Optionally :buffer (where RET goes),
@@ -204,21 +208,29 @@ rows otherwise keep the order they came in."
   (my/agents--claude-state
    (cdr (assoc "" (bound-and-true-p ghostel-program-status)))))
 
-(defun my/agents--claude-rows ()
-  "Return a row for every claude-code-ide session's buffer."
+(defun my/agents--ghostel-rows ()
+  "Return a row for every agent reporting to its own ghostel buffer.
+Every claude-code-ide session, even before its first report, and any
+terminal whose program reports a state, named by the app it reports
+\(pi in a plain \\[ghostel]).  A shell reports nothing, so it isn't listed.
+Nor is a terminal backed by zellij: zellij itself reports to it, as app
+\"zellij\", and its agents are `my/agents--zellij-rows'."
   (delq nil
         (mapcar
          (lambda (buffer)
-           (when-let* ((role (my/terminal-role (buffer-name buffer)))
-                       ((string-prefix-p "claude-ide" role)))
-             (with-current-buffer buffer
-               (let* ((record (cdr (assoc "" (bound-and-true-p
-                                              ghostel-program-status))))
-                      (msg (plist-get record :msg)))
+           (with-current-buffer buffer
+             (let* ((role (my/terminal-role (buffer-name buffer)))
+                    (record (cdr (assoc "" (bound-and-true-p
+                                            ghostel-program-status))))
+                    (agent (if (and role (string-prefix-p "claude-ide" role))
+                               role
+                             (plist-get record :app)))
+                    (msg (plist-get record :msg)))
+               (when (and agent (not (bound-and-true-p my/zellij-session)))
                  (list :id buffer
                        :state (my/agents--claude-state record)
                        :workspace (my/agents--project buffer)
-                       :agent role
+                       :agent agent
                        ;; What it does, else the session's name
                        :task (if (and msg (not (string-empty-p msg)))
                                  msg
@@ -516,8 +528,8 @@ Refreshed every `my/agents-refresh-seconds' while it is shown."
 
 (defun my/agents ()
   "Go to the agents list in the main workspace.
-Every coding agent, its state and what it's doing: Emacs's Claude
-sessions and the agents in zellij.  The list sits above main's ~ shell
+Every coding agent, its state and what it's doing: those in ghostel
+buffers of their own (Claude sessions, pi) and the agents in zellij.  The list sits above main's ~ shell
 \(`my/show-home-terminal'); closed there, it comes back above the shell,
 or in the selected window when the shell isn't shown either."
   (interactive)
@@ -537,7 +549,8 @@ or in the selected window when the shell isn't shown either."
 ;; for you, is done or works (ghostel's indicator; hovering names them), so
 ;; the list needn't be open to notice. A click on it, or C-c o n, jumps to
 ;; the most urgent; again walks the rest. It counts what reports to ghostel,
-;; Emacs's Claude sessions: the agents in zellij show only in the list above.
+;; Emacs's Claude sessions and pi in a plain ghostel: the agents in zellij
+;; show only in the list above.
 (after! ghostel
   (ghostel-status-indicator-mode +1))
 

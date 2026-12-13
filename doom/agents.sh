@@ -1,38 +1,57 @@
 #!/usr/bin/env bash
 # The coding agents running in zellij panes, and which of them wait for you,
-# for Emacs's agents list (doom/lisp/agents.el, C-c o a). Emacs's own Claude
-# runs outside zellij: the list reads that one from Emacs itself.
+# for Emacs's agents list (doom/lisp/agents.el, C-c o a). An agent in a
+# ghostel buffer of its own (Emacs's Claude, pi in plain M-x ghostel)
+# reports to ghostel instead: the list reads that one from Emacs itself.
 #
-# Why zellij: every other agent here runs in a zellij pane (Emacs's
-# emacs-* sessions, pi-local in main), and zellij 0.46 tracks each pane's state
-# (`list-panes --json` .attention), which Claude Code sets itself: Working
-# while it runs, NeedsYou when it asks. So no agent needs a hook for this.
-# pi sets nothing, so it only ever shows as running.
+# An agent is found by its process: zellij knows a pane only by the command
+# it started, the shell the agent was typed into. Each agent inherits its
+# pane's ZELLIJ_SESSION_NAME and ZELLIJ_PANE_ID from that shell.
+# Its state comes from zellij 0.46, which tracks each pane's
+# (`list-panes --json` .attention), set by Claude Code itself: Working while
+# it runs, NeedsYou when it asks. pi sets nothing, so it shows as running.
 #
 #   agents.sh   print the agents as one JSON array, waiting first
 set -euo pipefail
 
-# Basenames of the commands that count as agents
-readonly AGENTS=(claude pi)
+# Process names that count as agents, as pgrep matches them
+readonly AGENTS='claude|pi'
+# The helpers' session (agents/agent-helper): its agents are listed by
+# lisp/agent-helpers.el, as helpers
+readonly HELPERS_SESSION=agent-helpers
 
-# Live sessions, one name per line: an EXITED one (lost to a reboot) has no
-# panes to ask about
-sessions() {
-  zellij list-sessions --no-formatting 2>/dev/null | awk '!/EXITED/ { print $1 }'
+# Every agent in a zellij session, one "SESSION<TAB>PANE<TAB>NAME" line each.
+# A process that ends while it is read is skipped.
+agent_processes() {
+  local pid name env session pane
+  while read -r pid; do
+    name="$(<"/proc/$pid/comm")" 2>/dev/null || continue
+    env="$(tr '\0' '\n' <"/proc/$pid/environ")" 2>/dev/null || continue
+    session="$(sed -n 's/^ZELLIJ_SESSION_NAME=//p' <<<"$env")"
+    pane="$(sed -n 's/^ZELLIJ_PANE_ID=//p' <<<"$env")"
+    if [[ -n "$session" && -n "$pane" && "$session" != "$HELPERS_SESSION" ]]; then
+      printf '%s\t%s\t%s\n' "$session" "$pane" "$name"
+    fi
+  done < <(pgrep -x "$AGENTS" || true)
 }
 
-# Every agent pane of every live session, one JSON object per line. A session
-# that quits between the two calls is skipped rather than failing the list.
+# Every agent's pane, one JSON object per line. An agent that runs another
+# in its pane (pi starting claude, say) counts once. A session that quits
+# meanwhile is skipped rather than failing the list.
 agent_panes() {
-  local s
-  while read -r s; do
-    zellij -s "$s" action list-panes --all --json 2>/dev/null |
-      jq -c --arg session "$s" --args '
-        ($ARGS.positional) as $agents
-        | .[]
+  local found session agents
+  found="$(agent_processes | sort -u)"
+  [[ -n "$found" ]] || return 0
+  while read -r session; do
+    # Pane id -> agent name, the first agent of each pane
+    agents="$(awk -F '\t' -v s="$session" '$1 == s { print $2 "\t" $3 }' <<<"$found" |
+      jq -Rn 'reduce (inputs | split("\t")) as [$pane, $name] ({}; .[$pane] //= $name)')"
+    zellij -s "$session" action list-panes --all --json 2>/dev/null |
+      jq -c --arg session "$session" --argjson agents "$agents" '
+        .[]
         | select(.is_plugin == false and .exited != true)
-        | ((.pane_command // "") | split(" ")[0] | split("/")[-1]) as $cmd
-        | select($agents | index($cmd))
+        | $agents[.id | tostring] as $cmd
+        | select($cmd)
         | (.attention // {}) as $a
         | {session: $session, id: .id, pane: .title, cmd: $cmd,
            text: ($a.text // ""),
@@ -41,9 +60,9 @@ agent_panes() {
                         or ($a.status // "" | test("^(Waiting|Needs)"))
                         or ($a.status == "Done" and $a.seen != true) then "waiting"
                    elif $a.status == "Working" then "working"
-                   else "running" end)}' "${AGENTS[@]}" ||
+                   else "running" end)}' ||
       true
-  done < <(sessions)
+  done < <(cut -f 1 <<<"$found" | sort -u)
 }
 
 # The agents as one JSON array, waiting first, then working
@@ -54,7 +73,7 @@ ordered_agents() {
 case "${1:-}" in
   "") ordered_agents ;;
   *)
-    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2
     exit 2
     ;;
 esac

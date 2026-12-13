@@ -18,6 +18,7 @@
 (defmacro map! (&rest _) nil)
 (defvar doom-user-dir (expand-file-name "../" my/test-dir))
 ;; From lisp/terminals.el, which needs all of Doom
+(defvar-local my/zellij-session nil)
 (defun my/terminal-role (buffer-name)
   (and (string-match ".* :: \\(.+\\)\\'" buffer-name)
        (match-string 1 buffer-name)))
@@ -157,6 +158,44 @@ evaluated on every render."
       (my/agents--status-changed "sub" nil nil)
       (should (equal (car (gethash (current-buffer) my/agents--since))
                      "working")))))
+
+(defmacro my/test-with-terminal (name status &rest body)
+  "Run BODY with a ghostel-like buffer NAME, its status record STATUS."
+  (declare (indent 2))
+  `(let ((buffer (generate-new-buffer ,name)))
+     (unwind-protect
+         (progn
+           (with-current-buffer buffer
+             (setq-local ghostel-program-status
+                         (and ,status (list (cons "" ,status)))))
+           ,@body)
+       (kill-buffer buffer))))
+
+(ert-deftest my/agents-ghostel-rows ()
+  "Every agent reporting to its terminal is listed, a shell isn't.
+Nor is a terminal backed by zellij, though zellij reports to it: its
+agents come from zellij's rows."
+  (my/test-with-terminal "*ghostel*" '(:state done :app "pi")
+    (let ((pi buffer))
+      (my/test-with-terminal "config :: claude-ide" nil
+        (let ((claude buffer))
+          (my/test-with-terminal "config :: shell" nil
+            (let ((shell buffer))
+              (my/test-with-terminal "org :: term-1" '(:state idle :app "zellij")
+                (with-current-buffer buffer
+                  (setq my/zellij-session "emacs-org-term-1"))
+                (cl-letf (((symbol-function 'my/agents--terminals)
+                           (lambda () (list pi claude shell buffer))))
+              (let ((rows (my/agents--ghostel-rows)))
+                (should (equal (mapcar (lambda (row)
+                                         (list (plist-get row :buffer)
+                                               (plist-get row :agent)
+                                               (plist-get row :state)
+                                               (plist-get row :workspace)))
+                                       rows)
+                                   (list (list pi "pi" "done" nil)
+                                         (list claude "claude-ide" "idle"
+                                               "config"))))))))))))))
 
 (ert-deftest my/agents-navigation ()
   (my/test-with-rows (list (my/test-row 'a "waiting" "one")
