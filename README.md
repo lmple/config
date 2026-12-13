@@ -349,7 +349,7 @@ console, in the active theme, without KDE.
 - Notifications are mako's, top right. The battery warns at 15% and, until
   clicked, at 5%, even over a fullscreen window.
 - Colours come from this repo's own themes, ember, sanguine, disclosure,
-  spaceship, blackhole or warp (see [Theme](#theme)).
+  spaceship, blackhole, orbital or warp (see [Theme](#theme)).
 - Wallpaper: `~/Pictures/wallpaper.jpg`, a symlink per machine (black
   without it). Change it with `ln -sf <image> ~/Pictures/wallpaper.jpg`, then
   `pkill hyprpaper; hyprpaper &`.
@@ -409,7 +409,7 @@ repo, so pick it once per machine.
 ## Theme
 
 The repo's own themes colour Emacs, Ghostty, zellij, starship, zsh
-highlighting, Waybar, the window borders, hyprlock and mako alike. Six
+highlighting, Waybar, the window borders, hyprlock and mako alike. Seven
 palettes, in `theme/palettes/`:
 
 - **ember**: near-black, slightly cool greys, clear saturated hues.
@@ -426,6 +426,10 @@ palettes, in `theme/palettes/`:
   after ashen.nvim: keywords recede in a dim ash, names stand out in
   bright silver, and colour is kept for copper strings, gold types and
   teal constants, so red only ever means an error.
+- **orbital**: a spacecraft's instrument panel for long sessions, day and
+  night: dark slate lifted from black, ranked greys for the code's
+  structure, cyan names, amber strings, violet constants, an amber cursor
+  and search matches; semi-bold definitions and italic comments.
 - **warp**: the NES console's own colours on a black night sky, with
   neutral greys; red keywords, sky functions, pipe-green strings, coin-gold
   constants. Code takes the medium colours, the terminal's bright slots
@@ -438,7 +442,12 @@ How it fits together:
   colours (a hue, `bright.<hue>`, or a `#rrggbb` of their own), the accent
   (the hue that marks the active workspace and window, the lock screen
   ring, zellij's selected tab and pane, notification borders and Emacs's
-  mode line bar) and the contrast targets.
+  mode line bar) and the contrast targets. An optional `[style]` adds
+  type and two hues: a weight and slant for each syntax role and for
+  comments (`normal`, `italic`, `semi-bold`, `bold`, `semi-bold italic`,
+  `bold italic`), and the hue of the cursor and of search matches, in
+  Emacs and Ghostty. A palette without one keeps doom-themes' type and a
+  plain cursor; only orbital has one.
 - `theme/theme` names the default palette, committed. A machine that
   wants another names it in `theme/theme.local` (same format, gitignored),
   so `git status` stays clean and pulls don't conflict. Every palette is an

@@ -15,7 +15,7 @@ import argparse
 import re
 import sys
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 THEME_DIR = Path(__file__).resolve().parent
@@ -32,7 +32,29 @@ HEX = re.compile(r"#[0-9a-f]{6}")
 # A palette's name is also an Emacs theme and a file name
 NAME = re.compile(r"[a-z][a-z0-9-]*")
 PALETTES_DIR = THEME_DIR / "palettes"
-TOP_LEVEL = ("description", "accent", "neutral", "hue", "bright", "syntax", "contrast")
+TOP_LEVEL = (
+    "description",
+    "accent",
+    "neutral",
+    "hue",
+    "bright",
+    "syntax",
+    "contrast",
+    "style",
+)
+# A palette's optional [style]: the weight and slant of the syntax roles and
+# comments, as Emacs face attributes, and the hue of the cursor and of
+# search matches. A palette without one keeps doom-themes' own.
+TYPOGRAPHY = {
+    "normal": ":weight 'normal :slant 'normal",
+    "italic": ":slant 'italic",
+    "semi-bold": ":weight 'semi-bold",
+    "bold": ":weight 'bold",
+    "semi-bold italic": ":weight 'semi-bold :slant 'italic",
+    "bold italic": ":weight 'bold :slant 'italic",
+}
+STYLE_TYPE = (*SYNTAX, "comment")
+STYLE_HUE = ("cursor", "search")
 
 
 class ThemeError(Exception):
@@ -50,6 +72,7 @@ class Palette:
     bright: dict[str, str]
     syntax: dict[str, str]
     contrast: dict[str, float]
+    style: dict[str, str] = field(default_factory=dict)
 
     def syntax_hex(self, role: str) -> str:
         """The hex colour of a syntax role, e.g. "#c374d5" for "keyword".
@@ -97,6 +120,30 @@ def _colours(
     return colours
 
 
+def _style(data: dict[str, object]) -> dict[str, str]:
+    """Return the optional [style] table of DATA, checked, or {} without one."""
+    table = data.get("style", {})
+    if not isinstance(table, dict):
+        raise ThemeError("palette: [style] must be a table")
+    style = {}
+    for key, value in table.items():
+        if key in STYLE_TYPE:
+            allowed: tuple[str, ...] = tuple(TYPOGRAPHY)
+        elif key in STYLE_HUE:
+            allowed = HUES
+        else:
+            raise ThemeError(
+                f"palette: [style] has an unknown key {key!r};"
+                f" it takes {', '.join(STYLE_TYPE + STYLE_HUE)}"
+            )
+        if value not in allowed:
+            raise ThemeError(
+                f"palette: [style] {key} = {value!r} isn't one of {', '.join(allowed)}"
+            )
+        style[key] = str(value)
+    return style
+
+
 def parse_palette(text: str) -> Palette:
     """Parse and validate a palette file's TEXT (contrast is checked separately)."""
     try:
@@ -138,6 +185,7 @@ def parse_palette(text: str) -> Palette:
         bright=_colours(data, "bright", HUES),
         syntax=syntax,
         contrast=contrast,
+        style=_style(data),
     )
 
 
@@ -284,6 +332,9 @@ class Theme:
 
 def ghostty(theme: Theme) -> str:
     n, t16 = theme.n, theme.terminal16()
+    style, h = theme.palette.style, theme.palette.hue
+    cursor = h[style["cursor"]] if "cursor" in style else n["fg"]
+    search = h[style.get("search", "yellow")]
     # Ghostty numbers the 16: the normal 8 in ANSI order, then the bright 8
     order = ["black", *ANSI_HUES, "white"]
     numbered = order + [f"bright_{k}" for k in order]
@@ -291,13 +342,13 @@ def ghostty(theme: Theme) -> str:
     return f"""# {theme.generated}.
 background = {n["bg"]}
 foreground = {n["fg"]}
-cursor-color = {n["fg"]}
+cursor-color = {cursor}
 cursor-text = {n["bg"]}
 selection-background = {n["surface"]}
 selection-foreground = {n["fg"]}
 search-background = {n["comment"]}
 search-foreground = {n["bg"]}
-search-selected-background = {theme.palette.hue["yellow"]}
+search-selected-background = {search}
 search-selected-foreground = {n["bg"]}
 {palette}
 """
@@ -397,6 +448,39 @@ return {{
 """
 
 
+# The faces a [style] syntax role or comments set
+STYLE_FACES = {
+    "keyword": "font-lock-keyword-face",
+    "string": "font-lock-string-face",
+    "function": "font-lock-function-name-face",
+    "constant": "font-lock-constant-face",
+    "type": "font-lock-type-face",
+    "comment": "font-lock-comment-face",
+}
+
+
+def emacs_style(style: dict[str, str]) -> list[str]:
+    """The face overrides a palette's [style] adds to its Emacs theme."""
+    faces = [
+        f"(({STYLE_FACES[role]} &override) {TYPOGRAPHY[spec]})"
+        for role, spec in style.items()
+        if role in STYLE_FACES
+    ]
+    if "function" in style:
+        # Calls inherit the definitions' face: the weight marks definitions
+        faces.append("((font-lock-function-call-face &override) :weight 'normal)")
+    if hue := style.get("cursor"):
+        faces.append(f"(cursor :background {hue})")
+    if hue := style.get("search"):
+        faces += [
+            # Whole, not &override: doom-themes defines it per &dark/&light
+            f"(lazy-highlight :background (doom-blend {hue} bg 0.3) :foreground fg :weight 'bold)",
+            f"(isearch :background {hue} :foreground bg :weight 'bold)",
+            f"((match &override) :foreground {hue})",
+        ]
+    return faces
+
+
 def emacs(theme: Theme) -> str:
     n, h, b, p = theme.n, theme.palette.hue, theme.palette.bright, theme.palette
 
@@ -443,6 +527,13 @@ def emacs(theme: Theme) -> str:
     ansi = "\n".join(
         f'   (ansi-color-{k.replace("_", "-")} :foreground "{v}" :background "{v}")'
         for k, v in theme.terminal16().items()
+    )
+    style_faces = emacs_style(p.style)
+    style = (
+        "\n   ;; The palette's [style]: type and the cursor and search hues\n"
+        + "\n".join(f"   {face}" for face in style_faces)
+        if style_faces
+        else ""
     )
     return f""";;; {theme.name}-theme.el --- {theme.palette.description} -*- lexical-binding: t; no-byte-compile: t; -*-
 ;;
@@ -502,7 +593,7 @@ def emacs(theme: Theme) -> str:
    (solaire-mode-line-face :inherit 'mode-line :background modeline-bg)
    (solaire-mode-line-inactive-face :inherit 'mode-line-inactive :background modeline-bg-inactive)
    ;; ghostel draws with these: the terminal's 16, as in Ghostty
-{ansi})
+{ansi}{style})
 
   ;;;; Base theme variable overrides
   ())

@@ -142,6 +142,48 @@ def test_an_unknown_block_fails() -> None:
         build.replace_blocks(FILE, {}, "f")
 
 
+# ─── Style ───────────────────────────────────────────────────────────────────
+
+STYLE = """
+[style]
+keyword = "normal"
+function = "semi-bold"
+type = "semi-bold"
+comment = "italic"
+cursor = "orange"
+search = "orange"
+"""
+
+
+def test_style_is_optional() -> None:
+    assert palette().style == {}
+
+
+def test_style_sets_type_and_the_cursor_and_search_hues() -> None:
+    assert palette(PALETTE + STYLE).style == {
+        "keyword": "normal",
+        "function": "semi-bold",
+        "type": "semi-bold",
+        "comment": "italic",
+        "cursor": "orange",
+        "search": "orange",
+    }
+
+
+@pytest.mark.parametrize(
+    ("line", "error"),
+    [
+        ('heading = "bold"', "unknown key"),
+        ('keyword = "heavy"', "isn't one of"),
+        ('cursor = "purple"', "isn't one of"),
+        ('search = "bold"', "isn't one of"),
+    ],
+)
+def test_a_bad_style_fails(line: str, error: str) -> None:
+    with pytest.raises(build.ThemeError, match=rf"\[style\].*{error}"):
+        palette(PALETTE + "\n[style]\n" + line + "\n")
+
+
 # ─── Outputs ─────────────────────────────────────────────────────────────────
 
 
@@ -183,6 +225,34 @@ def test_the_active_palette_drives_the_apps_and_every_palette_gets_an_emacs_them
     assert 'background = "#000000"' in starship
     assert "(def-doom-theme ember" in out[tmp_path / "doom/themes/ember-theme.el"]
     assert "(def-doom-theme other" in out[tmp_path / "doom/themes/other-theme.el"]
+
+
+def test_style_reaches_emacs() -> None:
+    el = build.emacs(theme(PALETTE + STYLE))
+    assert "((font-lock-keyword-face &override) :weight 'normal :slant 'normal)" in el
+    assert "((font-lock-function-name-face &override) :weight 'semi-bold)" in el
+    # Calls inherit the definitions' face: only definitions get the weight
+    assert "((font-lock-function-call-face &override) :weight 'normal)" in el
+    assert "((font-lock-comment-face &override) :slant 'italic)" in el
+    assert "(cursor :background orange)" in el
+    assert "(isearch :background orange :foreground bg :weight 'bold)" in el
+    assert "(lazy-highlight :background (doom-blend orange bg 0.3)" in el
+
+
+def test_without_style_emacs_keeps_doom_s_faces() -> None:
+    el = build.emacs(theme())
+    assert "&override) :weight" not in el
+    assert "(cursor " not in el and "(isearch " not in el
+
+
+def test_style_reaches_ghostty() -> None:
+    t = theme(PALETTE + STYLE)
+    orange = t.palette.hue["orange"]
+    assert f"cursor-color = {orange}" in build.ghostty(t)
+    assert f"search-selected-background = {orange}" in build.ghostty(t)
+    plain = build.ghostty(theme())
+    assert f"cursor-color = {theme().n['fg']}" in plain
+    assert f"search-selected-background = {theme().palette.hue['yellow']}" in plain
 
 
 def test_check_spots_a_stale_file(tmp_path: Path) -> None:
