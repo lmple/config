@@ -1,5 +1,5 @@
 # Ghostty: the terminal (Super+Return). Same engine as ghostel, Emacs's
-# terminals, and it draws FiraCode's ligatures. zshrc attaches zellij's
+# terminals, and it draws JetBrains Mono's ligatures. zshrc attaches zellij's
 # `main` session in it, so tabs, splits and crash survival are zellij's.
 
 # The active theme's colours: theme/build.py writes this file (gitignored).
@@ -8,7 +8,9 @@
 # which reloads open windows.
 config-file = theme
 
-font-family = FiraCode Nerd Font
+# JetBrains Mono, as in Emacs (doom/lisp/ui.el). Its Mono variant, whose
+# icons take one cell, as a grid needs
+font-family = JetBrainsMono Nerd Font Mono
 font-size = 10
 # A little line spacing, as Alacritty's font offset gave
 adjust-cell-height = 2

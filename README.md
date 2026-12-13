@@ -480,6 +480,13 @@ How it fits together:
   and the last good colours stay. New zellij sessions, new
   shells and a restarted Emacs daemon pick up the rest. Outside Hyprland,
   run `theme/build.py --verbose`.
+- Around the colours, whatever the palette (`doom/lisp/ui.el`): JetBrains
+  Mono (Nerd Font) 14 in Emacs and its Mono variant at 10 in Ghostty, 12 px of
+  padding around Emacs's windows, a little line spacing where text is read
+  (code, prose, config; not terminals, whose rows it would break), and a
+  mode line kept to an editor's readouts: no clock or battery, which Waybar
+  shows, no minor modes, the encoding only when it isn't UTF-8 with LF, and
+  an unsaved buffer marked in the cursor's colour.
 - A new palette: copy one in `theme/palettes/` under a new name (lowercase
   letters, digits, `-`) and edit it; the build gives it an Emacs theme.
 - `theme/build.py --check` fails when an output is out of date, and

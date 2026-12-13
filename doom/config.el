@@ -41,9 +41,6 @@ Read from the repo that this config directory links into."
 (setq font-lock-maximum-decoration t)
 (setq org-directory "~/org/")
 
-(setq doom-font (font-spec :family "FiraCode Nerd Font" :size 13)
-      doom-big-font (font-spec :family "FiraCode Nerd Font" :size 20))
-
 ;; WSL2 (README, "WSL2"): links open in Windows' browser, through wslu's
 ;; wslview, as the shell's do (zshrc's BROWSER)
 (when (and (file-readable-p "/proc/sys/kernel/osrelease")
@@ -122,6 +119,8 @@ still resolves FILE against this file's directory."
                                      ,file (error-message-string err))
                              :error))))
 
+;; The font and the look around the colours (lisp/ui.el)
+(my/load! "lisp/ui")
 (my/load! "lisp/terminals")
 (my/load! "lisp/agents")
 (my/load! "lisp/agent-helpers")
