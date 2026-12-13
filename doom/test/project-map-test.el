@@ -39,6 +39,31 @@
                  '(circle (10 . 10) . 4)))
   (should-error (my/project-map--area '(:shape "star" :coords (1)) 1.0)))
 
+(ert-deftest my/project-map-zoom ()
+  "+ and - zoom by steps from the window's fit, within bounds; 0 goes back."
+  (should (= (my/project-map--zoomed 1.0 1) 1.25))
+  (should (= (my/project-map--zoomed 1.25 -1) 1.0))
+  (should (= (my/project-map--zoomed 2.0 0) 1.0))
+  (should (= (my/project-map--zoomed my/project-map-max-zoom 1) my/project-map-max-zoom))
+  (should (= (my/project-map--zoomed my/project-map-min-zoom -1) my/project-map-min-zoom)))
+
+(ert-deftest my/project-map-zoom-commands ()
+  "The zoom keys redraw at the new zoom; another view starts fitted again."
+  (with-temp-buffer
+    (my/project-map-mode)
+    (should truncate-lines)             ; a zoomed map scrolls sideways
+    (let ((drawn nil))
+      (cl-letf (((symbol-function 'my/project-map-redraw)
+                 (lambda () (push my/project-map--zoom drawn))))
+        (my/project-map-zoom-in)
+        (my/project-map-zoom-in)
+        (my/project-map-zoom-out)
+        (my/project-map-zoom-reset)
+        (should (equal (reverse drawn) '(1.25 1.5625 1.25 1.0)))
+        (my/project-map-zoom-in)
+        (my/project-map--go "core")
+        (should (= my/project-map--zoom 1.0))))))
+
 (ert-deftest my/project-map-fit ()
   "The map grows to fill the window, at most twice its size, and shrinks to fit."
   (should (= (my/project-map--fit '(681 . 90) 940 1000) (/ 940.0 681)))

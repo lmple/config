@@ -231,7 +231,8 @@ def test_component_view_shows_modules_and_neighbours(root: Path) -> None:
 def test_dot_styles_and_links(root: Path) -> None:
     m = render.parse(MODEL, root)
     dot = render.to_dot(render.overview(m), render.DOCS_STYLE, clickable=True)
-    assert "rankdir=LR" in dot
+    # Top to bottom: a dozen components side by side made a long thin strip
+    assert "rankdir=TB" in dot
     assert '"cli" [' in dot and "penwidth=2.5" in dot  # the entry point
     assert 'style="rounded,dashed"' in dot  # the external database
     assert "style=dashed penwidth=1.3" in dot  # data
@@ -255,6 +256,8 @@ def test_component_dot_draws_a_frame(root: Path) -> None:
     view = render.component_view(render.parse(MODEL, root), "core")
     dot = render.to_dot(view, render.DOCS_STYLE, clickable=True)
     assert 'subgraph "cluster_core"' in dot
+    # Left to right: a component's few modules read along the chain of calls
+    assert "rankdir=LR" in dot
     assert 'ltail="cluster_core"' in dot
 
 

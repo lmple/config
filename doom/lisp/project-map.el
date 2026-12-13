@@ -34,6 +34,8 @@
   "The drawn areas, as plists: :id (the image map's), :href, :title.")
 (defvar-local my/project-map--selected nil
   "Index in `my/project-map--areas' of the box TAB selected, or nil.")
+(defvar-local my/project-map--zoom 1.0
+  "How much bigger than its fit in the window the map is drawn.")
 
 ;;; Pure parts
 
@@ -77,6 +79,24 @@ WIDTH by HEIGHT pixels, growing at most `my/project-map-max-scale'."
   (min my/project-map-max-scale
        (/ (float width) (car size))
        (/ (float height) (cdr size))))
+
+(defconst my/project-map-zoom-step 1.25
+  "The factor one press of + or - zooms by.")
+
+(defconst my/project-map-min-zoom 0.25
+  "The least zoom: a quarter of the window's fit.")
+
+(defconst my/project-map-max-zoom 8.0
+  "The most zoom; past it Emacs refuses an image that large.")
+
+(defun my/project-map--zoomed (zoom step)
+  "Return ZOOM after STEP: 1 zooms in, -1 out, 0 back to the fit.
+It stays between `my/project-map-min-zoom' and `my/project-map-max-zoom'."
+  (if (zerop step)
+      1.0
+    (min my/project-map-max-zoom
+         (max my/project-map-min-zoom
+              (* zoom (expt my/project-map-zoom-step step))))))
 
 (defun my/project-map--area (area factor)
   "Return cmapx AREA, a plist, as an image map's area at FACTOR."
@@ -129,7 +149,7 @@ unknown."
                                        (if (= changed 1) "" "s"))
                                'face 'warning)))
           "   "
-          (propertize "TAB box  RET open  ^ up  d docs  g redraw" 'face 'shadow)))
+          (propertize "TAB box  RET open  ^ up  d docs  +/-/0 zoom  g redraw" 'face 'shadow)))
 
 ;;; The project
 
@@ -187,6 +207,10 @@ with its reasons."
   "^" #'my/project-map-up
   "l" #'my/project-map-up
   "d" #'my/project-map-docs
+  "+" #'my/project-map-zoom-in
+  "=" #'my/project-map-zoom-in
+  "-" #'my/project-map-zoom-out
+  "0" #'my/project-map-zoom-reset
   "g" #'my/project-map-redraw)
 
 (define-derived-mode my/project-map-mode special-mode "Map"
@@ -194,8 +218,11 @@ with its reasons."
 \\<my/project-map-mode-map>Click a component to open its modules, a module to open its file, an
 arrow to see the line that proves it.  \\[my/project-map-next] selects the next box,
 \\[my/project-map-open] opens it, \\[my/project-map-up] goes back to the overview, \\[my/project-map-docs] opens the docs at
-this component, \\[my/project-map-redraw] redraws."
+this component, \\[my/project-map-redraw] redraws.  \\[my/project-map-zoom-in] and \\[my/project-map-zoom-out] zoom, \\[my/project-map-zoom-reset] fits the
+window again; a map wider than the window scrolls sideways (S-wheel)."
   (setq-local cursor-type nil)
+  ;; A zoomed map wider than the window scrolls instead of wrapping
+  (setq-local truncate-lines t)
   ;; The drawing's background is the theme's: a darker or highlighted line
   ;; behind it would frame it
   (when (bound-and-true-p hl-line-mode) (hl-line-mode -1))
@@ -219,10 +246,11 @@ this component, \\[my/project-map-redraw] redraws."
                                       (face-attribute 'default :family)))
          (image (create-image (car drawn) 'svg t))
          (_ (setf (image-property image :scale)
-                  (my/project-map--fit (image-size image t)
-                                       ;; A margin, so it never touches the edge
-                                       (- (window-body-width window t) 16)
-                                       (window-body-height window t))))
+                  (* my/project-map--zoom
+                     (my/project-map--fit (image-size image t)
+                                          ;; A margin, so it never touches the edge
+                                          (- (window-body-width window t) 16)
+                                          (window-body-height window t)))))
          (factor (my/project-map--scale (my/project-map--svg-width (car drawn))
                                         (car (image-size image t))))
          (keys (make-sparse-keymap))
@@ -256,9 +284,31 @@ this component, \\[my/project-map-redraw] redraws."
     (goto-char (point-min))))
 
 (defun my/project-map--go (component)
-  "Show COMPONENT's modules, or the overview when nil."
-  (setq my/project-map--component component)
+  "Show COMPONENT's modules, or the overview when nil, fitted to the window."
+  (setq my/project-map--component component
+        my/project-map--zoom 1.0)
   (my/project-map-redraw))
+
+(defun my/project-map--zoom-by (step)
+  "Zoom the map by STEP, as `my/project-map--zoomed', and say how much."
+  (setq my/project-map--zoom (my/project-map--zoomed my/project-map--zoom step))
+  (my/project-map-redraw)
+  (message "Zoom %d%%" (round (* 100 my/project-map--zoom))))
+
+(defun my/project-map-zoom-in ()
+  "Draw the map bigger."
+  (interactive)
+  (my/project-map--zoom-by 1))
+
+(defun my/project-map-zoom-out ()
+  "Draw the map smaller."
+  (interactive)
+  (my/project-map--zoom-by -1))
+
+(defun my/project-map-zoom-reset ()
+  "Fit the map to the window again."
+  (interactive)
+  (my/project-map--zoom-by 0))
 
 (defun my/project-map--follow (href)
   "Go where HREF, a map link, leads.

@@ -453,7 +453,10 @@ def to_dot(view: View, style: Style, clickable: bool) -> str:
 
     out = [
         f"digraph {_q(view.name)} {{",
-        f"  graph [rankdir=LR bgcolor={_q(style.bg)} fontname={_q(style.font)}"
+        # The overview top to bottom: a dozen components side by side make a
+        # strip too long to read; a component's few modules read left to right
+        f"  graph [rankdir={'LR' if view.focus else 'TB'} bgcolor={_q(style.bg)}"
+        f" fontname={_q(style.font)}"
         f" fontcolor={_q(style.fg)} nodesep=0.35 ranksep=0.7 pad=0.2"
         f" compound=true]",
         f'  node [shape=box style="rounded,filled" fontname={_q(style.font)}'

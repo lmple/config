@@ -248,8 +248,9 @@ in pi. It writes, in the project's `docs/`:
   entry points, invariants, pitfalls), linked into the code.
 - `flows.org`: one to three PlantUML sequence diagrams of the paths that
   matter.
-- The SVGs, drawn from the model by `render.py`: the overview and one per
-  component, neutral grey on a transparent background, readable on GitHub
+- The SVGs, drawn from the model by `render.py`: the overview (top to
+  bottom, so a dozen components stay readable) and one per component (left
+  to right), neutral grey on a transparent background, readable on GitHub
   light or dark.
 
 Run again, it updates: it re-reads only the files changed since the
@@ -269,6 +270,9 @@ why. Tests: `pytest` in `agents/skills/document-project/`.
 - `TAB`/`S-TAB` walk the boxes and `RET` opens one, `^` (or `l`) goes back
   to the overview, `d` opens `architecture.org` at the component, `g`
   redraws (after the window is resized, or the model updated).
+- `+` (or `=`) and `-` zoom by steps of 25%, `0` fits the window again;
+  the click areas follow. A map wider than the window scrolls sideways
+  (`S-wheel`, or `C-x <` / `C-x >`). Each new view starts fitted.
 - The header says how many files changed since the map's commit: time to
   run the skill again.
 - Tests: `emacs -Q --batch -l doom/test/project-map-test.el -f
