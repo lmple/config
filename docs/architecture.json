@@ -1,0 +1,593 @@
+{
+  "project": "config",
+  "commit": "b2000131870ce1414b003041874200e19ce2cc26",
+  "summary": "One person's machine, as code: the Hyprland desktop, the terminal (Ghostty, zellij, zsh), Doom Emacs as the place where code, notes and coding agents meet, the agents' own setup (Claude Code and pi, cloud or local), and one palette that colours all of it. install.sh links it into ~, deps.sh installs what it needs.",
+  "components": [
+    {
+      "id": "setup",
+      "name": "Setup",
+      "role": "Installs the packages and links every config into place",
+      "entry": true,
+      "modules": [
+        {
+          "id": "install",
+          "path": "install.sh",
+          "role": "Links each config into ~ and ~/.config, then builds the theme"
+        },
+        {
+          "id": "deps",
+          "path": "deps.sh",
+          "role": "Installs packages, agents and tools per distro; registers the MCP servers"
+        }
+      ]
+    },
+    {
+      "id": "theme",
+      "name": "Theme",
+      "role": "Turns one palette into every app's colours",
+      "modules": [
+        {
+          "id": "build",
+          "path": "theme/build.py",
+          "role": "Checks a palette's contrast, writes each app's colours"
+        },
+        {
+          "id": "palettes",
+          "path": "theme/palettes",
+          "role": "One TOML per palette: greys, hues, syntax, style"
+        },
+        {
+          "id": "choice",
+          "path": "theme/theme",
+          "role": "Names the default palette; theme.local overrides it"
+        }
+      ]
+    },
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "role": "The Hyprland session: windows, bar, notifications, login",
+      "entry": true,
+      "modules": [
+        {
+          "id": "hyprland",
+          "path": "hypr/hyprland.lua",
+          "role": "Keys, startup, rebuilds the theme on reload"
+        },
+        {
+          "id": "waybar",
+          "path": "waybar",
+          "role": "The bar and its modules"
+        },
+        {
+          "id": "mako",
+          "path": "mako",
+          "role": "Notifications"
+        },
+        {
+          "id": "greetd",
+          "path": "greetd",
+          "role": "The login screen"
+        }
+      ]
+    },
+    {
+      "id": "terminal",
+      "name": "Terminal",
+      "role": "Ghostty, the shell and its prompt, zellij's layout",
+      "modules": [
+        {
+          "id": "ghostty",
+          "path": "ghostty/config.ghostty",
+          "role": "The terminal: font, colours"
+        },
+        {
+          "id": "zshrc",
+          "path": "zshrc",
+          "role": "The shell: attaches zellij, aliases like pi-local"
+        },
+        {
+          "id": "zellij",
+          "path": "zellij",
+          "role": "zellij's keys and URL picker"
+        },
+        {
+          "id": "prompt",
+          "path": "starship.toml.in",
+          "role": "The prompt's template"
+        }
+      ]
+    },
+    {
+      "id": "emacs",
+      "name": "Emacs",
+      "role": "Doom Emacs: the editor and one file per topic",
+      "entry": true,
+      "modules": [
+        {
+          "id": "config",
+          "path": "doom/config.el",
+          "role": "Core settings; loads lisp/ one topic at a time"
+        },
+        {
+          "id": "init",
+          "path": "doom/init.el",
+          "role": "Doom's modules"
+        },
+        {
+          "id": "packages",
+          "path": "doom/packages.el",
+          "role": "Extra packages, pinned"
+        },
+        {
+          "id": "ui",
+          "path": "doom/lisp/ui.el",
+          "role": "Font, padding, mode line"
+        },
+        {
+          "id": "themes",
+          "path": "doom/themes",
+          "role": "One theme per palette, generated"
+        },
+        {
+          "id": "documents",
+          "path": "doom/lisp/documents.el",
+          "role": "Org, LaTeX, Markdown"
+        },
+        {
+          "id": "remote",
+          "path": "doom/lisp/remote.el",
+          "role": "Hosts over TRAMP"
+        },
+        {
+          "id": "lang-python",
+          "path": "doom/lisp/lang-python.el",
+          "role": "Python, without running untrusted code"
+        },
+        {
+          "id": "lang-lean",
+          "path": "doom/lisp/lang-lean.el",
+          "role": "Lean 4"
+        }
+      ]
+    },
+    {
+      "id": "emacs-agents",
+      "name": "Emacs × agents",
+      "role": "Terminals, the agents list and the project map inside Emacs",
+      "modules": [
+        {
+          "id": "terminals",
+          "path": "doom/lisp/terminals.el",
+          "role": "Project terminals, each in its own zellij session; Claude in a buffer"
+        },
+        {
+          "id": "agents",
+          "path": "doom/lisp/agents.el",
+          "role": "C-c o a: every agent, its state, RET to jump"
+        },
+        {
+          "id": "agents-sh",
+          "path": "doom/agents.sh",
+          "role": "Finds agents in zellij by their process"
+        },
+        {
+          "id": "helpers",
+          "path": "doom/lisp/agent-helpers.el",
+          "role": "Delivers helpers' reports to the agent that asked"
+        },
+        {
+          "id": "project-map",
+          "path": "doom/lisp/project-map.el",
+          "role": "C-c o m: this map, clickable"
+        }
+      ]
+    },
+    {
+      "id": "emacs-llm",
+      "name": "Emacs × LLMs",
+      "role": "Models inside Emacs, and Emacs as tools for the agents",
+      "modules": [
+        {
+          "id": "llm",
+          "path": "doom/lisp/llm.el",
+          "role": "gptel on the local llama-server"
+        },
+        {
+          "id": "tools",
+          "path": "doom/lisp/llm-tools.el",
+          "role": "What the local model may read and write"
+        },
+        {
+          "id": "memory",
+          "path": "doom/lisp/llm-memory.el",
+          "role": "Facts kept across chats"
+        },
+        {
+          "id": "notes-search",
+          "path": "doom/lisp/notes-search.el",
+          "role": "Search the notes by meaning"
+        },
+        {
+          "id": "emacs-tools",
+          "path": "doom/lisp/emacs-tools.el",
+          "role": "The running Emacs as MCP tools"
+        },
+        {
+          "id": "secrets",
+          "path": "doom/lisp/secrets.el",
+          "role": "Encrypted notes, for the local model only"
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "name": "Agent setup",
+      "role": "Rules, settings, hooks and skills for the coding agents",
+      "modules": [
+        {
+          "id": "rules",
+          "path": "agents/AGENTS.md",
+          "role": "Coding rules every agent reads"
+        },
+        {
+          "id": "claude",
+          "path": "agents/CLAUDE.md",
+          "role": "Claude Code's additions to the rules"
+        },
+        {
+          "id": "settings",
+          "path": "agents/claude-settings.json",
+          "role": "Claude Code's model, permissions, hooks"
+        },
+        {
+          "id": "hooks",
+          "path": "agents/hooks",
+          "role": "Keep Claude out of secrets; rtk's rewrite"
+        },
+        {
+          "id": "subagents",
+          "path": "agents/subagents",
+          "role": "Claude Code's implementer"
+        },
+        {
+          "id": "helper",
+          "path": "agents/agent-helper",
+          "role": "Hands a task to a helper agent in zellij"
+        },
+        {
+          "id": "statusline",
+          "path": "agents/statusline.sh",
+          "role": "Claude Code's status line"
+        },
+        {
+          "id": "skills",
+          "path": "agents/skills/document-project",
+          "role": "The document-project skill and its renderer"
+        }
+      ]
+    },
+    {
+      "id": "pi",
+      "name": "pi",
+      "role": "pi's models, extensions and subagents, cloud or local",
+      "modules": [
+        {
+          "id": "models",
+          "path": "pi/models.json",
+          "role": "The models pi may use"
+        },
+        {
+          "id": "extensions",
+          "path": "pi/extensions",
+          "role": "Guards, status reports, plan mode, todos, subagents"
+        },
+        {
+          "id": "subagents",
+          "path": "pi/agents",
+          "role": "pi's subagents"
+        },
+        {
+          "id": "prompts",
+          "path": "pi/prompts",
+          "role": "Workflows for the subagents"
+        },
+        {
+          "id": "local",
+          "path": "pi/local.sh",
+          "role": "pi on the local model, with gptel's tool rules"
+        },
+        {
+          "id": "guard",
+          "path": "pi/guard.ts",
+          "role": "Tool rules for the local model"
+        }
+      ]
+    },
+    {
+      "id": "local-llm",
+      "name": "Local LLM",
+      "role": "llama.cpp servers: chat models and embeddings",
+      "modules": [
+        {
+          "id": "serve",
+          "path": "llama/serve.sh",
+          "role": "Starts llama.cpp's server"
+        },
+        {
+          "id": "presets",
+          "path": "llama/home.ini",
+          "role": "This machine's models (home.ini, work.ini)"
+        },
+        {
+          "id": "chat",
+          "path": "systemd/llama-server@.service",
+          "role": "The chat server, a user service"
+        },
+        {
+          "id": "embed",
+          "path": "systemd/llama-embed.service",
+          "role": "The embedding server for notes search"
+        }
+      ]
+    },
+    {
+      "id": "zellij",
+      "name": "zellij",
+      "role": "Terminal sessions that outlive their window",
+      "external": true
+    },
+    {
+      "id": "agent-clis",
+      "name": "Claude Code & pi",
+      "role": "The coding agents' programs",
+      "external": true
+    }
+  ],
+  "links": [
+    {
+      "from": "setup/install",
+      "to": "emacs/config",
+      "kind": "data",
+      "evidence": "install.sh:31",
+      "label": "links ~/.config/doom"
+    },
+    {
+      "from": "setup/install",
+      "to": "agents/rules",
+      "kind": "data",
+      "evidence": "install.sh:65",
+      "label": "links the agents' setup"
+    },
+    {
+      "from": "setup/install",
+      "to": "pi",
+      "kind": "data",
+      "evidence": "install.sh:45",
+      "label": "links ~/.config/pi"
+    },
+    {
+      "from": "setup/install",
+      "to": "theme/build",
+      "kind": "calls",
+      "evidence": "install.sh:99",
+      "label": "builds the theme"
+    },
+    {
+      "from": "setup/deps",
+      "to": "agent-clis",
+      "kind": "calls",
+      "evidence": "deps.sh:268",
+      "label": "registers Emacs's MCP server"
+    },
+    {
+      "from": "desktop/hyprland",
+      "to": "theme/build",
+      "kind": "calls",
+      "evidence": "hypr/hyprland.lua:59",
+      "label": "rebuilds on reload"
+    },
+    {
+      "from": "desktop/hyprland",
+      "to": "desktop/waybar",
+      "kind": "calls",
+      "evidence": "hypr/hyprland.lua:40"
+    },
+    {
+      "from": "desktop/hyprland",
+      "to": "desktop/mako",
+      "kind": "calls",
+      "evidence": "hypr/hyprland.lua:43"
+    },
+    {
+      "from": "desktop/hyprland",
+      "to": "terminal/ghostty",
+      "kind": "calls",
+      "evidence": "hypr/hyprland.lua:181",
+      "label": "Super+Return"
+    },
+    {
+      "from": "desktop/hyprland",
+      "to": "emacs/config",
+      "kind": "calls",
+      "evidence": "hypr/hyprland.lua:46",
+      "label": "starts the daemon"
+    },
+    {
+      "from": "theme/build",
+      "to": "terminal/ghostty",
+      "kind": "data",
+      "evidence": "theme/build.py:705",
+      "label": "colours"
+    },
+    {
+      "from": "theme/build",
+      "to": "desktop/waybar",
+      "kind": "data",
+      "evidence": "theme/build.py:709",
+      "label": "colours"
+    },
+    {
+      "from": "theme/build",
+      "to": "desktop/hyprland",
+      "kind": "data",
+      "evidence": "theme/build.py:711",
+      "label": "colours"
+    },
+    {
+      "from": "theme/build",
+      "to": "emacs/themes",
+      "kind": "data",
+      "evidence": "theme/build.py:759",
+      "label": "a theme per palette"
+    },
+    {
+      "from": "emacs/config",
+      "to": "theme/choice",
+      "kind": "data",
+      "evidence": "doom/config.el:11",
+      "label": "reads the active palette"
+    },
+    {
+      "from": "emacs/config",
+      "to": "emacs-agents/terminals",
+      "kind": "imports",
+      "evidence": "doom/config.el:124"
+    },
+    {
+      "from": "emacs/config",
+      "to": "emacs-llm/llm",
+      "kind": "imports",
+      "evidence": "doom/config.el:137"
+    },
+    {
+      "from": "terminal/zshrc",
+      "to": "zellij",
+      "kind": "calls",
+      "evidence": "zshrc:203",
+      "label": "attaches main"
+    },
+    {
+      "from": "terminal/zshrc",
+      "to": "pi/local",
+      "kind": "calls",
+      "evidence": "zshrc:132",
+      "label": "pi-local"
+    },
+    {
+      "from": "emacs-agents/terminals",
+      "to": "terminal/zshrc",
+      "kind": "calls",
+      "evidence": "doom/lisp/terminals.el:198",
+      "label": "a zellij session per terminal"
+    },
+    {
+      "from": "emacs-agents/terminals",
+      "to": "agent-clis",
+      "kind": "calls",
+      "evidence": "doom/lisp/terminals.el:398",
+      "label": "Claude in a buffer"
+    },
+    {
+      "from": "emacs-agents/agents",
+      "to": "emacs-agents/agents-sh",
+      "kind": "calls",
+      "evidence": "doom/lisp/agents.el:452"
+    },
+    {
+      "from": "emacs-agents/agents-sh",
+      "to": "zellij",
+      "kind": "calls",
+      "evidence": "doom/agents.sh:49",
+      "label": "lists panes"
+    },
+    {
+      "from": "emacs-agents/project-map",
+      "to": "agents/skills",
+      "kind": "calls",
+      "evidence": "doom/lisp/project-map.el:19",
+      "label": "render.py"
+    },
+    {
+      "from": "agents/helper",
+      "to": "zellij",
+      "kind": "calls",
+      "evidence": "agents/agent-helper:87",
+      "label": "a pane per helper"
+    },
+    {
+      "from": "agents/helper",
+      "to": "agent-clis",
+      "kind": "calls",
+      "evidence": "agents/agent-helper:137",
+      "label": "runs headless"
+    },
+    {
+      "from": "agents/helper",
+      "to": "emacs-agents/helpers",
+      "kind": "data",
+      "evidence": "agents/agent-helper:179",
+      "label": "reports in done/"
+    },
+    {
+      "from": "agents/settings",
+      "to": "agents/hooks",
+      "kind": "events",
+      "evidence": "agents/claude-settings.json:23",
+      "label": "PreToolUse"
+    },
+    {
+      "from": "agent-clis",
+      "to": "emacs-llm/emacs-tools",
+      "kind": "calls",
+      "evidence": "doom/lisp/emacs-tools.el:329",
+      "label": "MCP tools"
+    },
+    {
+      "from": "emacs-llm/llm",
+      "to": "local-llm/chat",
+      "kind": "calls",
+      "evidence": "doom/lisp/llm.el:9",
+      "label": "localhost:9091"
+    },
+    {
+      "from": "emacs-llm/notes-search",
+      "to": "local-llm/embed",
+      "kind": "calls",
+      "evidence": "doom/lisp/notes-search.el:18",
+      "label": "embeddings"
+    },
+    {
+      "from": "local-llm/chat",
+      "to": "local-llm/serve",
+      "kind": "calls",
+      "evidence": "systemd/llama-server@.service:13"
+    },
+    {
+      "from": "local-llm/embed",
+      "to": "local-llm/serve",
+      "kind": "calls",
+      "evidence": "systemd/llama-embed.service:16"
+    },
+    {
+      "from": "pi/local",
+      "to": "local-llm/chat",
+      "kind": "calls",
+      "evidence": "pi/local.sh:92"
+    },
+    {
+      "from": "pi/local",
+      "to": "emacs-llm/memory",
+      "kind": "data",
+      "evidence": "pi/local.sh:76",
+      "label": "memory.org"
+    },
+    {
+      "from": "pi/extensions",
+      "to": "emacs-agents/agents",
+      "kind": "events",
+      "evidence": "pi/extensions/status.ts:36",
+      "label": "OSC 7501 status"
+    }
+  ]
+}

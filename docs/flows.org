@@ -1,0 +1,80 @@
+#+title: config: flows
+
+The paths that cross the most parts of [[file:architecture.org][the architecture]]. Each diagram's
+participants are the map's components.
+
+* Switching the palette
+When =theme/theme.local= names another palette, or a palette changes: =hyprctl reload= applies it to the whole desktop.
+
+#+begin_src plantuml :file flow-theme.svg
+skinparam backgroundColor transparent
+skinparam defaultFontColor #768390
+skinparam ArrowColor #8b949e
+skinparam SequenceLifeLineBorderColor #8b949e
+skinparam ParticipantBorderColor #8b949e
+skinparam ParticipantBackgroundColor transparent
+participant Desktop
+participant Theme
+participant Terminal
+participant Emacs
+Desktop -> Theme: theme/build.py (on every reload)
+Theme -> Theme: check the palette's contrast
+Theme -> Desktop: hypr/colors.lua, waybar/colors.css, mako/config
+Theme -> Terminal: ghostty/theme, zellij theme, prompt
+Theme -> Emacs: doom/themes/<palette>-theme.el
+Desktop -> Desktop: reload Waybar and mako
+Desktop -> Terminal: Ghostty rereads its config (SIGUSR2)
+note over Emacs: picks the palette up at its next start
+#+end_src
+
+[[file:flow-theme.svg]]
+
+* A project terminal running an agent
+When a terminal is opened in a project (=C-c o T=, or =M-x ghostel-new=) and an agent is started in it.
+
+#+begin_src plantuml :file flow-terminal.svg
+skinparam backgroundColor transparent
+skinparam defaultFontColor #768390
+skinparam ArrowColor #8b949e
+skinparam SequenceLifeLineBorderColor #8b949e
+skinparam ParticipantBorderColor #8b949e
+skinparam ParticipantBackgroundColor transparent
+actor You
+participant "Emacs × agents" as EA
+participant Terminal
+participant zellij
+participant "Claude Code & pi" as CLI
+You -> EA: C-c o T
+EA -> Terminal: ghostel runs zsh with MY_ZELLIJ_SESSION
+Terminal -> zellij: zellij attach --create <session>
+You -> CLI: pi, in the pane
+CLI -> zellij: status (OSC 7501)
+EA -> zellij: agents.sh: list-panes, per session
+EA -> You: C-c o a lists pi under its project
+#+end_src
+
+[[file:flow-terminal.svg]]
+
+* A helper reports back
+When an agent hands side work (a review, a long search) to a helper with =agent-helper start=.
+
+#+begin_src plantuml :file flow-helper.svg
+skinparam backgroundColor transparent
+skinparam defaultFontColor #768390
+skinparam ArrowColor #8b949e
+skinparam SequenceLifeLineBorderColor #8b949e
+skinparam ParticipantBorderColor #8b949e
+skinparam ParticipantBackgroundColor transparent
+participant "Claude Code & pi" as CLI
+participant "Agent setup" as AS
+participant zellij
+participant "Emacs × agents" as EA
+CLI -> AS: agent-helper start claude TASK
+AS -> zellij: a pane in session agent-helpers
+zellij -> CLI: claude -p TASK, headless
+CLI -> AS: report written
+AS -> EA: mv to done/ (atomic)
+EA -> CLI: the report, as an <agent> message in its input
+#+end_src
+
+[[file:flow-helper.svg]]
