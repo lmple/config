@@ -1,0 +1,194 @@
+;;; agents-test.el --- tests for doom/lisp/agents.el -*- lexical-binding: t; -*-
+
+;; Run (no Doom, no daemon, no ghostel or zellij):
+;;   emacs -Q --batch -l doom/test/agents-test.el -f ert-run-tests-batch-and-exit
+;; The rows come from stub sources, through `my/agents-row-functions'; the
+;; icons from the nerd-icons Doom installed.
+
+(require 'ert)
+(require 'cl-lib)
+
+(defconst my/test-dir (file-name-directory (or load-file-name buffer-file-name)))
+(dolist (dir (file-expand-wildcards
+              (format "~/.config/emacs/.local/straight/build-%s/nerd-icons" emacs-version)))
+  (add-to-list 'load-path dir t))
+
+;; Doom's macros and variables, reduced to what agents.el uses
+(defmacro after! (feature &rest body) `(with-eval-after-load ',feature ,@body))
+(defmacro map! (&rest _) nil)
+(defvar doom-user-dir (expand-file-name "../" my/test-dir))
+;; From lisp/terminals.el, which needs all of Doom
+(defun my/terminal-role (buffer-name)
+  (and (string-match ".* :: \\(.+\\)\\'" buffer-name)
+       (match-string 1 buffer-name)))
+(load (expand-file-name "../lisp/agents.el" my/test-dir) nil t)
+
+(defun my/test-row (id state project &rest more)
+  ;; MORE first: plist-get takes the first of a key
+  (append more
+          (list :id id :state state :workspace project :agent "claude-ide"
+                :task (format "task %s" id))))
+
+(defmacro my/test-with-rows (rows &rest body)
+  "Run BODY in a fresh agents buffer whose sources give ROWS, a form
+evaluated on every render."
+  (declare (indent 1))
+  `(let ((my/agents-row-functions (list (lambda () ,rows)))
+         (my/agents--since (make-hash-table :test #'equal)))
+     (when (get-buffer my/agents-buffer-name)
+       (kill-buffer my/agents-buffer-name))
+     (with-current-buffer (get-buffer-create my/agents-buffer-name)
+       (my/agents-mode)
+       (unwind-protect
+           (progn (my/agents--render) ,@body)
+         (kill-buffer)))))
+
+;;; Pure parts
+
+(ert-deftest my/agents-age ()
+  (should (equal (my/agents--age 45) "45s"))
+  (should (equal (my/agents--age 125) "2m"))
+  (should (equal (my/agents--age 7200) "2h"))
+  (should (equal (my/agents--age 200000) "2d"))
+  (should (equal (my/agents--age -3) "0s")))
+
+(ert-deftest my/agents-track ()
+  (let ((table (make-hash-table :test #'equal)))
+    (should (= (my/agents--track table 'a "working" 100.0) 100.0))
+    (should (= (my/agents--track table 'a "working" 160.0) 100.0))
+    (should (= (my/agents--track table 'a "idle" 200.0) 200.0))
+    (should (= (my/agents--track table 'b "working" 300.0) 300.0))))
+
+(ert-deftest my/agents-summary ()
+  (should (equal (substring-no-properties
+                  (my/agents--summary
+                   (list (my/test-row 1 "waiting: permission" "a")
+                         (my/test-row 2 "working" "a")
+                         (my/test-row 3 "idle" "b")
+                         (my/test-row 4 "running" "b")
+                         (my/test-row 5 "done" "b")
+                         (my/test-row 6 "working" "a" :helper t))))
+                 "1 waiting · 1 done · 1 working · 2 idle · 1 helper"))
+  (should (equal (my/agents--summary nil) "No agents running"))
+  (should (equal (substring-no-properties
+                  (my/agents--summary
+                   (list (my/test-row 1 "working" "a" :helper t)
+                         (my/test-row 2 "done" "a" :helper t))))
+                 "2 helpers")))
+
+(ert-deftest my/agents-group ()
+  (let ((groups (my/agents--group
+                 (list (my/test-row 1 "working" "alpha")
+                       (my/test-row 2 "idle" "beta")
+                       (my/test-row 3 "working" "gamma" :helper t)
+                       (my/test-row 4 "waiting" "gamma")
+                       (my/test-row 5 "done" "gamma")
+                       (my/test-row 6 "idle" "alpha")
+                       (my/test-row 7 "waiting" "gamma" :helper t)
+                       (my/test-row 8 "working" "delta")))))
+    ;; The most urgent project first, ties by name
+    (should (equal (mapcar #'car groups) '("gamma" "alpha" "delta" "beta")))
+    ;; Agents before their helpers, each what needs you first
+    (should (equal (mapcar (lambda (row) (plist-get row :id))
+                           (cdr (assoc "gamma" groups)))
+                   '(4 5 7 3)))
+    (should (equal (mapcar (lambda (row) (plist-get row :id))
+                           (cdr (assoc "alpha" groups)))
+                   '(1 6)))))
+
+(ert-deftest my/agents-rank-undelivered ()
+  "A report with no agent to go to needs you, as a finished agent does."
+  (should (= (my/agents--rank "undelivered") (my/agents--rank "done")))
+  (should (eq (my/agents--face "undelivered") 'my/agents-done)))
+
+;;; The buffer
+
+(ert-deftest my/agents-render ()
+  (my/test-with-rows (list (my/test-row 'x "working" "config")
+                           (my/test-row 'y "waiting: question" "notes")
+                           (my/test-row 'z "working" "config"
+                                        :agent "pi-local #ab12" :helper t))
+    (let ((text (buffer-string)))
+      (should (string-match-p "\\` 1 waiting · 1 working · 1 helper\n" text))
+      ;; notes, with the waiting agent, before config
+      (should (< (string-search "\n notes\n" text)
+                 (string-search "\n config\n" text)))
+      (should (string-match-p "● waiting: question" text))
+      (should (string-match-p "↳ .*pi-local #ab12 +◐ working +0s  task z" text)))
+    ;; Point starts on the first agent
+    (should (eq (my/agents--id-at (point)) 'y))))
+
+(ert-deftest my/agents-render-keeps-point ()
+  (let ((rows (list (my/test-row 'x "working" "config")
+                    (my/test-row 'y "idle" "config"))))
+    (my/test-with-rows rows
+      (goto-char (my/agents--row-position 'y))
+      ;; A new agent now waits, in a project that comes first
+      (setq rows (cons (my/test-row 'w "waiting" "aaa") rows))
+      (my/agents--render)
+      (should (eq (my/agents--id-at (point)) 'y))
+      (should (string-match-p "\n aaa\n" (buffer-string))))))
+
+(ert-deftest my/agents-time-in-state ()
+  (let ((rows (list (my/test-row 'x "working" "config")
+                    (my/test-row 'h "done" "config" :helper t :since 50.0))))
+    (my/test-with-rows rows
+      ;; Tracked from the first render, unless the source knows
+      (let ((since (cdr (gethash 'x my/agents--since))))
+        (should (numberp since))
+        (should-not (gethash 'h my/agents--since))
+        (my/agents--render)
+        (should (= (cdr (gethash 'x my/agents--since)) since)))
+      ;; A gone agent is forgotten
+      (setq rows (cdr rows))
+      (my/agents--render)
+      (should-not (gethash 'x my/agents--since)))))
+
+(ert-deftest my/agents-status-changed-tracks-hidden ()
+  "A Claude session's change is noted even while the list isn't shown."
+  (let ((my/agents--since (make-hash-table :test #'equal)))
+    (with-temp-buffer
+      (setq-local ghostel-program-status (list (cons "" '(:state working))))
+      (my/agents--status-changed "" nil '(:state working))
+      (should (equal (car (gethash (current-buffer) my/agents--since))
+                     "working"))
+      ;; A child record's change isn't the session's
+      (setq-local ghostel-program-status (list (cons "" '(:state idle))))
+      (my/agents--status-changed "sub" nil nil)
+      (should (equal (car (gethash (current-buffer) my/agents--since))
+                     "working")))))
+
+(ert-deftest my/agents-navigation ()
+  (my/test-with-rows (list (my/test-row 'a "waiting" "one")
+                           (my/test-row 'b "idle" "two")
+                           (my/test-row 'c "idle" "two"))
+    (should (eq (my/agents--id-at (point)) 'a))
+    (my/agents-next-row)
+    (should (eq (my/agents--id-at (point)) 'b))
+    (my/agents-next-row)
+    (my/agents-next-row)
+    (should (eq (my/agents--id-at (point)) 'c))
+    (my/agents-previous-row)
+    (my/agents-previous-row)
+    (should (eq (my/agents--id-at (point)) 'a))
+    (my/agents-previous-row)
+    (should (eq (my/agents--id-at (point)) 'a))))
+
+(ert-deftest my/agents-visit-and-dismiss-use-the-row ()
+  (let* ((visited nil)
+         (dismissed nil)
+         (rows (list (my/test-row 'h "done" "one" :helper t
+                                  :visit (lambda () (setq visited t))
+                                  :dismiss (lambda () (setq dismissed t)))
+                     (my/test-row 'a "idle" "one"))))
+    (my/test-with-rows rows
+      (goto-char (my/agents--row-position 'h))
+      (my/agents-visit)
+      (my/agents-dismiss)
+      (should (and visited dismissed))
+      (goto-char (my/agents--row-position 'a))
+      (should-error (my/agents-dismiss) :type 'user-error)
+      (goto-char (point-min))
+      (should-error (my/agents-visit) :type 'user-error))))
+
+;;; agents-test.el ends here

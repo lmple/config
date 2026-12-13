@@ -149,11 +149,15 @@ them:
 - The agents list sits in `main`, above the `~` shell; `C-c o a` goes there
   from anywhere (`doom/lisp/agents.el`). It shows every agent: Emacs's Claude
   sessions, from the state Claude Code reports to ghostel, and the agents in
-  zellij, from `doom/agents.sh`, those in Ghostty included.
-  Waiting for you comes first, then done, working and idle; pi only ever shows
-  as running. RET jumps to the agent's project workspace (an agent outside
-  Emacs only says which session it's in), `g` refreshes, and it refreshes
-  itself every 3 s while shown.
+  zellij, from `doom/agents.sh`, those in Ghostty included. Its first line
+  counts them (`2 waiting · 1 working · 3 idle`); then come the projects,
+  the one with the most urgent agent first, each listing its agents with an
+  icon, a coloured badge for the state (waiting for you, done, working,
+  idle) and the time in it. pi only ever shows as running, and an agent in
+  zellij's time counts from when the list first saw its state. RET jumps to
+  the agent's project workspace (an agent outside Emacs only says which
+  session it's in), `n`/`p` move between agents, `g` refreshes, and it
+  refreshes itself every 3 s while shown.
 - Without opening it, the mode line counts the agents waiting for you,
   done or working (hover to name them). Click it, or press `C-c o n`, to
   jump to the most urgent in its project's workspace, as RET in the list

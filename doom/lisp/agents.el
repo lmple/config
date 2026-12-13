@@ -10,9 +10,14 @@
 ;; - An agent in zellij (pi-local, pi) reports to zellij, which
 ;;   doesn't pass it on to the terminal around it.  doom/agents.sh reads
 ;;   zellij, in the background, since it asks every session in turn.
+;; Helpers (lisp/agent-helpers.el) add theirs through
+;; `my/agents-row-functions'.  The list counts them all on its first line,
+;; then groups them by project, with a badge for each state and the time
+;; spent in it.
 
 (require 'json)
-(require 'tabulated-list)
+(require 'text-property-search)
+(declare-function nerd-icons-mdicon "nerd-icons")
 
 ;; Defined by ghostel, which loads later: declared so the reads below are of
 ;; the buffer-local values, not lexical bindings
@@ -56,17 +61,132 @@
     (and (string-match "\\`\\(.*\\) :: .+\\'" name)
          (match-string 1 name))))
 
+;; How each kind of state looks: a badge in the list, a count in its summary
+(defgroup my/agents nil
+  "The agents list, C-c o a."
+  :group 'tools)
+
+(defface my/agents-waiting '((t :inherit error :weight bold))
+  "An agent waiting for you, in the agents list."
+  :group 'my/agents)
+(defface my/agents-done '((t :inherit success))
+  "An agent done (or failed) that you haven't looked at, in the agents list."
+  :group 'my/agents)
+(defface my/agents-working '((t :inherit warning))
+  "A working agent, in the agents list."
+  :group 'my/agents)
+(defface my/agents-idle '((t :inherit shadow))
+  "An idle agent, or one that reports nothing, in the agents list."
+  :group 'my/agents)
+(defface my/agents-project '((t :inherit font-lock-function-name-face :weight bold))
+  "A project's heading in the agents list."
+  :group 'my/agents)
+
+(defvar my/agents-row-functions
+  (list #'my/agents--claude-rows #'my/agents--zellij-rows)
+  "Functions returning the agents list's rows, each a list of plists.
+A row has :id (the same agent's across refreshes), :state, :workspace
+\(its project), :agent and :task.  Optionally :buffer (where RET goes),
+:session (the zellij session it runs in), :helper (non-nil for a helper,
+lisp/agent-helpers.el), :since (when it entered its state, when the source
+knows) and :visit (a function RET calls instead).")
+
+(defvar my/agents--since (make-hash-table :test #'equal)
+  "Row ID -> (STATE . TIME): when each agent entered the state it is in.")
+
 (defun my/agents--rank (state)
   "Return STATE's place in the list: what needs you first."
   (cond ((string-prefix-p "waiting" state) 0)
-        ((member state '("done" "error")) 1)
+        ((member state '("done" "error" "undelivered")) 1)
         ((equal state "working") 2)
         (t 3)))
 
+(defun my/agents--bucket (state)
+  "Return the kind of STATE: waiting, done, working or idle."
+  (nth (my/agents--rank state) '("waiting" "done" "working" "idle")))
+
 (defun my/agents--face (state)
   "Return the face STATE is shown in."
-  (pcase (my/agents--rank state)
-    (0 'error) (1 'success) (2 'warning) (_ 'shadow)))
+  (intern (concat "my/agents-" (my/agents--bucket state))))
+
+(defun my/agents--glyph (state)
+  "Return the badge glyph of STATE."
+  (pcase (my/agents--bucket state)
+    ("waiting" "●") ("done" "✔") ("working" "◐") (_ "○")))
+
+(defun my/agents--track (table id state now)
+  "Return when agent ID entered STATE, as a float time.
+TABLE maps IDs to (STATE . TIME); a STATE other than the one recorded
+starts now, at NOW."
+  (let ((known (gethash id table)))
+    (if (equal (car known) state)
+        (cdr known)
+      (puthash id (cons state now) table)
+      now)))
+
+(defun my/agents--age (seconds)
+  "Return SECONDS as a short age: 45s, 12m, 3h or 2d."
+  (let ((s (max 0 (floor seconds))))
+    (cond ((< s 60) (format "%ds" s))
+          ((< s 3600) (format "%dm" (/ s 60)))
+          ((< s 86400) (format "%dh" (/ s 3600)))
+          (t (format "%dd" (/ s 86400))))))
+
+(defun my/agents--summary (rows)
+  "Return the summary line of ROWS: how many agents in each state, helpers."
+  (let* ((agents (seq-remove (lambda (row) (plist-get row :helper)) rows))
+         (helpers (- (length rows) (length agents)))
+         (parts
+          (append
+           (delq nil
+                 (mapcar
+                  (lambda (bucket)
+                    (let ((n (seq-count (lambda (row)
+                                          (equal (my/agents--bucket
+                                                  (plist-get row :state))
+                                                 bucket))
+                                        agents)))
+                      (and (> n 0)
+                           (propertize (format "%d %s" n bucket)
+                                       'face (intern (concat "my/agents-"
+                                                             bucket))))))
+                  '("waiting" "done" "working" "idle")))
+           (and (> helpers 0)
+                (list (format "%d helper%s" helpers
+                              (if (= helpers 1) "" "s")))))))
+    (if parts (string-join parts " · ") "No agents running")))
+
+(defun my/agents--row< (a b)
+  "Non-nil if row A comes before row B in its project: agents before
+helpers, then what needs you first."
+  (let ((ka (list (if (plist-get a :helper) 1 0)
+                  (my/agents--rank (plist-get a :state))))
+        (kb (list (if (plist-get b :helper) 1 0)
+                  (my/agents--rank (plist-get b :state)))))
+    (or (< (car ka) (car kb))
+        (and (= (car ka) (car kb)) (< (cadr ka) (cadr kb))))))
+
+(defun my/agents--group (rows)
+  "Return ROWS grouped by project, as ((PROJECT . ROWS) ...).
+The project with the most urgent agent comes first, ties by name; in each,
+agents before their helpers, what needs you first.  Sorting is stable, so
+rows otherwise keep the order they came in."
+  (let ((groups (mapcar (lambda (group)
+                          (cons (car group)
+                                (sort (copy-sequence (cdr group))
+                                      #'my/agents--row<)))
+                        (seq-group-by (lambda (row)
+                                        (or (plist-get row :workspace) ""))
+                                      rows))))
+    (sort groups
+          (lambda (a b)
+            (let ((ra (seq-min (mapcar (lambda (row)
+                                         (my/agents--rank (plist-get row :state)))
+                                       (cdr a))))
+                  (rb (seq-min (mapcar (lambda (row)
+                                         (my/agents--rank (plist-get row :state)))
+                                       (cdr b)))))
+              (if (= ra rb) (string< (car a) (car b)) (< ra rb)))))))
 
 (defun my/agents--claude-state (record)
   "Return the state shown for ghostel status RECORD, a plist or nil."
@@ -79,6 +199,11 @@
     ('error "error")
     (_ "idle")))
 
+(defun my/agents--claude-buffer-state ()
+  "Return the state of the claude-code-ide session in this buffer."
+  (my/agents--claude-state
+   (cdr (assoc "" (bound-and-true-p ghostel-program-status)))))
+
 (defun my/agents--claude-rows ()
   "Return a row for every claude-code-ide session's buffer."
   (delq nil
@@ -90,7 +215,8 @@
                (let* ((record (cdr (assoc "" (bound-and-true-p
                                               ghostel-program-status))))
                       (msg (plist-get record :msg)))
-                 (list :state (my/agents--claude-state record)
+                 (list :id buffer
+                       :state (my/agents--claude-state record)
                        :workspace (my/agents--project buffer)
                        :agent role
                        ;; What it does, else the session's name
@@ -111,7 +237,8 @@
                                        session))
                               (my/agents--terminals)))
             (text (plist-get agent :text)))
-       (list :state (plist-get agent :state)
+       (list :id (list session (plist-get agent :id))
+             :state (plist-get agent :state)
              :workspace (or (and buffer (my/agents--project buffer)) session)
              :agent (plist-get agent :cmd)
              :task (if (and text (not (string-empty-p text)))
@@ -121,28 +248,106 @@
              :session session)))
    my/agents--zellij))
 
-(defun my/agents--entries ()
-  "Return the `tabulated-list-entries' of the agents buffer, sorted."
-  (mapcar
-   (lambda (row)
-     (let ((state (plist-get row :state)))
-       ;; The ID keeps point on the same agent across refreshes
-       (list (list (plist-get row :buffer) (plist-get row :session))
-             (vector (propertize state 'face (my/agents--face state))
-                     (or (plist-get row :workspace) "")
-                     (or (plist-get row :agent) "")
-                     (plist-get row :task)))))
-   (seq-sort-by (lambda (row) (my/agents--rank (plist-get row :state)))
-                #'<
-                (append (my/agents--claude-rows) (my/agents--zellij-rows)))))
+(defun my/agents--rows (now)
+  "Return every agent's row, each with :since, the time in state at NOW.
+Times are tracked here, since no source keeps them: a Claude session's
+from its status changes (`my/agents--status-changed'), an agent in zellij's
+from when this list first saw its state.  Gone agents are forgotten."
+  (let* ((rows (apply #'append (mapcar #'funcall my/agents-row-functions)))
+         (ids (mapcar (lambda (row) (plist-get row :id)) rows)))
+    (maphash (lambda (id _)
+               (unless (member id ids)
+                 (remhash id my/agents--since)))
+             my/agents--since)
+    (mapcar (lambda (row)
+              (if (plist-get row :since)
+                  row
+                (append (list :since (my/agents--track
+                                      my/agents--since (plist-get row :id)
+                                      (plist-get row :state) now))
+                        row)))
+            rows)))
+
+(defun my/agents--icon (row)
+  "Return the icon of ROW's agent."
+  (require 'nerd-icons)
+  (let ((agent (or (plist-get row :agent) "")))
+    (cond ((string-prefix-p "claude" agent)
+           (nerd-icons-mdicon "nf-md-robot_outline"))
+          ((string-prefix-p "pi" agent) (nerd-icons-mdicon "nf-md-pi"))
+          (t " "))))
+
+(defun my/agents--line (row now)
+  "Return ROW as a line of the list, without the newline, at time NOW."
+  (let* ((state (plist-get row :state))
+         (since (plist-get row :since))
+         (badge (propertize (concat (my/agents--glyph state) " " state)
+                            'face (my/agents--face state)))
+         (task (replace-regexp-in-string "[\n\t]+" " "
+                                         (or (plist-get row :task) ""))))
+    (concat "  "
+            (if (plist-get row :helper) "↳ " "  ")
+            (my/agents--icon row) " "
+            (truncate-string-to-width (or (plist-get row :agent) "") 20 nil ?\s)
+            " "
+            (truncate-string-to-width badge 22 nil ?\s)
+            (string-pad (if since (my/agents--age (- now since)) "") 4 nil t)
+            "  "
+            task)))
+
+(defun my/agents--insert (rows now)
+  "Insert the summary of ROWS, then ROWS grouped by project, at time NOW.
+Each row's line carries the row as its `my/agents-row' property."
+  (insert " " (my/agents--summary rows) "\n")
+  (pcase-dolist (`(,project . ,members) (my/agents--group rows))
+    (insert "\n "
+            (propertize (if (string-empty-p project) "elsewhere" project)
+                        'face 'my/agents-project)
+            "\n")
+    (dolist (row members)
+      (insert (propertize (concat (my/agents--line row now) "\n")
+                          'my/agents-row row)))))
+
+(defun my/agents--id-at (pos)
+  "Return the ID of the row at POS, or nil."
+  (plist-get (get-text-property pos 'my/agents-row) :id))
+
+(defun my/agents--row-position (id)
+  "Return where the row of ID starts in this buffer, or nil."
+  (and id
+       (save-excursion
+         (goto-char (point-min))
+         (when-let* ((match (text-property-search-forward
+                             'my/agents-row id
+                             (lambda (id row)
+                               (and row (equal id (plist-get row :id)))))))
+           (prop-match-beginning match)))))
+
+(defun my/agents--first-row ()
+  "Return where the first row starts in this buffer, or nil."
+  (let ((pos (next-single-property-change (point-min) 'my/agents-row)))
+    (and pos (get-text-property pos 'my/agents-row) pos)))
 
 (defun my/agents--render ()
-  "Redraw the agents buffer, if it exists, from what is known now."
+  "Redraw the agents buffer, if it exists, from what is known now.
+Point, in the buffer and in each window showing it, stays on the same
+agent."
   (setq my/agents--render-pending nil)
   (when-let* ((buffer (get-buffer my/agents-buffer-name)))
     (with-current-buffer buffer
-      (setq tabulated-list-entries (my/agents--entries))
-      (tabulated-list-print t))))
+      (let ((spots (mapcar (lambda (window)
+                             (cons window (my/agents--id-at (window-point window))))
+                           (get-buffer-window-list buffer nil t)))
+            (here (my/agents--id-at (point)))
+            (now (float-time))
+            (inhibit-read-only t))
+        (erase-buffer)
+        (my/agents--insert (my/agents--rows now) now)
+        (goto-char (or (my/agents--row-position here)
+                       (my/agents--first-row)
+                       (point-min)))
+        (pcase-dolist (`(,window . ,id) spots)
+          (set-window-point window (or (my/agents--row-position id) (point))))))))
 
 (defun my/agents--fetch ()
   "Run `my/agents-script' in the background, then redraw.
@@ -191,10 +396,15 @@ waits on it.  A failed run keeps the previous list."
         ((get-buffer-window my/agents-buffer-name t)
          (my/agents-refresh))))
 
-(defun my/agents--status-changed (_id _old _new)
-  "Redraw the shown agents buffer soon after a terminal's status changes.
-On `ghostel-program-status-functions', which runs on terminal output, so
-this only schedules one redraw, however many changes come in."
+(defun my/agents--status-changed (id _old _new)
+  "Note when a Claude session's state changes, and redraw the list soon.
+On `ghostel-program-status-functions', which runs on terminal output with
+the terminal current, so this stays cheap: the time is noted even while
+the list is hidden, so its time in state is right when it shows, and only
+one redraw is scheduled however many changes come in."
+  (when (equal id "")
+    (my/agents--track my/agents--since (current-buffer)
+                      (my/agents--claude-buffer-state) (float-time)))
   (when (and (not my/agents--render-pending)
              (get-buffer-window my/agents-buffer-name t))
     (setq my/agents--render-pending t)
@@ -218,34 +428,71 @@ a buffer with no such workspace is shown where you are."
 
 (defun my/agents-visit ()
   "Jump to the agent on this line, in its project's workspace.
-An agent with no buffer in Emacs only says where it runs."
+A row with its own way there (a helper's) takes it; an agent with no
+buffer in Emacs only says where it runs."
   (interactive)
-  (pcase-let ((`(,buffer ,session) (or (tabulated-list-get-id)
-                                       (user-error "No agent on this line"))))
-    (if (not (buffer-live-p buffer))
-        (message "This agent runs in zellij session %s, outside Emacs" session)
-      ;; main keeps the list on screen. Anywhere else it was shown for the
-      ;; jump only, so it goes, and the layout left behind doesn't keep it.
-      (unless (equal (+workspace-current-name) +workspaces-main)
-        (quit-window))
-      (my/agents--go-to buffer))))
+  (let* ((row (or (get-text-property (point) 'my/agents-row)
+                  (user-error "No agent on this line")))
+         (buffer (plist-get row :buffer)))
+    (cond ((plist-get row :visit) (funcall (plist-get row :visit)))
+          ((buffer-live-p buffer)
+           ;; main keeps the list on screen. Anywhere else it was shown for
+           ;; the jump only, so it goes, and the layout left behind doesn't
+           ;; keep it.
+           (unless (equal (+workspace-current-name) +workspaces-main)
+             (quit-window))
+           (my/agents--go-to buffer))
+          (t (message "This agent runs in zellij session %s, outside Emacs"
+                      (plist-get row :session))))))
+
+(defun my/agents-dismiss ()
+  "Drop the row on this line, if it can be: a helper's undelivered report."
+  (interactive)
+  (let ((row (or (get-text-property (point) 'my/agents-row)
+                 (user-error "No agent on this line"))))
+    (funcall (or (plist-get row :dismiss)
+                 (user-error "Only a helper's report can be dropped")))))
+
+(defun my/agents--step (direction)
+  "Move to the next row in DIRECTION, 1 or -1, if there is one."
+  (let ((pos (save-excursion
+               (forward-line direction)
+               (while (and (not (get-text-property (point) 'my/agents-row))
+                           (not (if (> direction 0) (eobp) (bobp))))
+                 (forward-line direction))
+               (and (get-text-property (point) 'my/agents-row) (point)))))
+    (if pos
+        (goto-char pos)
+      (message "No more agents"))))
+
+(defun my/agents-next-row ()
+  "Move to the next agent in the list."
+  (interactive)
+  (my/agents--step 1))
+
+(defun my/agents-previous-row ()
+  "Move to the previous agent in the list."
+  (interactive)
+  (my/agents--step -1))
 
 (defvar-keymap my/agents-mode-map
-  :parent tabulated-list-mode-map
-  "RET" #'my/agents-visit)
+  :parent special-mode-map
+  "RET" #'my/agents-visit
+  "n" #'my/agents-next-row
+  "p" #'my/agents-previous-row
+  "k" #'my/agents-dismiss)
 
-(define-derived-mode my/agents-mode tabulated-list-mode "Agents"
-  "The coding agents, what they're doing, and which wait for you.
-\\<my/agents-mode-map>\\[my/agents-visit] jumps to one, \\[revert-buffer] refreshes now."
-  (setq tabulated-list-format [("State" 16 nil)
-                               ("Workspace" 18 nil)
-                               ("Agent" 12 nil)
-                               ("Task" 0 nil)]
-        tabulated-list-padding 1
-        ;; Already in order: what needs you first
-        tabulated-list-sort-key nil)
-  (setq-local revert-buffer-function (lambda (&rest _) (my/agents-refresh)))
-  (tabulated-list-init-header))
+(define-derived-mode my/agents-mode special-mode "Agents"
+  "The coding agents by project: what they do, for how long, which wait.
+The first line counts them; then each project, the one with the most
+urgent agent first, lists its agents and their helpers, a badge for the
+state and the time in it.
+\\<my/agents-mode-map>\\[my/agents-visit] jumps to one, \\[my/agents-next-row] and \\[my/agents-previous-row] move between them,
+\\[my/agents-dismiss] drops a helper's report that has no agent to go to,
+\\[revert-buffer] refreshes now."
+  (setq truncate-lines t)
+  (hl-line-mode +1)
+  (setq-local revert-buffer-function (lambda (&rest _) (my/agents-refresh))))
 
 (defun my/agents-buffer ()
   "Return the agents buffer, created and refreshing, its list up to date.
