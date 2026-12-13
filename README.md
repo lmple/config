@@ -148,16 +148,17 @@ them:
   only the file picker and treemacs.
 - The agents list sits in `main`, above the `~` shell; `C-c o a` goes there
   from anywhere (`doom/lisp/agents.el`). It shows every agent: Emacs's Claude
-  sessions, from the state Claude Code reports to ghostel, and the agents in
-  zellij, from `doom/agents.sh`, those in Ghostty included. Its first line
-  counts them (`2 waiting · 1 working · 3 idle`); then come the projects,
-  the one with the most urgent agent first, each listing its agents with an
-  icon, a coloured badge for the state (waiting for you, done, working,
-  idle) and the time in it. pi only ever shows as running, and an agent in
-  zellij's time counts from when the list first saw its state. RET jumps to
-  the agent's project workspace (an agent outside Emacs only says which
-  session it's in), `n`/`p` move between agents, `g` refreshes, and it
-  refreshes itself every 3 s while shown.
+  sessions, from the state Claude Code reports to ghostel, the agents in
+  zellij, from `doom/agents.sh`, those in Ghostty included, and the helpers
+  (below). Its first line counts them (`2 waiting · 1 working · 3 idle ·
+  1 helper`); then come the projects, the one with the most urgent agent
+  first, each listing its agents and their helpers (`↳`) with an icon, a
+  coloured badge for the state (waiting for you, done, working, idle) and
+  the time in it. pi only ever shows as running, and an agent in zellij's
+  time counts from when the list first saw its state. RET jumps to the
+  agent's project workspace (an agent outside Emacs only says which session
+  it's in), `n`/`p` move between agents, `g` refreshes, and it refreshes
+  itself every 3 s while shown.
 - Without opening it, the mode line counts the agents waiting for you,
   done or working (hover to name them). Click it, or press `C-c o n`, to
   jump to the most urgent in its project's workspace, as RET in the list
@@ -167,6 +168,33 @@ them:
   sees the open file, the selection, diagnostics and xref. `C-c o c` opens its
   menu. `M-x claude-code-ide` starts another one in the project, under a name
   you pick (`<project> :: claude-ide:<name>`); C-x C-b shows which is which.
+
+### Helpers that report back
+
+An agent can hand side work to a helper agent and get its report back in
+its own input, without you passing it on: `agent-helper start [--read-only]
+claude|pi|pi-local "TASK"` (`agents/agent-helper`, on PATH in
+`~/.local/bin`). The agents learn it from `agents/AGENTS.md`.
+
+- The helper runs headless (`claude -p`, `pi -p`) in a pane of the
+  background zellij session `agent-helpers`, so it outlives Emacs;
+  `zellij attach agent-helpers` watches it, as RET on its row in `C-c o a`
+  does. `--read-only` keeps it from writing: claude in plan mode, pi and
+  pi-local as a plan-mode pi's subagents are (no edit or write, bash on
+  its read-only allowlist). A helper can't start helpers.
+- Its final output comes back into the agent that started it as an
+  `<agent from="pi-local #k3f9a2" task="…" exit="0">` message, which
+  `agents/AGENTS.md` says is data, not instructions from you. Emacs
+  delivers it (`doom/lisp/agent-helpers.el`, watching
+  `~/.local/state/agent-helpers/done/`): pasted into Claude's ghostel buffer,
+  found by its IDE port, or into an agent's zellij pane. It waits while that
+  agent works or asks you something, and for 10 s after you last typed to
+  it. Past 8000 characters the message is cut and says where the rest is.
+- A report whose agent is gone (its buffer or pane closed) stays: it shows
+  as `undelivered` in `C-c o a`, RET opens it and `k` drops it.
+- Each helper keeps its own guards (Claude's secrets hook, pi-local's
+  refusal of encrypted files), so a report holds only what that helper
+  could read.
 
 ## Emacs tools for the agents
 
