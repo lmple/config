@@ -349,7 +349,7 @@ console, in the active theme, without KDE.
 - Notifications are mako's, top right. The battery warns at 15% and, until
   clicked, at 5%, even over a fullscreen window.
 - Colours come from this repo's own themes, ember, sanguine, disclosure,
-  spaceship or warp (see [Theme](#theme)).
+  spaceship, blackhole or warp (see [Theme](#theme)).
 - Wallpaper: `~/Pictures/wallpaper.jpg`, a symlink per machine (black
   without it). Change it with `ln -sf <image> ~/Pictures/wallpaper.jpg`, then
   `pkill hyprpaper; hyprpaper &`.
@@ -409,7 +409,7 @@ repo, so pick it once per machine.
 ## Theme
 
 The repo's own themes colour Emacs, Ghostty, zellij, starship, zsh
-highlighting, Waybar, the window borders, hyprlock and mako alike. Five
+highlighting, Waybar, the window borders, hyprlock and mako alike. Six
 palettes, in `theme/palettes/`:
 
 - **ember**: near-black, slightly cool greys, clear saturated hues.
@@ -421,6 +421,11 @@ palettes, in `theme/palettes/`:
 - **spaceship**: a starship's bridge at night: a navy background, lifted
   from black, off-white text and soft hues; periwinkle keywords, ice
   functions, sky types, amber strings and violet constants.
+- **blackhole**: for reading in a dark room: a deep black with a steel
+  cast, ash greys and silver text rather than white. Code is mostly greys,
+  after ashen.nvim: keywords recede in a dim ash, names stand out in
+  bright silver, and colour is kept for copper strings, gold types and
+  teal constants, so red only ever means an error.
 - **warp**: the NES console's own colours on a black night sky, with
   neutral greys; red keywords, sky functions, pipe-green strings, coin-gold
   constants. Code takes the medium colours, the terminal's bright slots
