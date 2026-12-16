@@ -91,6 +91,16 @@ Read from the repo that this config directory links into."
 (after! treemacs
   (treemacs-follow-mode +1))
 
+;; C-x o (ace-window here) reaches treemacs as it does the other windows.
+;; Two things kept it out: the no-other-window mark treemacs puts on its
+;; window, and treemacs-mode in ace-window's ignored buffers, which treemacs
+;; adds once both are loaded. This runs after that: hooks for a feature run
+;; in the order they were added, and this one is added only after treemacs
+;; and ace-window have both loaded.
+(after! (treemacs ace-window)
+  (setq treemacs-is-never-other-window nil
+        aw-ignored-buffers (delq 'treemacs-mode aw-ignored-buffers)))
+
 (defun my/treemacs-focus-or-toggle ()
   "Go to treemacs if it is open, close it if already there, else open it.
 Doom's `+treemacs/toggle' closes a visible treemacs even from a file,
