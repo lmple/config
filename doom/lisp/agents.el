@@ -356,8 +356,21 @@ the mode changes, after its agent changed."
   (when (fboundp 'doom-modeline-update-buffer-file-icon)
     (doom-modeline-update-buffer-file-icon)))
 
-(defun my/agents--line (row now)
-  "Return ROW as a line of the list, without the newline, at time NOW."
+(defconst my/agents-name-width 20
+  "Most columns an agent's name takes in the list; a longer one is cut.")
+
+(defun my/agents--name-width (rows)
+  "Return the columns the names of ROWS take: the longest, at most
+`my/agents-name-width'.  Not always the most: below treemacs the list
+has about 35 columns, and a fixed 20 pushed the state out of sight."
+  (min my/agents-name-width
+       (apply #'max 0 (mapcar (lambda (row) (string-width (or (plist-get row :agent) "")))
+                              rows))))
+
+(defun my/agents--line (row now &optional name-width)
+  "Return ROW as a line of the list, without the newline, at time NOW.
+The agent's name is padded or cut to NAME-WIDTH columns, by default
+`my/agents-name-width'."
   (let* ((state (plist-get row :state))
          (since (plist-get row :since))
          (face (my/agents--face state))
@@ -367,7 +380,8 @@ the mode changes, after its agent changed."
     (concat "  "
             (if (plist-get row :helper) "↳ " "  ")
             (my/agents--icon row) " "
-            (truncate-string-to-width (or (plist-get row :agent) "") 20 nil ?\s)
+            (truncate-string-to-width (or (plist-get row :agent) "")
+                                      (or name-width my/agents-name-width) nil ?\s)
             " "
             (propertize (my/agents--tag state)
                         'face (list :inherit face :weight 'bold))
@@ -381,18 +395,19 @@ the mode changes, after its agent changed."
   "Insert the summary of ROWS, then ROWS grouped by project, at time NOW.
 Each row's line carries the row as its `my/agents-row' property."
   (insert " " (my/agents--summary rows) "\n")
-  (pcase-dolist (`(,project . ,members) (my/agents--group rows))
-    (insert "\n "
-            (propertize (upcase (if (string-empty-p project) "elsewhere" project))
-                        'face 'my/agents-project)
-            " "
-            ;; A rule to the window's edge, however wide
-            (propertize " " 'display '(space :align-to (- right 1))
-                        'face 'my/agents-rule)
-            "\n")
-    (dolist (row members)
-      (insert (propertize (concat (my/agents--line row now) "\n")
-                          'my/agents-row row)))))
+  (let ((name-width (my/agents--name-width rows)))
+    (pcase-dolist (`(,project . ,members) (my/agents--group rows))
+      (insert "\n "
+              (propertize (upcase (if (string-empty-p project) "elsewhere" project))
+                          'face 'my/agents-project)
+              " "
+              ;; A rule to the window's edge, however wide
+              (propertize " " 'display '(space :align-to (- right 1))
+                          'face 'my/agents-rule)
+              "\n")
+      (dolist (row members)
+        (insert (propertize (concat (my/agents--line row now name-width) "\n")
+                            'my/agents-row row))))))
 
 (defun my/agents--id-at (pos)
   "Return the ID of the row at POS, or nil."
@@ -516,6 +531,10 @@ a buffer with no such workspace is shown where you are."
       (+workspace-switch workspace))
     (if-let* ((window (get-buffer-window buffer)))
         (select-window window)
+      ;; Not in the side column (the list, treemacs): those are dedicated,
+      ;; which the most recently used window found here never is
+      (when (window-parameter nil 'window-side)
+        (select-window (or (get-mru-window (selected-frame)) (selected-window))))
       (switch-to-buffer buffer))))
 
 (defun my/agents-visit ()
@@ -528,10 +547,12 @@ buffer in Emacs only says where it runs."
          (buffer (plist-get row :buffer)))
     (cond ((plist-get row :visit) (funcall (plist-get row :visit)))
           ((buffer-live-p buffer)
-           ;; main keeps the list on screen. Anywhere else it was shown for
-           ;; the jump only, so it goes, and the layout left behind doesn't
+           ;; main keeps the list on screen, and so does the side column of
+           ;; every other workspace.  Shown anywhere else, it was for the
+           ;; jump only, so it goes, and the layout left behind doesn't
            ;; keep it.
-           (unless (equal (+workspace-current-name) +workspaces-main)
+           (unless (or (equal (+workspace-current-name) +workspaces-main)
+                       (window-parameter nil 'window-side))
              (quit-window))
            (my/agents--go-to buffer))
           (t (message "This agent runs in zellij session %s, outside Emacs"
@@ -606,21 +627,47 @@ Refreshed every `my/agents-refresh-seconds' while it is shown."
     (set-window-buffer agents (my/agents-buffer))
     agents))
 
-(defun my/agents ()
-  "Go to the agents list in the main workspace.
-Every coding agent, its state and what it's doing: those in ghostel
-buffers of their own (Claude sessions, pi) and the agents in zellij.  The list sits above main's ~ shell
-\(`my/show-home-terminal'); closed there, it comes back above the shell,
-or in the selected window when the shell isn't shown either."
-  (interactive)
+(defvar my/agents-side-height 0.33
+  "Share of the frame's height the agents list takes below treemacs.")
+
+;; The side window survives C-x 1, as treemacs does.  A workspace switch
+;; saves the layout and puts it back with only the window parameters listed
+;; here, so the mark has to be one of them.
+(add-to-list 'window-persistent-parameters '(no-delete-other-windows . t))
+
+(defun my/agents-show-in-side ()
+  "Show the agents list at the bottom of the left column, and return its window.
+Below treemacs, which takes the left side's slot -1, whichever opens
+first; alone in the column when treemacs is closed.  A window already
+showing the list in this frame is reused."
   (let ((buffer (my/agents-buffer)))
-    (unless (equal (+workspace-current-name) +workspaces-main)
-      (+workspace-switch +workspaces-main t))
-    (select-window
-     (or (get-buffer-window buffer)
-         (when-let* ((shell (get-buffer-window "~ :: shell")))
-           (my/agents-show-above shell))
-         (progn (switch-to-buffer buffer) (selected-window))))))
+    (or (get-buffer-window buffer)
+        (display-buffer-in-side-window
+         buffer
+         `((side . left)
+           (slot . 1)
+           (window-height . ,my/agents-side-height)
+           (window-width . ,(if (boundp 'treemacs-width) treemacs-width 35))
+           (dedicated . t)
+           (window-parameters . ((no-delete-other-windows . t))))))))
+
+(defun my/agents ()
+  "Go to the agents list of this workspace.
+Every coding agent, its state and what it's doing: those in ghostel
+buffers of their own (Claude sessions, pi) and the agents in zellij.
+In main the list sits above the ~ shell (`my/show-home-terminal'), and
+comes back there when closed, or in the selected window when the shell
+isn't shown either.  Elsewhere it sits below treemacs
+\(`my/agents-show-in-side'), and comes back there."
+  (interactive)
+  (select-window
+   (if (equal (+workspace-current-name) +workspaces-main)
+       (let ((buffer (my/agents-buffer)))
+         (or (get-buffer-window buffer)
+             (when-let* ((shell (get-buffer-window "~ :: shell")))
+               (my/agents-show-above shell))
+             (progn (switch-to-buffer buffer) (selected-window))))
+     (my/agents-show-in-side))))
 
 (map! :leader
       :desc "Agents" "o a" #'my/agents)

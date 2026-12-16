@@ -401,23 +401,29 @@ it shows the first, unnamed one, or else the one used last;
   "Fraction of the agent/shell split that the agent's window gets.
 The shell keeps the rest, which is still enough for a few commands.")
 
+;; In lisp/agents.el, loaded after this file, before any project opens
+(declare-function my/agents-show-in-side "agents")
+
 (defun my/project-show-treemacs ()
-  "Open treemacs on the current project, keeping the selected window.
-Treemacs keeps a tree per workspace, so a project's new workspace starts
+  "Open treemacs on the current project, the agents list below it.
+The selected window stays selected.  Treemacs keeps a tree per workspace, so a project's new workspace starts
 without one, and treemacs only follows files while it is open.  Opened
 from the file's window, it lands on that file (`treemacs-follow-after-init')."
   (require 'treemacs)
   (unless (eq (treemacs-current-visibility) 'visible)
     ;; `+treemacs/toggle' selects treemacs; the file keeps the cursor
     (save-selected-window
-      (+treemacs/toggle))))
+      (+treemacs/toggle)))
+  ;; Below it, the agents of every workspace, to jump to the one that waits
+  (my/agents-show-in-side))
 
 (defun my/project-terminals (&optional dir)
   "Pick a file in the project at DIR, then open the agent and a shell beside it.
 DIR defaults to `default-directory'.  The agent is picked next, from
 `my/project-agents' (RET takes `my/project-agent').  Treemacs goes on the
 far left, on the picked file (`my/project-show-treemacs'), the file next to
-it, the agent top-right and the shell bottom-right.  Cancelling the
+it, the agent top-right and the shell bottom-right; the agents list of
+every workspace goes below treemacs.  Cancelling the
 picker with \\[keyboard-quit] skips the file and puts the agent and the
 shell side by side.  Either way the agent gets `my/project-agent-share' of
 the space it shares with the shell.

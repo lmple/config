@@ -144,12 +144,15 @@ them:
   [pi on a cloud model](#pi-on-a-cloud-model)). The list is
   `my/project-agents` in `doom/lisp/terminals.el`; `my/project-agent` (per
   machine, in `extra_config.el`) is the one offered first. Treemacs opens on
-  the left, on the file you picked, and follows the files you open next.
-  `C-c p P` opens a project the same way without the agent and the shell:
-  only the file picker and treemacs.
-- The agents list sits in `main`, above the `~` shell; `C-c o a` goes there
-  from anywhere (`doom/lisp/agents.el`). It shows every agent: those in a
-  ghostel buffer of their own (Emacs's Claude sessions, pi in `M-x
+  the left, on the file you picked, and follows the files you open next;
+  the agents list sits below it. `C-c p P` opens a project the same way
+  without the agent and the shell: only the file picker, treemacs and the
+  agents list.
+- The agents list sits in `main`, above the `~` shell, and in every other
+  workspace below treemacs, at the bottom of the left column; like
+  treemacs, it stays through `C-x 1`. `C-c o a` focuses it in the current
+  workspace, bringing it back if it was closed (`doom/lisp/agents.el`).
+  It shows every agent: those in a ghostel buffer of their own (Emacs's Claude sessions, pi in `M-x
   ghostel`), from the state they report to ghostel, the agents in zellij,
   found by their process by `doom/agents.sh`, those in Ghostty included,
   and the helpers
@@ -391,7 +394,7 @@ console, in the active theme, without KDE.
 | Screenshot of a region, then copy it, save it to `~/Pictures/Screenshots`, or both | `Print` or `Super Shift S` |
 | Screenshot of a region into an org file (`org-download-screenshot`) | grim and slurp under Hyprland, spectacle under Plasma (`doom/lisp/documents.el`) |
 | Dismiss a notification | click it |
-| See the agents, and which one waits | Emacs's agents list, in its `main` workspace; `C-c o a` from anywhere in Emacs (see [Terminals and crashes](#terminals-and-crashes)) |
+| See the agents, and which one waits | Emacs's agents list, above `main`'s shell and below treemacs in every project workspace; `C-c o a` focuses it (see [Terminals and crashes](#terminals-and-crashes)) |
 
 - GPU pill (`waybar/gpu.sh`): an NVIDIA or AMD card's usage and VRAM, red at
   90% full; hidden without one, and a sleeping laptop dGPU isn't woken.

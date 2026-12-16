@@ -17,6 +17,8 @@
 (defmacro after! (feature &rest body) `(with-eval-after-load ',feature ,@body))
 (defmacro map! (&rest _) nil)
 (defvar doom-user-dir (expand-file-name "../" my/test-dir))
+;; Doom's :ui workspaces; bound in the tests, dynamically
+(defvar +workspaces-main)
 ;; From lisp/terminals.el, which needs all of Doom
 (defvar-local my/zellij-session nil)
 (defun my/terminal-role (buffer-name)
@@ -120,6 +122,21 @@ evaluated on every render."
       (should (string-match-p "↳ .*pi-local #ab12 +\\[ RUN\\] +0s  task z" text)))
     ;; Point starts on the first agent
     (should (eq (my/agents--id-at (point)) 'y))))
+
+(ert-deftest my/agents-render-narrow-names ()
+  "Names are padded to the longest listed, not to a fixed width, so the
+tag fits in the narrow column below treemacs, aligned on every line."
+  (my/test-with-rows (list (my/test-row 'x "done" "one")
+                           (my/test-row 'y "idle" "two"))
+    (should (string-match-p "claude-ide \\[DONE\\]" (buffer-string))))
+  (my/test-with-rows (list (my/test-row 'x "done" "one")
+                           (my/test-row 'y "idle" "one" :agent "pi-local #ab12"))
+    (let ((columns
+           (mapcar (lambda (id)
+                     (goto-char (my/agents--row-position id))
+                     (- (search-forward "[") (line-beginning-position)))
+                   '(x y))))
+      (should (= (car columns) (cadr columns))))))
 
 (ert-deftest my/agents-render-keeps-point ()
   (let ((rows (list (my/test-row 'x "working" "config")
@@ -298,5 +315,94 @@ modes keep theirs."
       (should-error (my/agents-dismiss) :type 'user-error)
       (goto-char (point-min))
       (should-error (my/agents-visit) :type 'user-error))))
+
+;;; The list in each workspace, below treemacs
+
+(defmacro my/test-with-frame (&rest body)
+  "Run BODY in one window on *scratch*, outside main, with no refresh.
+The workspace is \"proj\"; the zellij script and the timer are off."
+  (declare (indent 0))
+  `(let ((my/agents-script "/nonexistent")
+          (my/agents-row-functions nil)
+          (+workspaces-main "main")
+          (switched nil))
+     (cl-letf (((symbol-function '+workspace-current-name) (lambda () "proj"))
+               ((symbol-function '+workspace-list-names) (lambda () '("main" "proj")))
+               ((symbol-function '+workspace-switch)
+                (lambda (name &rest _) (setq switched name))))
+       (ignore switched)
+       (unwind-protect
+           (progn
+             (switch-to-buffer "*scratch*")
+             (ignore-errors (delete-other-windows))
+             ,@body)
+         (when (get-buffer my/agents-buffer-name)
+           (kill-buffer my/agents-buffer-name))
+         (when (timerp my/agents--timer)
+           (cancel-timer my/agents--timer)
+           (setq my/agents--timer nil))
+         (dolist (window (window-list))
+           (when (window-parameter window 'window-side)
+             (delete-window window)))))))
+
+(defun my/test-fake-treemacs ()
+  "Show a buffer where treemacs puts its own: the left side, slot -1."
+  (display-buffer-in-side-window (get-buffer-create " fake-treemacs")
+                                 '((side . left) (slot . -1))))
+
+(ert-deftest my/agents-side-below-treemacs ()
+  "The list goes at the bottom of the left column, whichever opens first."
+  (my/test-with-frame
+    (let* ((treemacs (my/test-fake-treemacs))
+           (agents (my/agents-show-in-side)))
+      (should (eq (window-buffer agents) (get-buffer my/agents-buffer-name)))
+      (should (eq (window-parameter agents 'window-side) 'left))
+      (should (= (window-left-column agents) (window-left-column treemacs)))
+      (should (> (window-top-line agents) (window-top-line treemacs)))
+      ;; Shown once per frame, however often it is asked for
+      (should (eq (my/agents-show-in-side) agents))))
+  (my/test-with-frame
+    (let* ((agents (my/agents-show-in-side))
+           (treemacs (my/test-fake-treemacs)))
+      (should (> (window-top-line agents) (window-top-line treemacs))))))
+
+(ert-deftest my/agents-side-survives-delete-other-windows ()
+  "C-x 1 keeps it, as it keeps treemacs, even after a workspace switch."
+  (my/test-with-frame
+    (let ((main (selected-window)))
+      (my/agents-show-in-side)
+      (delete-other-windows main)
+      (should (get-buffer-window my/agents-buffer-name))
+      ;; A workspace switch saves the layout and puts it back
+      (let ((state (window-state-get (frame-root-window))))
+        (delete-window (get-buffer-window my/agents-buffer-name))
+        (window-state-put state (frame-root-window) t))
+      (delete-other-windows (get-mru-window))
+      (should (get-buffer-window my/agents-buffer-name)))))
+
+(ert-deftest my/agents-command-stays-in-workspace ()
+  "C-c o a outside main focuses the list in this workspace."
+  (my/test-with-frame
+    (my/agents)
+    (should-not switched)
+    (should (eq (window-buffer) (get-buffer my/agents-buffer-name)))
+    (should (eq (window-parameter nil 'window-side) 'left))))
+
+(ert-deftest my/agents-visit-from-side-keeps-list ()
+  "RET in the side list keeps it, and the agent opens in the main area."
+  (my/test-with-frame
+    (let* ((agent (get-buffer-create "proj :: claude"))
+           (my/agents-row-functions
+            (list (lambda () (list (my/test-row 'a "done" "proj" :buffer agent))))))
+      (unwind-protect
+          (progn
+            (my/agents)
+            (my/agents--render)
+            (goto-char (my/agents--row-position 'a))
+            (my/agents-visit)
+            (should (get-buffer-window my/agents-buffer-name))
+            (should (eq (window-buffer) agent))
+            (should-not (window-parameter nil 'window-side)))
+        (kill-buffer agent)))))
 
 ;;; agents-test.el ends here
