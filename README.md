@@ -146,8 +146,9 @@ them:
   machine, in `extra_config.el`) is the one offered first. Treemacs opens on
   the left, on the file you picked, and follows the files you open next;
   the agents list sits below it; `C-x o` reaches both, as any other
-  window. `C-c p P` opens a project the same way without the agent and
-  the shell: only the file picker, treemacs and the agents list.
+  window, its letters in small frames that a terminal's redraw can't
+  erase. `C-c p P` opens a project the same way without the agent and the
+  shell: only the file picker, treemacs and the agents list.
 - The agents list sits in `main`, above the `~` shell, and in every other
   workspace below treemacs, at the bottom of the left column; like
   treemacs, it stays through `C-x 1`. `C-c o a` focuses it in the current

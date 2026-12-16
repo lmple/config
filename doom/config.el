@@ -101,6 +101,14 @@ Read from the repo that this config directory links into."
   (setq treemacs-is-never-other-window nil
         aw-ignored-buffers (delq 'treemacs-mode aw-ignored-buffers)))
 
+;; C-x o's letters in small frames over each window (posframe, which Doom
+;; already installs), not in an overlay on the window's first character: the
+;; agents list and a working agent's terminal redraw their text every few
+;; seconds, and the letter went with it.
+(after! ace-window
+  (require 'ace-window-posframe)
+  (ace-window-posframe-mode +1))
+
 (defun my/treemacs-focus-or-toggle ()
   "Go to treemacs if it is open, close it if already there, else open it.
 Doom's `+treemacs/toggle' closes a visible treemacs even from a file,
