@@ -115,9 +115,9 @@ pkgs_arch() {
   # Shell: zshrc loads starship, pyenv and direnv; fzf/ripgrep/fd back fuzzy search in Emacs;
   # jq parses zellij's pane list for zellij/url-picker.sh
   pacman_install zsh starship pyenv direnv fzf ripgrep fd jq
-  # Terminal: zshrc auto-starts zellij; ghostty, Doom and hyprlock use
-  # FiraCode Nerd Font
-  pacman_install ghostty ttf-firacode-nerd zellij wl-clipboard xclip
+  # Terminal: zshrc auto-starts zellij; Ghostty and Doom use JetBrainsMono
+  # Nerd Font, as Waybar, mako and hyprlock do (--hyprland)
+  pacman_install ghostty ttf-jetbrains-mono-nerd zellij wl-clipboard xclip
   # Doom's other fonts: nerd-icons draws its icons with Symbols Nerd Font
   # Mono, and (emoji +unicode) needs a colour emoji font
   pacman_install ttf-nerd-fonts-symbols-mono noto-fonts-emoji
@@ -165,11 +165,11 @@ pkgs_apt() {
   run mkdir -p "$HOME/.local/bin"
   run_sh 'ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"'
   # Terminal: Ghostty isn't in Debian's or Ubuntu's archive, so it's left to
-  # you (ghostty.org/docs/install/binary). It and Doom use FiraCode Nerd
-  # Font, which is not packaged either, so it's installed per user
+  # you (ghostty.org/docs/install/binary). It and Doom use JetBrainsMono
+  # Nerd Font, which is not packaged either, so it's installed per user
   warn "install Ghostty by hand (ghostty.org/docs/install/binary); Super+Return and Waybar's pills run it"
   apt_install wl-clipboard xclip
-  nerd_font FiraCode FiraCodeNerd
+  nerd_font JetBrainsMono JetBrainsMonoNerd
   # Doom's other fonts: nerd-icons draws its icons with Symbols Nerd Font
   # Mono (not packaged either), and (emoji +unicode) needs a colour emoji font
   nerd_font NerdFontsSymbolsOnly NerdFontsSymbolsOnly
@@ -489,11 +489,11 @@ hyprland() {
   # notification daemon (mako; Plasma's only runs inside Plasma) with the
   # notify-send that the battery alerts use (libnotify), and btop, which a
   # click on the bar's CPU module opens. Fonts: JetBrainsMono Nerd Font for
-  # Waybar and mako, Noto Sans as Waybar's fallback, and hyprlock's FiraCode
-  # Nerd Font (in the base set too, but here for --skip-base --hyprland).
+  # Waybar, mako and hyprlock (in the base set too, but here for --skip-base
+  # --hyprland), and Noto Sans as Waybar's fallback.
   pacman_install hyprland hyprlock hypridle hyprpaper waybar wofi grim slurp \
     network-manager-applet polkit-gnome cosmic-files firefox pavucontrol power-profiles-daemon \
-    mako libnotify btop ttf-jetbrains-mono-nerd noto-fonts ttf-firacode-nerd
+    mako libnotify btop ttf-jetbrains-mono-nerd noto-fonts
   run sudo systemctl enable --now power-profiles-daemon
 }
 

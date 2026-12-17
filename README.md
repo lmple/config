@@ -126,10 +126,11 @@ them:
 | `M-x ghostel` | none, plain zsh | gone with Emacs |
 
 - Ghostty (`ghostty/config.ghostty`) shares its engine with ghostel and
-  draws FiraCode's ligatures. Its own keys are cleared so zellij gets every
-  keystroke: only `Ctrl+Shift+C`/`V` (copy, paste) and `Ctrl +`/`-`/`0`
-  (font size) remain, and a selection is copied to the clipboard. Over
-  `ssh`, it sends `TERM=xterm-256color`, which remote hosts know.
+  draws JetBrains Mono's ligatures. Its own keys are cleared so zellij gets
+  every keystroke: only `Ctrl+Shift+C`/`V` (copy, paste) and
+  `Ctrl +`/`-`/`0` (font size) remain, and a selection is copied to the
+  clipboard. Over `ssh`, it sends `TERM=xterm-256color`, which remote
+  hosts know.
 - Killing a buffer or window only detaches, and a reattach never starts the
   agent twice. End a session with `Ctrl q`, or `zellij kill-session <name>`.
 - After a reboot, sessions show as EXITED (no processes):
@@ -534,9 +535,10 @@ How it fits together:
   shells and a restarted Emacs daemon pick up the rest. Outside Hyprland,
   run `theme/build.py --verbose`.
 - Around the colours, whatever the palette (`doom/lisp/ui.el`): JetBrains
-  Mono (Nerd Font) 14 in Emacs and its Mono variant at 10 in Ghostty, 12 px of
-  padding around Emacs's windows, a little line spacing where text is read
-  (code, prose, config; not terminals, whose rows it would break), and a
+  Mono (Nerd Font) 14 in Emacs and its Mono variant at 10 in Ghostty (the
+  same font in Waybar, mako and the lock screen), 12 px of padding around
+  Emacs's windows, a little line spacing where text is read (code, prose,
+  config; not terminals, whose rows it would break), and a
   mode line kept to an editor's readouts: no clock or battery, which Waybar
   shows, no minor modes, the encoding only when it isn't UTF-8 with LF, and
   an unsaved buffer marked in the cursor's colour.
