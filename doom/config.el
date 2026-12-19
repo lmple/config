@@ -161,6 +161,9 @@ still resolves FILE against this file's directory."
 ;; lisp/llm-tools, whose gptel tool list and secrets checks they use)
 (my/load! "lisp/llm-memory")
 (my/load! "lisp/notes-search")
+;; gptel writing to the second brain (after lisp/llm-tools, for the same
+;; reasons, and lisp/notes)
+(my/load! "lisp/notes-tools")
 ;; The running Emacs as tools for gptel, pi and Claude Code (after
 ;; lisp/llm-tools, whose gptel tool list it extends)
 (my/load! "lisp/emacs-tools")

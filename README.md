@@ -375,6 +375,14 @@ the notes are not: each machine keeps its own under `~/org`.
 - Search by meaning (see [Memory and search by
   meaning](#memory-and-search-by-meaning)) indexes the notes with the rest
   of `~/org`.
+- **gptel writes notes when you ask** (`doom/lisp/notes-tools.el`):
+  `add_to_daily_note` adds a timestamped entry to today's note (its
+  headings go one level down, under the entry), `create_note` makes a note,
+  a person or a project where capture would. Each call asks you first, as
+  `write_file` does. Both refuse in a chat that read a secret note, since
+  the notes are plain text, backed up and, at work, searched by cloud agents.
+  They write only under `~/org/roam`, never over unsaved changes, and
+  `create_note` never over an existing note.
 - **Secrets stay out** (see [Secrets](#secrets)): no file in `~/org/secrets`
   and no encrypted file is a note, wherever `org-roam-directory` points, so
   org-roam never decrypts one into its database, where any agent could read
@@ -383,9 +391,10 @@ the notes are not: each machine keeps its own under `~/org`.
 After a pull that brings this, `doom sync` (Doom's `+brain` and
 `+journal` are off) and restart the daemon.
 
-Tests (real captures into a temporary `org-directory`):
+Tests (real captures and writes into a temporary `org-directory`):
 `/usr/bin/emacs -Q --batch -l doom/test/notes-test.el -f
-ert-run-tests-batch-and-exit`.
+ert-run-tests-batch-and-exit`, and the same for
+`doom/test/notes-tools-test.el`.
 
 ## Hyprland desktop
 
@@ -639,7 +648,8 @@ systemctl --user enable --now llama-server@home   # work machine: llama-server@w
 
 ### gptel tools
 
-Reading tools run without asking; `write_file` waits for `C-c C-c` (run) or
+Reading tools run without asking; the ones that write (`write_file`,
+`remember`, `add_to_daily_note`, `create_note`) wait for `C-c C-c` (run) or
 `C-c C-k` (reject). No tool reaches remote paths, `.gpg`/`.age` files or
 `my/gptel-tool-denied-paths` (`~/.ssh`, `~/.gnupg`, `~/.password-store`,
 `~/.aws`, `~/.extra_config`, ...). The exception is `~/org/secrets`: with the
