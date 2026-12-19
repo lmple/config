@@ -13,6 +13,7 @@ payload=$(cat)
 # and each window drops out once it resets, so a missing one is "".
 # Fields are split on the unit separator, not a tab: read collapses runs of
 # whitespace separators, so an empty effort would shift the fields after it.
+# jq formats the reset time: GNU's date -d and macOS's date -r differ.
 IFS=$'\x1f' read -r model effort used dir five_pct five_reset week_pct < <(
   jq -r '[
     .model.display_name // "",
@@ -20,7 +21,7 @@ IFS=$'\x1f' read -r model effort used dir five_pct five_reset week_pct < <(
     (.context_window.used_percentage | if . == null then "–" else "\(.)%" end),
     .workspace.current_dir // "",
     (.rate_limits.five_hour.used_percentage | if . == null then "" else round end),
-    .rate_limits.five_hour.resets_at // "",
+    (.rate_limits.five_hour.resets_at | if . == null then "" else tonumber | strflocaltime("%H:%M") end),
     (.rate_limits.seven_day.used_percentage | if . == null then "" else round end)
   ] | map(tostring) | join("\u001f")' <<<"$payload"
 )
@@ -42,7 +43,7 @@ fi
 usage=""
 if [[ -n "$five_pct" ]]; then
   usage+=" · 5h $five_pct%"
-  [[ -z "$five_reset" ]] || usage+=" ↻$(date -d "@$five_reset" +%H:%M)"
+  [[ -z "$five_reset" ]] || usage+=" ↻$five_reset"
 fi
 [[ -z "$week_pct" ]] || usage+=" · 7d $week_pct%"
 

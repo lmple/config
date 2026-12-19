@@ -447,6 +447,12 @@ local LLM, ufw and ClamAV stay Linux only: their flags skip with a warning.
 - `install.sh` links everything but the Linux desktop (`hypr`, `waybar`,
   `mako`) and the local model's `llama` presets and systemd services. zellij
   and Ghostty read `~/.config` on macOS too.
+- The scripts that run on both avoid GNU-only tools: `secrets-guard.sh`
+  resolves symlinks itself (macOS's `realpath` has no `-m`), the status
+  line formats times with jq, `doom/agents.sh` asks `ps` where there's no
+  `/proc`, and the URL picker (Alt u) opens with `open`, copies with
+  `pbcopy` and needs no `tac`. Their tests stub macOS's tools to cover
+  those paths on Linux.
 
 ## WSL2
 

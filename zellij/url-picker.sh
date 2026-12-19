@@ -26,13 +26,18 @@ target_pane() {
 # ASCII URL characters only, so TUI box-drawing borders never end up in a URL;
 # the last character excludes punctuation that usually ends a sentence. A
 # closing paren is kept only if it closes one inside the URL, so
-# "(see https://x/y)" drops it but "https://x/Foo_(bar)" keeps it.
+# "(see https://x/y)" drops it but "https://x/Foo_(bar)" keeps it. Newest
+# first, reversed in awk: macOS has no tac.
 extract_urls() {
   LC_ALL=C grep -oE "https?://[A-Za-z0-9._~:/?#@!\$&()*+,;=%-]*[A-Za-z0-9_~/#@\$&()*+=%-]" |
-    tac | awk '{
-      while ($0 ~ /[)]$/ && gsub(/[(]/, "(") < gsub(/[)]/, ")")) $0 = substr($0, 1, length($0) - 1)
-      if (!seen[$0]++) print
-    }'
+    awk '{ line[NR] = $0 }
+      END {
+        for (i = NR; i > 0; i--) {
+          url = line[i]
+          while (url ~ /[)]$/ && gsub(/[(]/, "(", url) < gsub(/[)]/, ")", url)) url = substr(url, 1, length(url) - 1)
+          if (!seen[url]++) print url
+        }
+      }'
 }
 
 urls_of() {
@@ -41,10 +46,20 @@ urls_of() {
 
 # setsid: the floating pane closes as soon as this script exits, which would
 # otherwise take the browser launcher or the clipboard owner down with it.
-open_url() { setsid -f xdg-open "$1" >/dev/null 2>&1; }
+# macOS's open and pbcopy hand over to the system and return, so they need
+# none (macOS has no setsid either).
+open_url() {
+  if [[ "$(uname -s)" == Darwin ]]; then
+    open "$1"
+  else
+    setsid -f xdg-open "$1" >/dev/null 2>&1
+  fi
+}
 
 copy_url() {
-  if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+  if [[ "$(uname -s)" == Darwin ]]; then
+    printf '%s' "$1" | pbcopy
+  elif [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
     setsid -f wl-copy -- "$1" >/dev/null 2>&1
   else
     printf '%s' "$1" | setsid -f xclip -selection clipboard >/dev/null 2>&1

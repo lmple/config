@@ -65,4 +65,42 @@ check "an agent typed into a zellij pane is listed by its process" \
 check "it is listed once" \
   listed '[.[] | select(.session == $s)] | length == 1'
 
+# macOS has no /proc: there agents.sh asks ps. This ps answers as macOS's
+# does (comm is the full path; -E appends the environment to the command),
+# from /proc, and logs each call.
+mkdir -p "$WORK/macbin"
+cat >"$WORK/macbin/ps" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >>"$WORK/ps.log"
+pid=""; env=false; field=""
+while ((\$#)); do
+  case "\$1" in
+    -p) pid=\$2; shift ;;
+    -o) field=\$2; shift ;;
+    -*E*) env=true ;;
+  esac
+  shift
+done
+[[ -r /proc/\$pid/comm ]] || exit 1
+if [[ "\$field" == comm= ]]; then
+  printf '/opt/bin/%s\n' "\$(</proc/\$pid/comm)"
+else
+  line=\$(tr '\0' ' ' </proc/\$pid/cmdline)
+  \$env && line+=\$(tr '\0' ' ' </proc/\$pid/environ)
+  printf '%s\n' "\$line"
+fi
+EOF
+chmod +x "$WORK/macbin/ps"
+
+# shellcheck disable=SC2329 # run by check
+listed_via_ps() { # JQ-FILTER
+  (
+    export AGENTS_SH_PROC="$WORK/no-proc" PATH="$WORK/macbin:$PATH"
+    listed "$1"
+  )
+}
+check "without /proc (macOS), the agent is listed through ps" \
+  listed_via_ps 'any(.[]; .session == $s and .cmd == "pi" and .id == 0)'
+check "ps was asked" test -s "$WORK/ps.log"
+
 exit "$failures"

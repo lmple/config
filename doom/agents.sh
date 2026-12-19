@@ -19,14 +19,26 @@ readonly AGENTS='claude|pi'
 # The helpers' session (agents/agent-helper): its agents are listed by
 # lisp/agent-helpers.el, as helpers
 readonly HELPERS_SESSION=agent-helpers
+# Where Linux shows each process. macOS has none, and ps stands in; the
+# tests point this elsewhere to take that path on Linux too.
+readonly PROC="${AGENTS_SH_PROC:-/proc}"
 
 # Every agent in a zellij session, one "SESSION<TAB>PANE<TAB>NAME" line each.
 # A process that ends while it is read is skipped.
 agent_processes() {
   local pid name env session pane
   while read -r pid; do
-    name="$(<"/proc/$pid/comm")" 2>/dev/null || continue
-    env="$(tr '\0' '\n' <"/proc/$pid/environ")" 2>/dev/null || continue
+    if [[ -d "$PROC" ]]; then
+      name="$(<"$PROC/$pid/comm")" 2>/dev/null || continue
+      env="$(tr '\0' '\n' <"$PROC/$pid/environ")" 2>/dev/null || continue
+    else
+      # macOS: comm is the executable's path, and -E appends the environment
+      # to the command line, one VAR=value per word (session names and pane
+      # ids hold no spaces)
+      name="$(ps -p "$pid" -o comm=)" || continue
+      name="${name##*/}"
+      env="$(ps -wwE -p "$pid" -o command= | tr ' ' '\n')" || continue
+    fi
     session="$(sed -n 's/^ZELLIJ_SESSION_NAME=//p' <<<"$env")"
     pane="$(sed -n 's/^ZELLIJ_PANE_ID=//p' <<<"$env")"
     if [[ -n "$session" && -n "$pane" && "$session" != "$HELPERS_SESSION" ]]; then

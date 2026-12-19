@@ -8,8 +8,9 @@ change to `agents/claude-settings.json` applies to the running session.
 # Checks
 - Emacs, one test file per run:
   `/usr/bin/emacs -Q --batch -l doom/test/<name>-test.el -f ert-run-tests-batch-and-exit`
-- Shell tests: `bash doom/test/agents-sh-test.sh`, `bash agents/test/agent-helper-test.sh`,
-  `bash agents/test/push-guard-test.sh`
+- Shell tests: `bash doom/test/agents-sh-test.sh`, and each
+  `agents/test/*-test.sh` and `zellij/test/*-test.sh`; they also cover the
+  macOS paths, by stubbing macOS's tools
 - Shell lint: `git ls-files '*.sh' agents/agent-helper | xargs shellcheck`
 - pi: `node --test pi/test/`
 - Theme, in `theme/`: `pytest`, `ruff check .`, `ruff format --check .`,
