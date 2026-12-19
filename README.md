@@ -632,6 +632,16 @@ it at work only. To set up a machine:
    the default: it goes to `defaultProvider` and `defaultModel` in
    `~/.pi/agent/settings.json`, which is what makes the menu offer `pi`.
 
+That file isn't linked from this repo, since it holds this per-machine
+default (and `deps.sh`'s packages, and pi's own markers). What every machine
+shares is in `pi/settings.json`, which `install.sh` merges into it: re-run
+`install.sh` after changing it. Today that's compaction for the local models.
+pi caps an answer at the context left after a fixed 4096-token margin, and by
+default compacts only within 16k tokens of the window and keeps the last 20k,
+which on a 16k or 32k window either never compacts or compacts every turn and
+leaves a few hundred tokens to answer in. The overrides compact 8k from the
+window and keep 8k (4k for the 16k `gemma-4-12b`).
+
 What brings it close to Claude Code lives in `pi/extensions/`, linked to
 `~/.pi/agent/extensions`, so every pi loads it (pi-local too, where
 `pi/guard.ts` still allows only its file tools):

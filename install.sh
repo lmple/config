@@ -22,6 +22,26 @@ link() {
   printf '%s -> %s\n' "$dest" "$src"
 }
 
+# Merge SRC (relative to the repo) into the JSON file DEST, SRC's values
+# winning; objects merge key by key, anything else is replaced. For a file the
+# app also writes to, where a link would carry one machine's settings to the
+# others.
+merge_json() {
+  local src="$REPO_DIR/$1" dest="$2" tmp
+  if [[ ! -e "$dest" ]]; then
+    install -D -m 644 "$src" "$dest"
+  else
+    tmp="$(mktemp "$dest.XXXXXX")"
+    jq --slurp '.[0] * .[1]' "$dest" "$src" >"$tmp" || {
+      rm -f "$tmp"
+      exit 1
+    }
+    chmod --reference="$dest" "$tmp"
+    mv "$tmp" "$dest"
+  fi
+  printf '%s <- %s (merged)\n' "$dest" "$src"
+}
+
 link zshrc "$HOME/.zshrc"
 link starship.toml "$HOME/.config/starship.toml"
 link zellij "$HOME/.config/zellij"
@@ -55,6 +75,12 @@ link pi/prompts "$HOME/.pi/agent/prompts"
 link pi/keybindings.json "$HOME/.pi/agent/keybindings.json"
 # The orchestrator's rules for handing tasks to the worker subagent
 link pi/APPEND_SYSTEM.md "$HOME/.pi/agent/APPEND_SYSTEM.md"
+# pi's settings.json also holds what each machine sets for itself: the
+# default provider and model (README, "pi on a cloud model"), deps.sh's
+# packages and pi's changelog markers. So it isn't linked: pi/settings.json
+# holds only what every machine shares, merged over the local file. A key
+# taken out of pi/settings.json stays in the local file until removed there.
+merge_json pi/settings.json "$HOME/.pi/agent/settings.json"
 
 # One set of coding rules for every agent. Each reads its own global file, in
 # a directory that also holds its logins and sessions, so the file is linked,
