@@ -55,3 +55,26 @@ first. `org-agenda-file-regexp' only matches plain .org files."
 
 ;; Before org loads, so Doom, which sets it only when unset, keeps this
 (setq org-agenda-files (my/notes-agenda-files))
+
+;;; Secrets stay out of org-roam
+
+;; Only gptel on the local model reads the secrets (README, "Secrets").
+;; org-roam opens encrypted .org files as notes, and indexing one writes its
+;; titles, links and tags in plain text into org-roam.db, which any agent
+;; could read. So no file in `my/secrets-dir' and no encrypted file is a
+;; note, wherever `org-roam-directory' points. Every way in asks
+;; `org-roam-file-p': listing the files, the database sync, autosync on save.
+;; `my/secrets-file-p' comes from lisp/secrets.el, loaded first: if it failed
+;; to load, this fails loudly rather than letting files through.
+
+(defun my/notes-secret-p (file)
+  "Non-nil if FILE must stay out of org-roam.
+That is, it's in `my/secrets-dir' or encrypted the two ways org-roam opens."
+  (or (my/secrets-file-p file)
+      (string-match-p "\\.\\(?:gpg\\|age\\)\\'" file)))
+
+(define-advice org-roam-file-p (:around (fn &optional file) my/no-secrets)
+  "Never count a secret or encrypted FILE as a note (`my/notes-secret-p')."
+  (let ((path (or file (buffer-file-name (buffer-base-buffer)))))
+    (and (not (and path (my/notes-secret-p path)))
+         (funcall fn file))))

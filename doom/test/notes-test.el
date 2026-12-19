@@ -22,6 +22,10 @@
           (lambda ()
             (delete-directory org-directory t)
             (delete-directory my/test-state-dir t)))
+;; Doom's macro, reduced to what lisp/secrets.el uses
+(defmacro after! (feature &rest body) `(with-eval-after-load ',feature ,@body))
+(defvar savehist-save-hook nil)
+(load (expand-file-name "../lisp/secrets.el" my/test-dir) nil t)
 (load (expand-file-name "../lisp/notes.el" my/test-dir) nil t)
 (require 'org-roam)
 (require 'org-roam-dailies)
@@ -91,5 +95,44 @@
       (let ((text (my/test-file-text (expand-file-name file org-roam-directory))))
         (should (string-match-p (concat "^#\\+title: " (regexp-quote title)) text))
         (should (string-match-p (concat "^#\\+filetags: " tag) text))))))
+
+;;; Secrets stay out of org-roam
+
+(defun my/test-write (file text)
+  "Write TEXT to FILE as it is: with no file name handler, so a name ending
+in .gpg isn't encrypted (which would wait for a passphrase)."
+  (make-directory (file-name-directory file) t)
+  (let ((file-name-handler-alist nil))
+    (with-temp-file file (insert text))))
+
+(ert-deftest my/notes-roam-skips-encrypted-files ()
+  ;; Named as encrypted notes but plain inside: if org-roam opened them, the
+  ;; database would hold their title
+  (let ((plain (expand-file-name "plain.org" org-roam-directory))
+        (hidden (list (expand-file-name "hidden.org.gpg" org-roam-directory)
+                      (expand-file-name "people/hidden.org.age" org-roam-directory))))
+    (my/test-write plain ":PROPERTIES:\n:ID: plain-id\n:END:\n#+title: Plain\n")
+    (dolist (file hidden)
+      (my/test-write file ":PROPERTIES:\n:ID: secret-id\n:END:\n#+title: Secret title\n"))
+    (should (org-roam-file-p plain))
+    (dolist (file hidden)
+      (should-not (org-roam-file-p file))
+      (should-not (member file (org-roam-list-files)))
+      (with-temp-buffer
+        (setq buffer-file-name file)
+        (should-not (org-roam-file-p))))
+    (org-roam-db-sync 'force)
+    (should (org-roam-db-query [:select title :from nodes :where (= id "plain-id")]))
+    (should-not (org-roam-db-query [:select * :from nodes :where (= id "secret-id")]))
+    (should-not (seq-some (lambda (row) (my/notes-secret-p (car row)))
+                          (org-roam-db-query [:select file :from files])))))
+
+(ert-deftest my/notes-roam-skips-secrets-dir-even-under-roam ()
+  ;; With org-roam-directory widened to all of ~/org, the secrets directory
+  ;; is inside it; its files still aren't notes, encrypted or not
+  (let ((org-roam-directory org-directory))
+    (dolist (name '("plan.org" "sub/plan.org" "plan.org.gpg"))
+      (should-not (org-roam-file-p (expand-file-name name my/secrets-dir))))
+    (should (org-roam-file-p (expand-file-name "roam/plain.org" org-directory)))))
 
 ;;; notes-test.el ends here

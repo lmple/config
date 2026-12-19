@@ -375,6 +375,10 @@ the notes are not: each machine keeps its own under `~/org`.
 - Search by meaning (see [Memory and search by
   meaning](#memory-and-search-by-meaning)) indexes the notes with the rest
   of `~/org`.
+- **Secrets stay out** (see [Secrets](#secrets)): no file in `~/org/secrets`
+  and no encrypted file is a note, wherever `org-roam-directory` points, so
+  org-roam never decrypts one into its database, where any agent could read
+  it. Secret notes stay standalone; gptel reads them as before.
 
 After a pull that brings this, `doom sync` (Doom's `+brain` and
 `+journal` are off) and restart the daemon.
@@ -842,6 +846,10 @@ against:
   Claude Code's form, to the same `secrets-guard.sh`, so one script decides
   for both agents, and keeps pi's file tools out of the credential paths
   `pi/guard.ts` lists. pi-local also refuses every encrypted file itself.
+- **org-roam** (`doom/lisp/notes.el`): no file in the directory and no
+  `.gpg`/`.age` file counts as a note (`org-roam-file-p` is advised), so
+  none is decrypted into `org-roam.db`. The agenda's file pattern skips
+  encrypted files too. `doom/test/notes-test.el` checks both.
 - **The Emacs tools** (see [Emacs tools for the agents](#emacs-tools-for-the-agents)):
   agents reach the running Emacs through them, not through `emacsclient
   --eval`. `eval_elisp` refuses code naming the secrets, encrypted files or
