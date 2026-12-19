@@ -12,6 +12,9 @@
 ;; you type to it; one whose agent is gone stays, flagged in C-c o a, and
 ;; is never dropped unless you say so.  Emacs watches the directory, so
 ;; nothing calls into Emacs from outside.
+;; The delivery works for any agent, not only a helper's parent:
+;; `my/agent-helpers-target-state' and `my/agent-helpers-paste' take a
+;; target, which is how reviews reach their agent (lisp/agent-review.el).
 
 (require 'json)
 (require 'filenotify)

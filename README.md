@@ -286,7 +286,8 @@ Where `my/notes-mcp-search` is on, the server also offers the notes' search
 | `eval_elisp` | the value of the code, once you approve it |
 
 - Every `eval_elisp` asks you: Emacs shows the code in `*AI eval*`, sends a
-  notification, and runs it only once you type `yes`. Every request, run,
+  notification (critical, so it stays until you answer, then closes), and
+  runs it only once you type `yes`. Every request, run,
   declined or refused, goes to `*AI eval log*`. With no Emacs frame open,
   it's refused rather than waiting for an answer nobody can give.
 - The MCP server is mcp-server-lib (pinned in `doom/packages.el`), started
