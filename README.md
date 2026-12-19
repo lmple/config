@@ -231,7 +231,8 @@ they can look anything up, read its source, see what went wrong, and change
 it live once you approve, so they can explain the system and improve it.
 `doom/lisp/emacs-tools.el` defines the tools once; gptel calls them
 directly, pi and Claude Code over MCP (`emacs` in `pi mcp list` and `claude
-mcp list`, registered by `deps.sh`). pi-local can't use them (`pi/guard.ts`).
+mcp list`, registered by `deps.sh`). pi-local runs without MCP (`--no-mcp` in
+`pi/local.sh`), and `pi/guard.ts` would refuse the tools anyway.
 
 | Tool | What it returns |
 | --- | --- |
