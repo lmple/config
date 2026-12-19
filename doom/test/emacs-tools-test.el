@@ -125,6 +125,24 @@
                             (condition-case err (my/emacs-eval--ask "(+ 1 2)")
                               (error (error-message-string err)))))))
 
+(ert-deftest emacs-tools-eval-closes-its-notification ()
+  "mako keeps a critical notification until clicked: once answered, the
+request's own goes, whatever the answer, a C-g included."
+  (require 'notifications)
+  (dolist (answer (list (lambda (&rest _) t)
+                        (lambda (&rest _) nil)
+                        (lambda (&rest _) (signal 'quit nil))))
+    (let ((closed nil))
+      (cl-letf (((symbol-function 'my/emacs-eval--frame) #'selected-frame)
+                ((symbol-function 'notifications-notify) (lambda (&rest _) 42))
+                ((symbol-function 'notifications-close-notification)
+                 (lambda (id &rest _) (push id closed)))
+                ((symbol-function 'yes-or-no-p) answer))
+        (condition-case nil
+            (my/emacs-eval--ask "(+ 1 2)")
+          (quit nil)))
+      (should (equal closed '(42))))))
+
 (ert-deftest emacs-tools-eval-is-logged ()
   (my/test-with-answer nil
     (ignore-errors (my/emacs-eval "(+ 1 2)")))

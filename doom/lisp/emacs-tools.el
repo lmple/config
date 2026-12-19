@@ -209,14 +209,20 @@ notification, since the request may come while the user is elsewhere."
             (insert code)
             (emacs-lisp-mode)
             (setq buffer-read-only t)))
-        (when (require 'notifications nil t)
-          (ignore-errors
-            (notifications-notify :title "Emacs" :body "An agent wants to evaluate Elisp"
-                                  :app-name "emacs" :urgency 'critical)))
-        (save-window-excursion
-          (pop-to-buffer buffer)
-          ;; yes-or-no-p, not y-or-n-p: one stray keystroke can't approve it
-          (yes-or-no-p "Evaluate this Elisp from an agent? "))))))
+        (let ((notification
+               (and (require 'notifications nil t)
+                    (ignore-errors
+                      (notifications-notify :title "Emacs" :body "An agent wants to evaluate Elisp"
+                                            :app-name "emacs" :urgency 'critical)))))
+          (unwind-protect
+              (save-window-excursion
+                (pop-to-buffer buffer)
+                ;; yes-or-no-p, not y-or-n-p: one stray keystroke can't approve it
+                (yes-or-no-p "Evaluate this Elisp from an agent? "))
+            ;; Critical, so mako keeps it until clicked: once answered, it
+            ;; would stay on screen for a request that is gone
+            (when notification
+              (ignore-errors (notifications-close-notification notification)))))))))
 
 (defvar my/emacs-eval-ask-function #'my/emacs-eval--ask
   "Function that asks the user about code, non-nil to evaluate it.")
