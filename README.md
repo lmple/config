@@ -419,9 +419,18 @@ in an agent the user services see, or an HTTPS credential helper. Keep a copy
 of your GPG key offline as well: without it, the backed-up secrets can't be
 read.
 
-After a pull that brings this, `doom sync` (Doom's `+brain` and
-`+journal` are off), restart the daemon, and run `install.sh` for the
-backup's units.
+### Set up a machine
+
+1. Pull, then `./install.sh` (the backup's script and units), `doom sync`
+   (Doom's `+brain` and `+journal` are off), and restart the Emacs daemon.
+2. Search by meaning needs the embedding server: `systemctl --user enable
+   --now llama-embed`, then `M-x my/notes-index` (see [Memory and search
+   by meaning](#memory-and-search-by-meaning)).
+3. Where Claude Code and pi may search the notes (at work), add
+   `(setq my/notes-mcp-search t)` to `doom/extra_config.el` and restart the
+   daemon; `claude mcp list` and `pi mcp list` show the `emacs` server.
+4. The backup: make `~/org` a repository with its remote and enable the
+   timer, as above.
 
 Tests (real captures and writes into a temporary `org-directory`):
 `/usr/bin/emacs -Q --batch -l doom/test/notes-test.el -f
