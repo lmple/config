@@ -26,7 +26,8 @@
   `agents/AGENTS.md`, linked by `install.sh` for Claude Code (through
   `agents/CLAUDE.md`, which adds rtk) and pi. Edit it there; each
   agent reads it at the start of its next session. Rules for one project go
-  in that project's own `AGENTS.md` or `CLAUDE.md`.
+  in that project's own `AGENTS.md` or `CLAUDE.md`; this repo's checks and
+  gotchas are in `CLAUDE.md` at its root.
 - Claude Code subagents live in `agents/subagents/`, linked to
   `~/.claude/agents`. `implementer` runs on Sonnet: the Opus session hands it
   fully specified tasks that cost more to do than to describe, and reviews
@@ -239,8 +240,9 @@ mcp list`, registered by `deps.sh`). pi-local can't use them (`pi/guard.ts`).
   by the daemon, which copies its emacsclient script to
   `~/.local/share/emacs-mcp/`. While a prompt waits for you, Emacs answers
   no other request.
-- Tests: `emacs -Q --batch -l doom/test/emacs-tools-test.el -f
-  ert-run-tests-batch-and-exit`, the MCP tests included.
+- Tests: `/usr/bin/emacs -Q --batch -l doom/test/emacs-tools-test.el -f
+  ert-run-tests-batch-and-exit`, the MCP tests included (`emacs` alone is
+  the emacsclient alias).
 
 ## Project docs and map
 
@@ -283,7 +285,7 @@ why. Tests: `pytest` in `agents/skills/document-project/`.
   (`S-wheel`, or `C-x <` / `C-x >`). Each new view starts fitted.
 - The header says how many files changed since the map's commit: time to
   run the skill again.
-- Tests: `emacs -Q --batch -l doom/test/project-map-test.el -f
+- Tests: `/usr/bin/emacs -Q --batch -l doom/test/project-map-test.el -f
   ert-run-tests-batch-and-exit`.
 
 ## Memory and search by meaning
@@ -334,7 +336,7 @@ Then `M-x my/notes-index` builds the index in the background; the first run
 embeds every note, later ones only what changed.
 
 Tests (the embedding server stubbed):
-`emacs -Q --batch -l doom/test/llm-memory-test.el -f
+`/usr/bin/emacs -Q --batch -l doom/test/llm-memory-test.el -f
 ert-run-tests-batch-and-exit`, and the same for
 `doom/test/notes-search-test.el`.
 
