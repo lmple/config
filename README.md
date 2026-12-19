@@ -444,6 +444,9 @@ local LLM, ufw and ClamAV stay Linux only: their flags skip with a warning.
   from npm, as on Debian; clang from the Command Line Tools.
 - pi's installer runs without a terminal through python3, since macOS has no
   `setsid` command.
+- `install.sh` links everything but the Linux desktop (`hypr`, `waybar`,
+  `mako`) and the local model's `llama` presets and systemd services. zellij
+  and Ghostty read `~/.config` on macOS too.
 
 ## WSL2
 

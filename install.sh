@@ -29,17 +29,22 @@ link zellij "$HOME/.config/zellij"
 # next to it
 link ghostty "$HOME/.config/ghostty"
 link doom "$HOME/.config/doom"
-# Hyprland session (picked at the login screen; Plasma stays the fallback)
-link hypr "$HOME/.config/hypr"
-link waybar "$HOME/.config/waybar"
-link mako "$HOME/.config/mako"
 
-# llama-server presets and its user service (enable it per machine, see README)
-link llama "$HOME/.config/llama"
-link systemd/llama-server@.service "$HOME/.config/systemd/user/llama-server@.service"
-# The embedding server for Emacs's notes search (README, "Memory and search
-# by meaning"); enable it once per machine
-link systemd/llama-embed.service "$HOME/.config/systemd/user/llama-embed.service"
+# The Linux desktop and the local model's systemd services: macOS has
+# neither (README, "macOS")
+if [[ "$(uname -s)" != Darwin ]]; then
+  # Hyprland session (picked at the login screen; Plasma stays the fallback)
+  link hypr "$HOME/.config/hypr"
+  link waybar "$HOME/.config/waybar"
+  link mako "$HOME/.config/mako"
+
+  # llama-server presets and its user service (enable it per machine, see README)
+  link llama "$HOME/.config/llama"
+  link systemd/llama-server@.service "$HOME/.config/systemd/user/llama-server@.service"
+  # The embedding server for Emacs's notes search (README, "Memory and search
+  # by meaning"); enable it once per machine
+  link systemd/llama-embed.service "$HOME/.config/systemd/user/llama-embed.service"
+fi
 # pi on that server: its launcher and guard, and the provider in pi's own
 # directory, linked as a file since ~/.pi/agent also holds pi's logins
 link pi "$HOME/.config/pi"
