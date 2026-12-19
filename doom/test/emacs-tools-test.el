@@ -125,6 +125,17 @@
                             (condition-case err (my/emacs-eval--ask "(+ 1 2)")
                               (error (error-message-string err)))))))
 
+(ert-deftest emacs-tools-notify-on-macos-uses-osascript ()
+  "macOS has no D-Bus: the notification goes through osascript."
+  (let (calls)
+    (cl-letf (((symbol-function 'call-process)
+               (lambda (program &rest args) (push (cons program args) calls) 0)))
+      (let ((system-type 'darwin))
+        (my/emacs-eval--notify "An agent \"waits\"")))
+    (should (equal calls
+                   '(("osascript" nil 0 nil "-e"
+                      "display notification \"An agent \\\"waits\\\"\" with title \"Emacs\""))))))
+
 (ert-deftest emacs-tools-eval-is-logged ()
   (my/test-with-answer nil
     (ignore-errors (my/emacs-eval "(+ 1 2)")))

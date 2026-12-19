@@ -453,6 +453,10 @@ local LLM, ufw and ClamAV stay Linux only: their flags skip with a warning.
   `/proc`, and the URL picker (Alt u) opens with `open`, copies with
   `pbcopy` and needs no `tac`. Their tests stub macOS's tools to cover
   those paths on Linux.
+- Emacs's keys on macOS are Doom's defaults: Cmd is Super, the left Option
+  Meta, and the right Option still types characters (`{ [ | ~` on a French
+  keyboard). The Emacs tools' notification (an agent wants to evaluate
+  Elisp) goes through `osascript`, since macOS has no D-Bus.
 
 ## WSL2
 

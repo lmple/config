@@ -194,6 +194,18 @@ there would wait forever, and hold every other client's request with it."
                              (eq (frame-terminal frame) (frame-terminal terminal-frame))))))
             (frame-list)))
 
+(defun my/emacs-eval--notify (body)
+  "Show BODY as a desktop notification titled Emacs.
+Through D-Bus on Linux; macOS has none, so osascript there, which returns
+at once (destination 0)."
+  (if (eq system-type 'darwin)
+      (call-process "osascript" nil 0 nil "-e"
+                    (format "display notification %S with title \"Emacs\"" body))
+    (when (require 'notifications nil t)
+      (ignore-errors
+        (notifications-notify :title "Emacs" :body body
+                              :app-name "emacs" :urgency 'critical)))))
+
 (defun my/emacs-eval--ask (code)
   "Show CODE and ask the user whether to evaluate it; non-nil for yes.
 In a frame the user can see (`my/emacs-eval--frame'), with a desktop
@@ -209,10 +221,7 @@ notification, since the request may come while the user is elsewhere."
             (insert code)
             (emacs-lisp-mode)
             (setq buffer-read-only t)))
-        (when (require 'notifications nil t)
-          (ignore-errors
-            (notifications-notify :title "Emacs" :body "An agent wants to evaluate Elisp"
-                                  :app-name "emacs" :urgency 'critical)))
+        (my/emacs-eval--notify "An agent wants to evaluate Elisp")
         (save-window-excursion
           (pop-to-buffer buffer)
           ;; yes-or-no-p, not y-or-n-p: one stray keystroke can't approve it
