@@ -563,7 +563,7 @@ the list from the server. Emacs side: `doom/lisp/llm.el`, `doom/lisp/llm-tools.e
 
 | File | GPU | Models (gptel names) |
 | --- | --- | --- |
-| `llama/home.ini` | 8 GB | `gemma-4-12b` |
+| `llama/home.ini` | 8 GB | `gemma-4-26b-a4b` (default; most experts in system RAM, about 7 GB), `gemma-4-12b` |
 | `llama/work.ini` | 24 GB | `qwen4-35b-a3b` (default; part in system RAM, 32 GB or more), `gemma-4-26b-a4b`, `qwen3-coder-30b`, `gemma-4-31b` |
 
 Install with `./deps.sh --skip-base --llama` (any distro, re-run to update).
