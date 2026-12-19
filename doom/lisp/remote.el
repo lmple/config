@@ -39,9 +39,26 @@ takes it.  Returns the buffer."
                        (concat "emacs-ssh-" (truncate-string-to-width host 32)))
                       (concat "ssh " (shell-quote-argument host))))
 
+(defun my/ssh-layout (host)
+  "Lay out workspace HOST: Dired in HOST's home on the left, ssh on the right.
+Dired goes over TRAMP's ssh method; the terminal is `my/ssh-terminal'."
+  (my/layout-beside (dired-noselect (format "/ssh:%s:~/" host))
+                    (lambda () (my/ssh-terminal host))))
+
+(defun my/ssh-workspace-p (workspace buffers)
+  "Non-nil when WORKSPACE is an ssh host's, going by BUFFERS.
+That is, when its ssh terminal or a buffer on the host over TRAMP is among
+them."
+  (let ((terminal (format "%s :: ssh" workspace))
+        (remote (format "/ssh:%s:" workspace)))
+    (seq-some (lambda (buffer)
+                (or (equal (buffer-name buffer) terminal)
+                    (string-prefix-p remote
+                                     (buffer-local-value 'default-directory buffer))))
+              buffers)))
+
 (defun my/ssh-workspace (host)
-  "Open workspace HOST: Dired in HOST's home on the left, ssh on the right.
-Dired goes over TRAMP's ssh method; the terminal is `my/ssh-terminal'.
+  "Open workspace HOST, laid out by `my/ssh-layout'.
 When the workspace already exists, only switch to it, leaving its windows
 as they are.  HOST is read with completion over `my/ssh-config-hosts';
 another host, or user@host, can be typed as well."
@@ -52,14 +69,7 @@ another host, or user@host, can be typed as well."
   (if (+workspace-exists-p host)
       (+workspace-switch host)
     (+workspace-switch host t)
-    ;; A new workspace starts on the fallback buffer; make sure it is the only
-    ;; window before splitting.
-    (delete-other-windows)
-    (dired (format "/ssh:%s:~/" host))
-    (let ((dired-window (selected-window)))
-      (select-window (split-window-right))
-      (my/ssh-terminal host)
-      (select-window dired-window))))
+    (my/ssh-layout host)))
 
 (map! :leader
       :desc "SSH host workspace" "o s" #'my/ssh-workspace)

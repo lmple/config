@@ -434,23 +434,67 @@ to Emacs: switching back shows the running session, and after a crash it
 starts again on the project's latest conversation (`my/project-claude-ide')."
   (interactive)
   (let* ((default-directory (or dir default-directory))
-         (file-window (progn
-                        (delete-other-windows)
-                        ;; Catch C-g here so cancelling only skips the file
-                        ;; instead of aborting the terminals as well.
-                        (condition-case nil
-                            (progn (doom-project-find-file default-directory)
-                                   (selected-window))
-                          (quit nil))))
+         (file (progn
+                 (my/layout-main-window)
+                 ;; Catch C-g here so cancelling only skips the file
+                 ;; instead of aborting the terminals as well.
+                 (condition-case nil
+                     (progn (doom-project-find-file default-directory)
+                            (window-buffer))
+                   (quit nil))))
          ;; Asked before any split, so C-g here leaves just the file
          (agent (my/read-project-agent)))
+    (my/project-layout file agent)))
+
+;; Shared by the workspaces' creation and `my/workspace-reset-layout', so the
+;; two can't drift apart.
+(defun my/layout-main-window ()
+  "Select a window outside the side windows and close the others there.
+Side windows, treemacs and the agents list, keep their place; the buffers
+of the windows closed stay open."
+  (select-window (seq-find (lambda (window)
+                             (not (window-parameter window 'window-side)))
+                           (window-list nil 'never)))
+  (delete-other-windows))
+
+(defun my/layout-beside (left right)
+  "Lay out buffer LEFT alone, with a window to its right that RIGHT fills.
+RIGHT, a function, runs with that window selected; LEFT's is selected
+after."
+  (my/layout-main-window)
+  (switch-to-buffer left nil t)
+  (let ((left-window (selected-window)))
+    (select-window (split-window-right))
+    (funcall right)
+    (select-window left-window)))
+
+(defun my/project-show-agent (agent)
+  "Show AGENT in the selected window: a buffer, or the name of an agent.
+\"claude\" is its claude-code-ide session (`my/project-claude-ide'); any
+other name, a zellij terminal running it."
+  (cond ((bufferp agent) (switch-to-buffer agent nil t))
+        ((equal agent "claude") (my/project-claude-ide))
+        ;; Run by the session's shell rather than exec'd, so quitting the
+        ;; agent leaves a usable shell instead of ending the session.
+        (t (my/project-ghostel agent agent))))
+
+(defun my/project-layout (file agent)
+  "Lay out the project at `default-directory': FILE, AGENT, the shell, treemacs.
+FILE, a buffer, goes on the left, AGENT (`my/project-show-agent') top-right
+and the shell bottom-right; with no FILE, the agent and the shell go side
+by side.  The agent gets `my/project-agent-share' of its space with the
+shell.  Treemacs and the agents list go on the far left."
+  (my/layout-main-window)
+  ;; Kept: `default-directory' is the current buffer's, and showing the
+  ;; file or the agent changes that buffer.
+  (let ((dir default-directory)
+        (file-window (when file
+                       (switch-to-buffer file nil t)
+                       (selected-window))))
     (when file-window
       (select-window (split-window-right)))
-    (if (equal agent "claude")
-        (my/project-claude-ide)
-      ;; Run by the session's shell rather than exec'd, so quitting the
-      ;; agent leaves a usable shell instead of ending the session.
-      (my/project-ghostel agent agent))
+    (let ((default-directory dir))
+      (my/project-show-agent agent))
     ;; The agent's window is still selected, and a positive SIZE goes to the
     ;; selected (top or left) window, so this sizes the agent, not the shell.
     (select-window
@@ -459,15 +503,50 @@ starts again on the project's latest conversation (`my/project-claude-ide')."
           (round (* my/project-agent-share (window-total-height))))
        (split-window-right
         (round (* my/project-agent-share (window-total-width))))))
-    (my/project-ghostel "shell")
+    (let ((default-directory dir))
+      (my/project-ghostel "shell"))
     (when file-window
       (select-window file-window))
     ;; Last, from the file's window when there is one, so treemacs lands on
     ;; it; without a file it opens on the project root
     (my/project-show-treemacs)))
 
-;; Runs after `C-c p p' instead of Doom's default, `doom-project-find-file',
-;; which `my/project-terminals' still calls first.
+(defun my/project-layout-file (selected buffers root)
+  "Return the buffer a reset puts in the project's file window.
+SELECTED, the selected window's buffer, when it visits a file; else the
+first of BUFFERS that does; else Dired of ROOT."
+  (or (seq-find #'buffer-file-name (cons selected buffers))
+      (dired-noselect root)))
+
+(defun my/project-agent-buffer (buffers)
+  "Return the first of BUFFERS that is an agent of the project at `default-directory'.
+That is its claude-code-ide session, any instance, or the terminal of one
+of `my/project-agents'."
+  (let ((claude (my/claude-ide-buffer-name
+                 (project-root (project-current t))))
+        (terminals (mapcar (lambda (agent) (car (my/project-terminal-names agent)))
+                           my/project-agents)))
+    (seq-find (lambda (buffer)
+                (let ((name (buffer-name buffer)))
+                  (or (member name terminals)
+                      (equal name claude)
+                      (string-prefix-p (concat claude ":") name))))
+              buffers)))
+
+(defun my/project-reset-layout (root)
+  "Lay out the project at ROOT again, as `my/project-terminals' does.
+The file is `my/project-layout-file''s; the agent the one still open, used
+last, or else one asked for and started; the shell reattaches its session."
+  (let* ((default-directory root)
+         (file (my/project-layout-file
+                (window-buffer)
+                ;; Most recent first, as `buffer-list' is
+                (seq-filter #'+workspace-contains-buffer-p (buffer-list))
+                root))
+         (agent (or (my/project-agent-buffer (buffer-list))
+                    (my/read-project-agent))))
+    (my/project-layout file agent)))
+
 (setq +workspaces-switch-project-function #'my/project-terminals)
 
 (defun my/project-file-and-treemacs (&optional dir)
@@ -500,53 +579,57 @@ so binding it here is enough."
 ;; *scratch* stay put.
 (setq +workspaces-on-switch-project-behavior t)
 
-(defun my/open-org-workspace ()
-  "Open workspace \"org\": Dired of `org-directory' beside a shell there.
+(defun my/org-layout ()
+  "Lay out workspace \"org\": Dired of `org-directory' beside a shell there.
 The shell, buffer \"org :: shell\", runs in zellij session emacs-org-shell,
 which has no project hash, so `my/project-reattach-terminals' never takes
-it.  Does nothing if the workspace exists or the directory is missing.
-Comes back to the workspace it started from."
-  (let ((dir (expand-file-name org-directory))
-        (origin (+workspace-current-name)))
-    (when (and (file-directory-p dir)
+it."
+  (let ((dir (expand-file-name org-directory)))
+    (my/layout-beside (dired-noselect dir)
+                      (lambda ()
+                        (my/ghostel-session dir "org :: shell" "emacs-org-shell")))))
+
+(defun my/open-org-workspace ()
+  "Open workspace \"org\", laid out by `my/org-layout'.
+Does nothing if the workspace exists or the directory is missing.  Comes
+back to the workspace it started from."
+  (let ((origin (+workspace-current-name)))
+    (when (and (file-directory-p (expand-file-name org-directory))
                (not (+workspace-exists-p "org")))
       (+workspace-switch "org" t)
-      ;; A new workspace starts on the fallback buffer; make sure it is the
-      ;; only window before splitting.
-      (delete-other-windows)
-      (dired dir)
-      (let ((dired-window (selected-window)))
-        (select-window (split-window-right))
-        (my/ghostel-session dir "org :: shell" "emacs-org-shell")
-        (select-window dired-window))
+      (my/org-layout)
       (+workspace-switch origin))))
 
 ;; In lisp/agents.el, loaded after this file but before any frame shows
 (declare-function my/agents-show-above "agents")
 
+(defun my/home-layout ()
+  "Lay out workspace main: *scratch*, then the ~ terminal on the right.
+The agents list goes above the terminal, in the same column.  The
+terminal, buffer \"~ :: shell\", runs in zellij session emacs-home-shell,
+which has no project hash, so `my/project-reattach-terminals' never takes
+it."
+  (my/layout-beside (doom-fallback-buffer)
+                    (lambda ()
+                      (my/ghostel-session (expand-file-name "~/") "~ :: shell"
+                                          "emacs-home-shell")
+                      ;; The agents list (lisp/agents.el) on top of the column
+                      (my/agents-show-above (selected-window)))))
+
 (defun my/show-home-terminal (frame)
-  "Put the ~/ terminal to the right of *scratch* in FRAME's main workspace.
-The agents list goes above the terminal, in the same column.
+  "Lay out FRAME's main workspace with `my/home-layout'.
 Only when FRAME shows nothing but the fallback buffer there, so a frame
 opened on a file, a later frame (Doom gives those a workspace of their
-own), or a layout already arranged is left alone.  The terminal, buffer
-\"~ :: shell\", runs in zellij session emacs-home-shell, which has no
-project hash, so `my/project-reattach-terminals' never takes it.
-Under the same condition, it also opens `my/open-org-workspace' behind
-main, so only the first frame does."
+own), or a layout already arranged is left alone.  Under the same
+condition, it also opens `my/open-org-workspace' behind main, so only the
+first frame does."
   (when (frame-live-p frame)
     (with-selected-frame frame
       (when (and (bound-and-true-p persp-mode)
                  (equal (+workspace-current-name) +workspaces-main)
                  (one-window-p t)
                  (eq (window-buffer) (doom-fallback-buffer)))
-        (let ((scratch-window (selected-window)))
-          (select-window (split-window-right))
-          (my/ghostel-session (expand-file-name "~/") "~ :: shell"
-                              "emacs-home-shell")
-          ;; The agents list (lisp/agents.el) on top of the right column
-          (my/agents-show-above (selected-window))
-          (select-window scratch-window))
+        (my/home-layout)
         (my/open-org-workspace)))))
 
 (defun my/show-home-terminal-soon-h ()
@@ -558,3 +641,33 @@ main, so only the first frame does."
 ;; A daemon has no frame at startup; each emacsclient frame comes later.
 (add-hook (if (daemonp) 'server-after-make-frame-hook 'window-setup-hook)
           #'my/show-home-terminal-soon-h)
+
+;;; Resetting a workspace's layout
+
+;; In lisp/remote.el, loaded after this file
+(declare-function my/ssh-layout "remote")
+(declare-function my/ssh-workspace-p "remote")
+
+(defun my/workspace-project-root ()
+  "Return the root of the current workspace's project, or nil when it has none.
+Doom records it when \\[projectile-switch-project] opens the workspace."
+  (persp-parameter '+workspace-project (+workspace-current)))
+
+(defun my/workspace-reset-layout ()
+  "Lay out the current workspace's windows again, as when it opened.
+A project's gets its file, agent, shell and treemacs back
+(`my/project-reset-layout'); main, org and an ssh host's theirs
+(`my/home-layout', `my/org-layout', `my/ssh-layout').  The other windows
+close, but their buffers stay open, and a terminal that is gone reattaches
+its zellij session.  \\[winner-undo] brings the previous layout back."
+  (interactive)
+  (let ((workspace (+workspace-current-name))
+        (root (my/workspace-project-root)))
+    (cond (root (my/project-reset-layout root))
+          ((equal workspace +workspaces-main) (my/home-layout))
+          ((equal workspace "org") (my/org-layout))
+          ((my/ssh-workspace-p workspace (buffer-list)) (my/ssh-layout workspace))
+          (t (user-error "No layout to reset in workspace %s" workspace)))))
+
+(map! :leader
+      :desc "Reset workspace layout" "w R" #'my/workspace-reset-layout)

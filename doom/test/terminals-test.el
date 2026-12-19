@@ -16,6 +16,10 @@
 (defmacro map! (&rest _) nil)
 (defmacro use-package! (&rest _) nil)
 (load (expand-file-name "../lisp/terminals.el" my/test-dir) nil t)
+(load (expand-file-name "../lisp/remote.el" my/test-dir) nil t)
+;; From Doom and org, bound in the tests
+(defvar +workspaces-main)
+(defvar org-directory)
 
 (defmacro my/test-in-workspace (workspace directory &rest body)
   "Run BODY in Doom workspace WORKSPACE, from DIRECTORY."
@@ -93,3 +97,208 @@
       (delete-directory dir t))))
 
 ;;; terminals-test.el ends here
+
+;;; Resetting a workspace's layout (C-c w R)
+
+(defun my/test-windows ()
+  "The buffers' names of the selected frame's windows, in tree order."
+  (mapcar (lambda (window) (buffer-name (window-buffer window)))
+          (window-list nil 'never (frame-first-window))))
+
+(defmacro my/test-with-layout (&rest body)
+  "Run BODY in one window on *scratch*, terminals and treemacs stubbed.
+`opened' collects (BUFFER SESSION COMMAND) of each terminal shown,
+`treemacs' turns non-nil once treemacs and the agents list are shown.
+Buffers BODY creates are killed after it."
+  (declare (indent 0))
+  `(let ((opened nil)
+         (treemacs nil)
+         (before (buffer-list))
+         (+workspaces-main "main")
+         (my/project-agents '("claude" "pi-local" "pi")))
+     (cl-letf (((symbol-function 'my/ghostel-session)
+                (lambda (_dir buffer session &optional command)
+                  (push (list buffer session command) opened)
+                  (switch-to-buffer (get-buffer-create buffer) nil t)))
+               ((symbol-function 'my/project-show-treemacs)
+                (lambda () (setq treemacs t)))
+               ((symbol-function '+workspace-contains-buffer-p)
+                (lambda (buffer) (not (memq buffer before))))
+               ((symbol-function 'doom-fallback-buffer)
+                (lambda () (get-buffer-create "*scratch*")))
+               ((symbol-function 'my/agents-show-above)
+                (lambda (window)
+                  (let ((agents (split-window window nil 'above)))
+                    (set-window-buffer agents (get-buffer-create "*agents*"))
+                    agents))))
+       (unwind-protect
+           (progn
+             (switch-to-buffer "*scratch*")
+             (delete-other-windows)
+             ,@body)
+         (delete-other-windows)
+         (switch-to-buffer "*scratch*")
+         (dolist (buffer (buffer-list))
+           (unless (memq buffer before)
+             (with-current-buffer buffer (set-buffer-modified-p nil))
+             (kill-buffer buffer)))))))
+
+(defun my/test-mess-up (&rest buffers)
+  "Show each of BUFFERS in a window of its own, the last one selected."
+  (switch-to-buffer (car buffers))
+  (dolist (buffer (cdr buffers))
+    (select-window (split-window-below))
+    (switch-to-buffer buffer)))
+
+(defun my/test-project-layout-p (file agent shell)
+  "Non-nil when the windows are FILE, AGENT above SHELL to its right, FILE selected."
+  (let ((file-window (selected-window)))
+    (and (equal (my/test-windows) (list file agent shell))
+         (equal (buffer-name (window-buffer file-window)) file)
+         (equal (buffer-name (window-buffer (window-in-direction 'right file-window)))
+                agent)
+         (equal (buffer-name
+                 (window-buffer (window-in-direction
+                                 'below (window-in-direction 'right file-window))))
+                shell))))
+
+(ert-deftest my/project-layout-file-picks ()
+  "The selected window's file first, then the most recent file, then Dired."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let ((a (find-file-noselect (expand-file-name "a.txt" root)))
+            (b (find-file-noselect (expand-file-name "b.txt" root)))
+            (other (get-buffer-create "other")))
+        (should (eq (my/project-layout-file b (list other a b) root) b))
+        (should (eq (my/project-layout-file other (list other a b) root) a))
+        (let ((dired (my/project-layout-file other (list other) root)))
+          (should (eq (buffer-local-value 'major-mode dired) 'dired-mode))
+          (should (file-equal-p (buffer-local-value 'default-directory dired) root)))))))
+
+(ert-deftest my/project-agent-buffer-finds-the-agent ()
+  "Claude's session or an agent's terminal of this project, none other."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let* ((default-directory root)
+             (project (file-name-nondirectory (directory-file-name root)))
+             (shell (get-buffer-create (format "%s :: shell" project)))
+             (elsewhere (get-buffer-create "elsewhere :: pi-local"))
+             (pi (get-buffer-create (format "%s :: pi-local" project)))
+             (claude (get-buffer-create (format "%s :: claude-ide:review" project))))
+        (should-not (my/project-agent-buffer (list shell elsewhere)))
+        (should (eq (my/project-agent-buffer (list shell pi claude)) pi))
+        (should (eq (my/project-agent-buffer (list claude pi)) claude))))))
+
+(ert-deftest my/workspace-reset-layout-project ()
+  "A project's file, agent and shell come back; extra windows close, buffers stay."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let* ((project (file-name-nondirectory (directory-file-name root)))
+             (file (find-file-noselect (expand-file-name "a.txt" root)))
+             (agent (get-buffer-create (format "%s :: pi-local" project)))
+             (extra (get-buffer-create "extra")))
+        (cl-letf (((symbol-function 'my/workspace-project-root) (lambda () root))
+                  ((symbol-function 'my/read-project-agent)
+                   (lambda () (error "Asked for an agent while one runs"))))
+          (my/test-in-workspace project "/"
+            (my/test-mess-up file agent extra)
+            (my/workspace-reset-layout)
+            (should (my/test-project-layout-p
+                     "a.txt" (buffer-name agent) (format "%s :: shell" project)))
+            (should treemacs)
+            (should (buffer-live-p extra))
+            (should (equal (car opened)
+                           (list (format "%s :: shell" project)
+                                 (let ((default-directory root))
+                                   (cdr (my/project-terminal-names "shell")))
+                                 nil)))))))))
+
+(ert-deftest my/workspace-reset-layout-project-asks-for-a-gone-agent ()
+  "With no agent left, the reset asks for one and starts it; no file gives Dired."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let ((project (file-name-nondirectory (directory-file-name root)))
+            (asked nil))
+        (cl-letf (((symbol-function 'my/workspace-project-root) (lambda () root))
+                  ((symbol-function 'my/read-project-agent)
+                   (lambda () (setq asked t) "pi-local")))
+          (my/test-in-workspace project "/"
+            (my/workspace-reset-layout)
+            (should asked)
+            (should (eq (buffer-local-value 'major-mode (window-buffer)) 'dired-mode))
+            (should (equal (cdr (my/test-windows))
+                           (list (format "%s :: pi-local" project)
+                                 (format "%s :: shell" project))))
+            (should (equal (nth 2 (assoc (format "%s :: pi-local" project) opened))
+                           "pi-local"))))))))
+
+(ert-deftest my/project-terminals-lays-out-as-the-reset ()
+  "C-c p p and C-c w R lay out a project's windows the same way."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let ((project (file-name-nondirectory (directory-file-name root)))
+            (file (expand-file-name "a.txt" root)))
+        (cl-letf (((symbol-function 'doom-project-find-file)
+                   (lambda (_dir) (find-file file)))
+                  ((symbol-function 'my/read-project-agent) (lambda () "pi-local"))
+                  ((symbol-function 'my/workspace-project-root) (lambda () root)))
+          (my/test-in-workspace project root
+            (my/project-terminals)
+            (let ((created (my/test-windows)))
+              (should (my/test-project-layout-p
+                       "a.txt" (format "%s :: pi-local" project)
+                       (format "%s :: shell" project)))
+              (my/test-mess-up (get-buffer "a.txt") (get-buffer "*scratch*"))
+              (select-window (frame-first-window))
+              (my/workspace-reset-layout)
+              (should (equal (my/test-windows) created)))))))))
+
+(ert-deftest my/workspace-reset-layout-main ()
+  "main gets *scratch* back, beside the agents list above the ~ shell."
+  (my/test-with-layout
+    (cl-letf (((symbol-function 'my/workspace-project-root) #'ignore))
+      (my/test-in-workspace "main" "/"
+        (my/test-mess-up (get-buffer-create "extra") (get-buffer-create "more"))
+        (my/workspace-reset-layout)
+        (should (equal (my/test-windows) '("*scratch*" "*agents*" "~ :: shell")))
+        (should (equal (buffer-name (window-buffer)) "*scratch*"))
+        (should (equal (cdar opened) '("emacs-home-shell" nil)))))))
+
+(ert-deftest my/workspace-reset-layout-org ()
+  "org gets Dired of the org directory back, beside its shell."
+  (let ((org-directory (make-temp-file "org" t)))
+    (unwind-protect
+        (my/test-with-layout
+          (cl-letf (((symbol-function 'my/workspace-project-root) #'ignore))
+            (my/test-in-workspace "org" "/"
+              (my/test-mess-up (get-buffer-create "extra") (get-buffer-create "more"))
+              (my/workspace-reset-layout)
+              (should (equal (cdr (my/test-windows)) '("org :: shell")))
+              (should (file-equal-p
+                       (buffer-local-value 'default-directory (window-buffer))
+                       org-directory))
+              (should (equal (cdar opened) '("emacs-org-shell" nil))))))
+      (delete-directory org-directory t))))
+
+(ert-deftest my/workspace-reset-layout-ssh ()
+  "An ssh host's workspace gets Dired over TRAMP back, beside the ssh login."
+  (my/test-with-layout
+    (let ((dired-dirs nil))
+      (cl-letf (((symbol-function 'my/workspace-project-root) #'ignore)
+                ((symbol-function 'dired-noselect)
+                 (lambda (dir) (push dir dired-dirs) (get-buffer-create "box-dired"))))
+        (my/test-in-workspace "box" "/"
+          (my/test-mess-up (get-buffer-create "box :: ssh") (get-buffer-create "extra"))
+          (my/workspace-reset-layout)
+          (should (equal (my/test-windows) '("box-dired" "box :: ssh")))
+          (should (equal dired-dirs '("/ssh:box:~/")))
+          (should (equal (nth 2 (car opened)) "ssh box")))))))
+
+(ert-deftest my/workspace-reset-layout-unknown ()
+  "A workspace with no layout of its own is left alone, and says so."
+  (my/test-with-layout
+    (cl-letf (((symbol-function 'my/workspace-project-root) #'ignore))
+      (my/test-in-workspace "scratchpad" "/"
+        (my/test-mess-up (get-buffer-create "extra") (get-buffer-create "more"))
+        (should-error (my/workspace-reset-layout) :type 'user-error)
+        (should (equal (my/test-windows) '("extra" "more")))))))

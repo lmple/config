@@ -157,6 +157,14 @@ them:
   window, its letters in small frames that a terminal's redraw can't
   erase. `C-c p P` opens a project the same way without the agent and the
   shell: only the file picker, treemacs and the agents list.
+- `C-c w R` puts the current workspace's windows back as they were when it
+  opened, after a split or a closed window too many. In a project: the
+  selected window's file (else the file you used last, else Dired of the
+  root), the agent, the shell, treemacs and the agents list. The agent
+  is the one still open; if none is, it asks which to start, as `C-c p p`
+  does. `main`, `org` and an ssh host's workspace get their own layouts
+  back. Other windows close, but their buffers stay open; a terminal
+  whose buffer is gone reattaches its zellij session; `C-c w u` undoes it.
 - The agents list sits in `main`, above the `~` shell, and in every other
   workspace below treemacs, at the bottom of the left column; like
   treemacs, it stays through `C-x 1`. `C-c o a` focuses it in the current
