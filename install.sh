@@ -28,6 +28,10 @@ link zellij "$HOME/.config/zellij"
 # The whole directory: Ghostty reads config.ghostty and the generated theme
 # next to it
 link ghostty "$HOME/.config/ghostty"
+# On a Mac, config.ghostty's os.ghostty is macOS's settings (README, "macOS")
+if [[ "$(uname -s)" == Darwin ]]; then
+  link ghostty/macos.ghostty "$REPO_DIR/ghostty/os.ghostty"
+fi
 link doom "$HOME/.config/doom"
 
 # The Linux desktop and the local model's systemd services: macOS has

@@ -457,6 +457,12 @@ local LLM, ufw and ClamAV stay Linux only: their flags skip with a warning.
   Meta, and the right Option still types characters (`{ [ | ~` on a French
   keyboard). The Emacs tools' notification (an agent wants to evaluate
   Elisp) goes through `osascript`, since macOS has no D-Bus.
+- Ghostty adds `ghostty/macos.ghostty`, which `install.sh` links as
+  `ghostty/os.ghostty` (gitignored) for `config.ghostty` to read last: font
+  size 14 for Retina, a title bar, the left Option as Alt (the right one
+  types characters, as in Emacs), and macOS's Cmd shortcuts (copy, paste,
+  new window, quit, font size...). Ghostty's tabs and splits stay off:
+  zellij has them.
 
 ## WSL2
 

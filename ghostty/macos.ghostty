@@ -1,0 +1,27 @@
+# Ghostty on macOS only: install.sh links it as os.ghostty, which
+# config.ghostty reads after itself, so these settings win (README, "macOS").
+
+# Retina: sizes are points there, and 10 is tiny
+font-size = 14
+
+# The left Option is Alt, for zellij's Alt keys and Emacs's Meta; the right
+# one still types characters ({ [ | ~ on a French keyboard), as in Emacs
+macos-option-as-alt = left
+
+# No Hyprland to tile it: a window with a title bar, like any Mac app's
+window-decoration = auto
+
+# macOS's own Cmd shortcuts, which config.ghostty's `keybind = clear` took
+# away. Ghostty's tabs and splits stay off: zellij has them.
+keybind = cmd+c=copy_to_clipboard
+keybind = cmd+v=paste_from_clipboard
+keybind = cmd+a=select_all
+keybind = cmd+n=new_window
+keybind = cmd+w=close_surface
+keybind = cmd+q=quit
+keybind = cmd+equal=increase_font_size:1
+keybind = cmd+plus=increase_font_size:1
+keybind = cmd+minus=decrease_font_size:1
+keybind = cmd+zero=reset_font_size
+keybind = cmd+comma=open_config
+keybind = cmd+ctrl+f=toggle_fullscreen
