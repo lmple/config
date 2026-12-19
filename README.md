@@ -463,6 +463,9 @@ local LLM, ufw and ClamAV stay Linux only: their flags skip with a warning.
   types characters, as in Emacs), and macOS's Cmd shortcuts (copy, paste,
   new window, quit, font size...). Ghostty's tabs and splits stay off:
   zellij has them.
+- `theme/build.py` writes only what a Mac uses there: Ghostty, zellij,
+  zsh, starship and the Emacs themes, not the Linux desktop's files
+  (`LINUX_ONLY`). Restart Ghostty and Emacs after switching palettes.
 
 ## WSL2
 

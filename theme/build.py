@@ -12,6 +12,7 @@ nothing then, so the last good build stays in place.
 from __future__ import annotations
 
 import argparse
+import platform
 import re
 import sys
 import tomllib
@@ -715,6 +716,17 @@ TEMPLATES = {
     "starship.toml": ("starship.toml.in", starship),
     "mako/config": ("mako/config.in", mako),
 }
+# The Linux desktop's outputs, which a Mac has no use for (README, "macOS")
+LINUX_ONLY = frozenset(
+    {
+        "console/vtrgb",
+        "greetd/config.toml",
+        "waybar/colors.css",
+        "hypr/colors.conf",
+        "hypr/colors.lua",
+        "mako/config",
+    }
+)
 # The Emacs themes are committed, one per palette; the other outputs depend
 # on the machine's active palette, so they are gitignored
 ACTIVE_FILES = ("theme.local", "theme")
@@ -751,9 +763,15 @@ def replace_blocks(text: str, blocks: dict[str, str], where: str) -> str:
     return text
 
 
-def render(theme: Theme, every: list[Theme], repo: Path = REPO_DIR) -> dict[Path, str]:
+def render(
+    theme: Theme,
+    every: list[Theme],
+    repo: Path = REPO_DIR,
+    system: str = platform.system(),
+) -> dict[Path, str]:
     """Every output's full new content, by path: THEME's for the apps, and an
-    Emacs theme for each of EVERY. Reads the templates; writes nothing."""
+    Emacs theme for each of EVERY. On SYSTEM Darwin, none of the Linux
+    desktop's (LINUX_ONLY). Reads the templates; writes nothing."""
     out = {repo / path: make(theme) for path, make in WHOLE.items()}
     out |= {repo / f"doom/themes/{t.name}-theme.el": emacs(t) for t in every}
     for path, (source, make_blocks) in TEMPLATES.items():
@@ -763,6 +781,10 @@ def render(theme: Theme, every: list[Theme], repo: Path = REPO_DIR) -> dict[Path
         )
         filled = replace_blocks((repo / source).read_text(), make_blocks(theme), source)
         out[repo / path] = header + filled
+    if system == "Darwin":
+        out = {
+            p: t for p, t in out.items() if str(p.relative_to(repo)) not in LINUX_ONLY
+        }
     return out
 
 
@@ -826,7 +848,11 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{active} ({path_name}): "
             + (f"{len(changed)} files written" if changed else "already up to date")
-            + "; `hyprctl reload` applies it to the desktop"
+            + (
+                "; restart Ghostty and Emacs to apply it"
+                if platform.system() == "Darwin"
+                else "; `hyprctl reload` applies it to the desktop"
+            )
         )
     return 0
 
