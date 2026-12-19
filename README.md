@@ -48,7 +48,10 @@
   `~/.claude/hooks/rtk-rewrite.sh` script, which a fresh machine doesn't
   have), run through `agents/hooks/rtk-hook.sh` (see Code Mode below);
   without rtk, every Bash call reports a hook error. `deps.sh` installs it
-  (its official installer, into `~/.local/bin`).
+  (its official installer, into `~/.local/bin`). Its permission rules ask
+  before every `git push` (plain or rtk's form, auto mode or not), and keep
+  the file tools out of `.env` files, encrypted files and the credential
+  paths `pi/extensions/lib/paths.ts` lists (keep the two in sync).
 - Claude Code runs in Code Mode (experimental, `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`
   in the settings' `env`), as pi's codemode: Claude writes JavaScript that
   makes several tool calls in one step, in parallel or filtered, and reads

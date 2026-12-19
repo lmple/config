@@ -54,10 +54,26 @@
   "theme": "dark-ansi",
   "permissions": {
     "defaultMode": "auto",
+    "ask": [
+      "Bash(git push *)",
+      "Bash(rtk git push *)"
+    ],
     "deny": [
       "Edit(~/org/secrets/**)",
-      "Read(**/*.gpg)",
-      "Read(~/org/secrets/**)"
+      "Read(~/org/secrets/**)",
+      "Read(//**/*.gpg)",
+      "Read(//**/*.age)",
+      "Read(//**/.env)",
+      "Read(//**/.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.password-store/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/llama-server/**)",
+      "Read(~/.local/share/keyrings/**)",
+      "Read(~/.extra_config)",
+      "Read(~/.authinfo)",
+      "Read(~/.netrc)"
     ]
   },
   "statusLine": {

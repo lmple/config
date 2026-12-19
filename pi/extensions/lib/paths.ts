@@ -8,7 +8,8 @@ import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Keep in sync with my/gptel-tool-denied-paths in doom/lisp/llm-tools.el.
+// Keep in sync with my/gptel-tool-denied-paths in doom/lisp/llm-tools.el
+// and the Read deny rules in agents/claude-settings.json.
 // Directories end with "/". /proc is extra: a process's environment is one
 // read away there, and pi, unlike Emacs, runs with the model's requests.
 export const DENIED_PATHS = [
