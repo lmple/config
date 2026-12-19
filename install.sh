@@ -60,6 +60,11 @@ link systemd/llama-server@.service "$HOME/.config/systemd/user/llama-server@.ser
 # The embedding server for Emacs's notes search (README, "Memory and search
 # by meaning"); enable it once per machine
 link systemd/llama-embed.service "$HOME/.config/systemd/user/llama-embed.service"
+# The notes' backup (README, "Second brain"): hourly, once ~/org is a git
+# repository with a remote; enable the timer once per machine
+link systemd/org-backup.sh "$HOME/.local/bin/org-backup"
+link systemd/org-backup.service "$HOME/.config/systemd/user/org-backup.service"
+link systemd/org-backup.timer "$HOME/.config/systemd/user/org-backup.timer"
 # pi on that server: its launcher and guard, and the provider in pi's own
 # directory, linked as a file since ~/.pi/agent also holds pi's logins
 link pi "$HOME/.config/pi"

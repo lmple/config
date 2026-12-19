@@ -397,8 +397,31 @@ the notes are not: each machine keeps its own under `~/org`.
   org-roam never decrypts one into its database, where any agent could read
   it. Secret notes stay standalone; gptel reads them as before.
 
+**Backup** (`systemd/org-backup.sh`, hourly by `org-backup.timer`):
+commits what changed in `~/org`, the encrypted secrets included, and
+pushes. Every run pushes, so one that failed offline goes out with the next.
+Any failure goes to the journal (`journalctl --user --unit org-backup`) and
+to a desktop notification. Until `~/org` is a git repository of its own, it
+does nothing. `org-backup` runs it by hand. To set up a machine:
+
+```sh
+cd ~/org
+git init --initial-branch=main
+printf '%s\n' '.#*' '*~' >.gitignore   # Emacs's lock and backup files
+git add --all && git commit -m 'start'
+git remote add origin URL               # private: the company's Git host at work
+git push --set-upstream origin main
+systemctl --user enable --now org-backup.timer
+```
+
+The push runs from a systemd service, with no terminal: it needs an SSH key
+in an agent the user services see, or an HTTPS credential helper. Keep a copy
+of your GPG key offline as well: without it, the backed-up secrets can't be
+read.
+
 After a pull that brings this, `doom sync` (Doom's `+brain` and
-`+journal` are off) and restart the daemon.
+`+journal` are off), restart the daemon, and run `install.sh` for the
+backup's units.
 
 Tests (real captures and writes into a temporary `org-directory`):
 `/usr/bin/emacs -Q --batch -l doom/test/notes-test.el -f
