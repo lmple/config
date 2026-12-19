@@ -146,6 +146,8 @@ still resolves FILE against this file's directory."
 (my/load! "lisp/project-map")
 (my/load! "lisp/remote")
 (my/load! "lisp/documents")
+;; The second brain: org-roam, daily notes, capture and the agenda
+(my/load! "lisp/notes")
 ;; Before lisp/llm-tools, whose tools ask it what is secret. If it fails,
 ;; the warning says so: Emacs then no longer refuses plaintext in
 ;; ~/org/secrets, and gptel's tools and requests to another backend fail.

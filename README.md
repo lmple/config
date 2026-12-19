@@ -352,6 +352,37 @@ Tests (the embedding server stubbed):
 ert-run-tests-batch-and-exit`, and the same for
 `doom/test/notes-search-test.el`.
 
+## Second brain
+
+Notes for the long run, in org-roam: one file per idea, person or project,
+linked to each other, and a note per day for what happens. The code is here,
+the notes are not: each machine keeps its own under `~/org`.
+`doom/lisp/notes.el` sets it up; Doom binds the keys.
+
+- **Layout:** `~/org/roam/` for notes, `daily/`, `people/` and
+  `projects/` under it; `notes.el` makes them when Emacs starts.
+- **Today's note**, `C-c n r d n`: `t` a thought, `m` a meeting
+  (title, attendees, then your notes and an `Actions` heading for its
+  TODOs). Both are timestamped. `C-c n r d t` opens today's note.
+- **Notes that last**, `C-c n r n` (or `C-c n r f` with a new title): `n`
+  a note, `p` a person (`people/`, tag `person`), `j` a project
+  (`projects/`, tag `project`). `C-c n r i` links a note where you are;
+  `C-c n r r` shows the backlinks, so a person's note lists the meetings
+  that mention them.
+- **TODOs** stay where they come up, in a meeting or a project; the agenda
+  (`C-c n a`) reads `~/org` and every notes directory. Team work stays in
+  the team's tracker: these are your own follow-ups.
+- Search by meaning (see [Memory and search by
+  meaning](#memory-and-search-by-meaning)) indexes the notes with the rest
+  of `~/org`.
+
+After a pull that brings this, `doom sync` (Doom's `+brain` and
+`+journal` are off) and restart the daemon.
+
+Tests (real captures into a temporary `org-directory`):
+`/usr/bin/emacs -Q --batch -l doom/test/notes-test.el -f
+ert-run-tests-batch-and-exit`.
+
 ## Hyprland desktop
 
 A Hyprland session beside Plasma: pick it at the login screen, Plasma stays
