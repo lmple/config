@@ -233,6 +233,8 @@ it live once you approve, so they can explain the system and improve it.
 directly, pi and Claude Code over MCP (`emacs` in `pi mcp list` and `claude
 mcp list`, registered by `deps.sh`). pi-local runs without MCP (`--no-mcp` in
 `pi/local.sh`), and `pi/guard.ts` would refuse the tools anyway.
+Where `my/notes-mcp-search` is on, the server also offers the notes' search
+(see [Second brain](#second-brain)).
 
 | Tool | What it returns |
 | --- | --- |
@@ -383,6 +385,13 @@ the notes are not: each machine keeps its own under `~/org`.
   the notes are plain text, backed up and, at work, searched by cloud agents.
   They write only under `~/org/roam`, never over unsaved changes, and
   `create_note` never over an existing note.
+- **Cloud agents, where you allow it:** with `(setq my/notes-mcp-search t)`
+  in `doom/extra_config.el` (at work), the `emacs` MCP server also offers
+  `search_notes` (by meaning) and `search_org` (regexp) to Claude Code and
+  pi, read only. It's off by default, so here they don't see the notes; restart
+  the daemon after changing it. Whatever gptel's backend is, these never
+  return a secret, an encrypted file or a credential path: an MCP call has no
+  chat to tell which model asks.
 - **Secrets stay out** (see [Secrets](#secrets)): no file in `~/org/secrets`
   and no encrypted file is a note, wherever `org-roam-directory` points, so
   org-roam never decrypts one into its database, where any agent could read
@@ -865,7 +874,9 @@ against:
   --eval`. `eval_elisp` refuses code naming the secrets, encrypted files or
   epa/epg without asking, and asks you about the rest; no tool reads a
   secret file, shows a variable's value, a backtrace's arguments, or a
-  `*Messages*` line naming the secrets.
+  `*Messages*` line naming the secrets. The notes' search, where it's
+  offered over MCP, refuses the directory and drops its files from results,
+  whatever gptel's backend is.
 
 What this doesn't cover:
 - the system clipboard, which any program can read (`wl-paste`);

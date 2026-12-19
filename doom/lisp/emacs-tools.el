@@ -328,9 +328,16 @@ client script at `my/emacs-mcp-script' if it's missing or outdated."
   (require 'mcp-server-lib-commands)
   (mcp-server-lib-register-server
    :id "emacs" :name "emacs"
-   :instructions "Tools into the user's running Emacs: look up functions and variables, read their source, *Messages* and the last backtrace, and evaluate Elisp once the user approves."
-   :tools (mapcar (pcase-lambda (`(,name ,fn ,description ,_)) (my/emacs-mcp--tool name fn description))
-                  my/emacs-tools))
+   :instructions (concat "Tools into the user's running Emacs: look up functions and variables, read their source, *Messages* and the last backtrace, and evaluate Elisp once the user approves."
+                         (when (bound-and-true-p my/notes-mcp-search)
+                           " Also search the user's notes, read only: search_notes by meaning, search_org by regular expression."))
+   :tools (mapcar (pcase-lambda (`(,name ,fn ,description . ,_)) (my/emacs-mcp--tool name fn description))
+                  (append my/emacs-tools
+                          ;; The notes' search, where the machine allows it
+                          ;; (lisp/notes-tools.el). symbol-value: if that
+                          ;; file failed to load, this fails loudly.
+                          (when (bound-and-true-p my/notes-mcp-search)
+                            (symbol-value 'my/notes-mcp-tools)))))
   (unless (bound-and-true-p mcp-server-lib--running)
     (mcp-server-lib-start))
   (let ((source (expand-file-name "emacs-mcp-stdio.sh"

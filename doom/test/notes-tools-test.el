@@ -27,9 +27,14 @@
 (load (expand-file-name "../lisp/secrets.el" my/test-dir) nil t)
 (load (expand-file-name "../lisp/llm-tools.el" my/test-dir) nil t)
 (load (expand-file-name "../lisp/notes.el" my/test-dir) nil t)
+(load (expand-file-name "../lisp/notes-search.el" my/test-dir) nil t)
 (load (expand-file-name "../lisp/notes-tools.el" my/test-dir) nil t)
+(let ((build (car (file-expand-wildcards "~/.config/emacs/.local/straight/build-*/mcp-server-lib"))))
+  (when build (add-to-list 'load-path build)))
+(load (expand-file-name "../lisp/emacs-tools.el" my/test-dir) nil t)
 (require 'gptel)
 (require 'org-roam)
+(require 'json)
 
 (defun my/test-text (file)
   (with-temp-buffer
@@ -149,5 +154,105 @@
     (let ((tool (seq-find (lambda (tool) (equal (gptel-tool-name tool) "create_note")) gptel-tools)))
       (should (string-prefix-p "Error: This chat holds text"
                                (funcall (gptel-tool-function tool) "note" "x" "y"))))))
+
+;;; Search for MCP clients
+
+(defmacro my/test-with-local-backend (&rest body)
+  "Run BODY as if gptel's global backend were the local one, which is when
+gptel's own tools would decrypt the secrets."
+  `(cl-letf (((symbol-function 'my/gptel-local-p) (lambda () t)))
+     ,@body))
+
+(defun my/test-plant-in-secrets (name text)
+  "Put a plain file NAME holding TEXT in the secrets directory, with cp:
+Emacs itself refuses to write plain text there (lisp/secrets.el)."
+  (let ((source (make-temp-file "notes-tools-plant" nil ".org" text)))
+    (make-directory my/secrets-dir t)
+    (call-process "cp" nil nil nil source (expand-file-name name my/secrets-dir))
+    (delete-file source)))
+
+(ert-deftest notes-tools-mcp-search-org-finds-notes-never-secrets ()
+  (my/test-fresh-notes
+   (my/test-with-local-backend
+    (my/notes-create "note" "Rollout" "the needle is here")
+    (my/test-plant-in-secrets "plan.org" "the needle is secret")
+    (let ((out (my/notes-mcp-search-org "needle")))
+      (should (string-match-p "the needle is here" out))
+      (should-not (string-match-p "secret" out)))
+    (should-error (my/notes-mcp-search-org "needle" "secrets"))
+    (should-error (my/notes-mcp-search-org "needle" "secrets/plan.org"))
+    (should-error (my/notes-mcp-search-org "needle" "../"))
+    (should-error (my/notes-mcp-search-org "needle" "/etc")))))
+
+(ert-deftest notes-tools-mcp-drop-hidden-keeps-other-lines ()
+  (let ((out (my/notes--mcp-drop-hidden
+              (concat (expand-file-name "roam/a.org" org-directory) ":3:fine\n"
+                      (expand-file-name "plan.org" my/secrets-dir) ":1:hidden\n"
+                      (expand-file-name "roam/b.org" org-roam-directory) ".age:2:hidden too\n"
+                      "[cut off: showing the first 10 of 20 characters]"))))
+    (should (string-match-p ":3:fine" out))
+    (should-not (string-match-p "hidden" out))
+    (should (string-match-p "cut off" out))))
+
+(ert-deftest notes-tools-mcp-search-notes-waits-and-filters ()
+  (my/test-with-local-backend
+   (cl-letf (((symbol-function 'my/notes-search-async)
+              (lambda (_query callback)
+                (run-at-time 0.1 nil callback
+                             (list (list 0.9 (expand-file-name "roam/a.org" org-directory) 1 "Rollout" "public text")
+                                   (list 0.8 (expand-file-name "plan.org" my/secrets-dir) 1 "Plan" "secret text"))
+                             nil))))
+     (let ((out (my/notes-mcp-search-notes "rollout")))
+       (should (string-match-p "public text" out))
+       (should-not (string-match-p "secret text" out))))))
+
+(ert-deftest notes-tools-mcp-search-notes-errors-and-times-out ()
+  (cl-letf (((symbol-function 'my/notes-search-async)
+             (lambda (_query callback) (funcall callback nil "no server"))))
+    (should-error (my/notes-mcp-search-notes "x")))
+  (cl-letf (((symbol-function 'my/notes-search-async) #'ignore))
+    (let ((my/notes-mcp-timeout 0.3))
+      (should-error (my/notes-mcp-search-notes "x")))))
+
+(defun my/test-rpc (method &optional params)
+  "Send METHOD with PARAMS to server \"emacs\"; return the parsed reply."
+  (json-parse-string
+   (mcp-server-lib-process-jsonrpc
+    (json-encode `((jsonrpc . "2.0") (id . 1) (method . ,method)
+                   ,@(when params `((params . ,params)))))
+    "emacs")
+   :object-type 'alist))
+
+(defun my/test-mcp-tool-names ()
+  (mapcar (lambda (tool) (alist-get 'name tool))
+          (alist-get 'tools (alist-get 'result (my/test-rpc "tools/list")))))
+
+(ert-deftest notes-tools-mcp-only-when-switched-on ()
+  (skip-unless (locate-library "mcp-server-lib"))
+  (let ((my/emacs-mcp-script (make-temp-file "emacs-mcp-" nil ".sh")))
+    (unwind-protect
+        (progn
+          (let ((my/notes-mcp-search nil))
+            (my/emacs-mcp-setup)
+            (should-not (member "search_notes" (my/test-mcp-tool-names)))
+            (should-not (member "search_org" (my/test-mcp-tool-names)))
+            (mcp-server-lib-stop))
+          (let ((my/notes-mcp-search t))
+            (my/emacs-mcp-setup)
+            (should (member "search_notes" (my/test-mcp-tool-names)))
+            (should (member "search_org" (my/test-mcp-tool-names)))
+            ;; A path into the secrets is a tool error, even with the local
+            ;; backend gptel would decrypt them for
+            (my/test-with-local-backend
+             (let ((result (alist-get 'result (my/test-rpc "tools/call"
+                                                           '((name . "search_org")
+                                                             (arguments . ((pattern . "needle")
+                                                                           (path . "secrets"))))))))
+               (should (eq (alist-get 'isError result) t))
+               (should (string-match-p "off limits"
+                                       (alist-get 'text (aref (alist-get 'content result) 0))))))))
+      (ignore-errors (mcp-server-lib-stop))
+      (when (file-exists-p my/emacs-mcp-script)
+        (delete-file my/emacs-mcp-script)))))
 
 ;;; notes-tools-test.el ends here

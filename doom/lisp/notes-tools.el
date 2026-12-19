@@ -7,6 +7,9 @@
 ;; holds secret text, as `remember' does (lisp/llm-memory.el). Loaded after
 ;; lisp/llm-tools.el, whose `after! gptel' sets the tool list this extends
 ;; and whose secrets checks it uses.
+;;
+;; It also offers the notes' search to MCP clients (pi, Claude Code), read
+;; only and only where `my/notes-mcp-search' is on: at work, not at home.
 
 (defconst my/notes-kinds
   '(("note" nil nil)
@@ -150,3 +153,81 @@ the note exists. The user is asked to approve every call."
                   :function (lambda (kind title &optional body)
                               (funcall (my/gptel-tool-safely #'my/notes-create)
                                        kind title body)))))))
+
+;;; Search for MCP clients, on the machines that allow it
+
+(defvar my/notes-mcp-search nil
+  "Non-nil to offer search_notes and search_org to MCP clients (pi, Claude Code).
+Off by default, so cloud agents don't read the notes; set it in
+extra_config.el on the machine where they may (README, \"Second brain\").
+Read when the MCP server starts (`my/emacs-mcp-setup').")
+
+(defconst my/notes-mcp-timeout 60
+  "Seconds search_notes waits for an answer before giving up.
+A search first embeds the notes changed since the last one.")
+
+(defun my/notes--mcp-allowed-p (file)
+  "Non-nil if an MCP client may see FILE.
+Never a secret or encrypted file, nor a credential path.  Unlike gptel's
+tools, whatever gptel's backend is: an MCP call has no chat, so
+`my/gptel-local-p' would read Emacs's global backend, the local one."
+  (not (or (my/notes-secret-p file) (my/gptel-tool-denied-p file))))
+
+(defun my/notes--mcp-drop-hidden (output)
+  "OUTPUT of `my/gptel-rg' without the lines of files MCP clients may not see."
+  (mapconcat #'identity
+             (seq-remove (lambda (line)
+                           (and (string-match "\\`\\(.+?\\):[0-9]+:" line)
+                                (not (my/notes--mcp-allowed-p (match-string 1 line)))))
+                         (split-string output "\n"))
+             "\n"))
+
+(defun my/notes-mcp-search-org (pattern &optional path)
+  "Search the user's org notes for PATTERN, a regular expression, with ripgrep.
+Only .org files; case is ignored unless PATTERN has a capital letter.
+Returns matching lines as path:line:text, with absolute paths.
+
+MCP Parameters:
+  pattern - Regular expression (ripgrep syntax)
+  path - Subdirectory or file of the notes to search instead of all of them, relative to the notes directory"
+  (let ((root (file-name-as-directory (expand-file-name org-directory))))
+    ;; Before expanding: TRAMP connects to expand a remote path
+    (when (and path (file-remote-p path))
+      (error "Remote paths are off limits: %s" path))
+    (let ((target (expand-file-name (if (or (null path) (string-empty-p path)) "." path) root)))
+      (unless (file-in-directory-p target root)
+        (error "%s is outside the notes (%s)" path (abbreviate-file-name root)))
+      (unless (my/notes--mcp-allowed-p target)
+        (error "%s is off limits" path))
+      ;; --type=org leaves encrypted files out; the filter is for anything
+      ;; else under a refused directory
+      (my/notes--mcp-drop-hidden
+       (my/gptel-rg pattern target "--smart-case" "--type=org")))))
+
+(defun my/notes-mcp-search-notes (query)
+  "Search the user's notes by meaning for QUERY: the passages about a topic,
+even in other words.  Use search_org for an exact word or name.  Returns the
+best passages as path:line: heading — excerpt, with absolute paths.
+
+MCP Parameters:
+  query - What to look for, in a few words or a question"
+  (let (done found failure)
+    (my/notes-search-async query (lambda (results error)
+                                   (setq found results failure error done t)))
+    (with-timeout (my/notes-mcp-timeout
+                   (error "The notes search took over %d seconds (the index may be updating): try again shortly"
+                          my/notes-mcp-timeout))
+      (while (not done)
+        (accept-process-output nil 0.1)))
+    (when failure
+      (error "Notes search failed: %s" failure))
+    (my/notes-format (seq-filter (lambda (result) (my/notes--mcp-allowed-p (nth 1 result)))
+                                 found))))
+
+(defconst my/notes-mcp-tools
+  '(("search_notes" my/notes-mcp-search-notes
+     "Search the user's notes by meaning: finds the passages about a topic even when they use other words. Use search_org for an exact word or name. Returns the best passages as path:line: heading — excerpt.")
+    ("search_org" my/notes-mcp-search-org
+     "Search the user's org notes for a regular expression with ripgrep. Only .org files; case is ignored unless the pattern has a capital letter. Returns matching lines as path:line:text."))
+  "The tools `my/emacs-mcp-setup' adds when `my/notes-mcp-search' is on:
+name, function, description.")
