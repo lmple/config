@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Claude Code PreToolUse hook on Bash: asks before any git push. The
-# `ask` rules in ~/.claude/settings.json do the same for the Bash tool, but
-# Code Mode in auto mode ignores them (tested on 2026-12-19): a push from
-# code ran without a prompt. A hook's decision still applies there.
+# Claude Code PreToolUse hook on Bash: asks before any git push, in auto
+# mode and Code Mode too. An `ask` rule such as `Bash(git push *)` matches
+# the command's text from its start, so `git -C dir push`, which Claude
+# writes for a push in another directory, gets through it; this hook
+# allows options between git and push.
 #
-# It reads the command's text, so a push hidden behind an alias or a
-# script gets through: it stops mistakes, not a determined attempt.
+# It still reads text, so a push hidden behind an alias or a script gets
+# through: it stops mistakes, not a determined attempt.
 set -euo pipefail
 
 payload=$(cat)

@@ -50,18 +50,18 @@
   have), run through `agents/hooks/rtk-hook.sh` (see Code Mode below);
   without rtk, every Bash call reports a hook error. `deps.sh` installs it
   (its official installer, into `~/.local/bin`). Every `git push` asks
-  first: an `ask` rule (plain or rtk's form) for the Bash tool, and
-  `agents/hooks/push-guard.sh` for Code Mode, whose auto mode ignores ask
-  rules. Its deny rules keep the file tools out of `.env` files, encrypted
-  files and the credential paths `pi/extensions/lib/paths.ts` lists (keep
-  the two in sync). Tests: `agents/test/push-guard-test.sh`.
+  first, through the hook `agents/hooks/push-guard.sh` rather than an `ask`
+  rule: a rule matches the command's text from its start, and misses
+  `git -C dir push`. Tests: `agents/test/push-guard-test.sh`. Its deny rules
+  keep the file tools out of `.env` files, encrypted files and the
+  credential paths `pi/extensions/lib/paths.ts` lists (keep the two in
+  sync).
 - Claude Code runs in Code Mode (experimental, `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`
   in the settings' `env`), as pi's codemode: Claude writes JavaScript that
   makes several tool calls in one step, in parallel or filtered, and reads
   only what the code returns, which saves tokens on tasks with many related
   calls. `Ctrl+O` shows the code. Each call from code still goes through the
-  permission rules and hooks under its own name (`Bash`, `Read`...), except
-  `ask` rules, which auto mode ignores there (hence `push-guard.sh`), and the
+  permission rules and hooks under its own name (`Bash`, `Read`...), and the
   secrets hook has `"onFailure": "block"`, so a call goes ahead only once
   the hook has passed it. `rtk-hook.sh` leaves the commands that code runs
   alone, since the code parses their output, and `implementer` names the
