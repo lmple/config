@@ -232,6 +232,37 @@ claude|pi|pi-local "TASK"` (`agents/agent-helper`, on PATH in
   refusal of encrypted files), so a report holds only what that helper
   could read.
 
+### Reviewing an agent's work
+
+Comment on lines of an agent's diff as on a pull request, then send all the
+comments to the agent in one message (`doom/lisp/agent-review.el`). In any
+magit diff (unstaged, staged, a commit's):
+
+| Key | |
+|---|---|
+| `C-c l c` | comment on the line at point (added, removed or unchanged), or edit its comment |
+| `C-c l k` | delete the comment at point |
+| `C-c l l` | pick a pending comment and go to it; `C-u C-c l l` shows the last review sent |
+| `C-c l s` | send the review |
+
+- A comment shows under its line, in every magit diff of the same line;
+  one made in a commit's diff only in that commit's. Once its line says
+  something else, it shows nowhere, but stays in `C-c l l`.
+- The pending comments are kept in `agent-review.json` in the repository's
+  git directory (a worktree has its own), out of its changes, so they
+  survive a crash or a restart.
+- `C-c l s` asks for an optional note, and sends to the agent of the
+  agents list working in the repository, asking which when there are
+  several (the one done most recently first). It goes as a
+  `<review from="you" project="config" comments="2">` message, each
+  comment under its `file:line (added)` and the line quoted, which
+  `agents/AGENTS.md` says is yours to act on, comment by comment. Like a
+  helper's report, it waits while the agent works, asks you something, or
+  you type to it. Once delivered, its comments are cleared; one made while
+  it waited stays for the next review.
+- An agent that is gone, or no agent in the repository, leaves the
+  comments pending. Helpers get no reviews: they take no input.
+
 ## Emacs tools for the agents
 
 The running Emacs is open to the agents, as a Lisp machine was to its user:
@@ -507,6 +538,7 @@ console, in the active theme, without KDE.
 | Screenshot of a region into an org file (`org-download-screenshot`) | grim and slurp under Hyprland, spectacle under Plasma (`doom/lisp/documents.el`) |
 | Dismiss a notification | click it |
 | See the agents, and which one waits | Emacs's agents list, above `main`'s shell and below treemacs in every project workspace; `C-c o a` focuses it (see [Terminals and crashes](#terminals-and-crashes)) |
+| Review an agent's changes and send it comments | RET on its project's heading in the agents list, then `C-c l c` on lines of the diff and `C-c l s` (see [Reviewing an agent's work](#reviewing-an-agents-work)) |
 
 - GPU pill (`waybar/gpu.sh`): an NVIDIA or AMD card's usage and VRAM, red at
   90% full; hidden without one, and a sleeping laptop dGPU isn't woken.

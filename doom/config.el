@@ -142,6 +142,7 @@ still resolves FILE against this file's directory."
 (my/load! "lisp/terminals")
 (my/load! "lisp/agents")
 (my/load! "lisp/agent-helpers")
+(my/load! "lisp/agent-review")
 ;; C-c o m: the project's architecture map (README, "Project docs and map")
 (my/load! "lisp/project-map")
 (my/load! "lisp/remote")

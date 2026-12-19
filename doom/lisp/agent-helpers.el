@@ -182,56 +182,72 @@ the whole one is.  A helper that failed adds the end of its ERRORS."
               (sent (buffer-local-value 'ghostel--last-send-time buffer)))
     (< (float-time (time-since sent)) my/agent-helpers-typing-seconds)))
 
-(defun my/agent-helpers--parent (helper)
-  "Return (STATE . BUFFER) for HELPER's agent.
-STATE is `ready' to take the report, `busy' (working, asking you
+(defun my/agent-helpers--buffer-state (buffer)
+  "Return (STATE . BUFFER) for the agent in terminal BUFFER, see
+`my/agent-helpers-target-state'."
+  (cond ((not (buffer-live-p buffer)) (list 'gone))
+        ((or (not (member (with-current-buffer buffer
+                            (my/agents--claude-buffer-state))
+                          '("idle" "done" "error")))
+             (my/agent-helpers--typing-p buffer))
+         (cons 'busy buffer))
+        (t (cons 'ready buffer))))
+
+(defun my/agent-helpers-target-state (target)
+  "Return (STATE . BUFFER) for agent TARGET, a plist by :kind:
+\"emacs\", Claude in Emacs by its IDE :port; \"buffer\", any agent in a
+ghostel :buffer of its own; \"zellij\", an agent in zellij by :session and
+:pane.  STATE is `ready' to take a message, `busy' (working, asking you
 something, or you're typing to it) or `gone'.  BUFFER is its terminal in
-Emacs, for Claude in Emacs."
-  (let ((parent (plist-get helper :parent)))
-    (pcase (plist-get parent :kind)
-      ("emacs"
-       (let ((buffer (my/agent-helpers--ide-buffer (plist-get parent :port))))
-         (cond ((not (buffer-live-p buffer)) (list 'gone))
-               ((or (not (member (with-current-buffer buffer
-                                   (my/agents--claude-buffer-state))
-                                 '("idle" "done" "error")))
-                    (my/agent-helpers--typing-p buffer))
-                (cons 'busy buffer))
-               (t (cons 'ready buffer)))))
-      ("zellij"
-       (let ((pane (my/agent-helpers--zellij-pane (plist-get parent :session)
-                                                  (plist-get parent :pane))))
-         (cond ((not pane) (list 'gone))
-               ;; What Claude Code sets in zellij (doom/agents.sh); pi sets
-               ;; nothing, so it is always ready
-               ((member (plist-get (plist-get pane :attention) :status)
-                        '("Working" "NeedsYou"))
-                (list 'busy))
-               (t (list 'ready)))))
-      (kind (error "Helper %s: unknown kind of agent %S"
-                   (plist-get helper :id) kind)))))
+Emacs, for the first two kinds."
+  (pcase (plist-get target :kind)
+    ("emacs"
+     (my/agent-helpers--buffer-state
+      (my/agent-helpers--ide-buffer (plist-get target :port))))
+    ("buffer" (my/agent-helpers--buffer-state (plist-get target :buffer)))
+    ("zellij"
+     (let ((pane (my/agent-helpers--zellij-pane (plist-get target :session)
+                                                (plist-get target :pane))))
+       (cond ((not pane) (list 'gone))
+             ;; What Claude Code sets in zellij (doom/agents.sh); pi sets
+             ;; nothing, so it is always ready
+             ((member (plist-get (plist-get pane :attention) :status)
+                      '("Working" "NeedsYou"))
+              (list 'busy))
+             (t (list 'ready)))))
+    (kind (error "Unknown kind of agent %S in %S" kind target))))
+
+(defun my/agent-helpers--parent (helper)
+  "Return (STATE . BUFFER) for HELPER's agent, see
+`my/agent-helpers-target-state'."
+  (my/agent-helpers-target-state (plist-get helper :parent)))
+
+(defun my/agent-helpers-paste (target buffer text)
+  "Paste TEXT into agent TARGET, in its terminal BUFFER when it is in
+Emacs, and send it.  TARGET as for `my/agent-helpers-target-state'."
+  (pcase (plist-get target :kind)
+    ((or "emacs" "buffer")
+     (with-current-buffer buffer
+       (ghostel-paste-string text))
+     ;; Return a moment later: sent with the paste, it can arrive before
+     ;; the agent has taken the paste in
+     (run-at-time 0.3 nil (lambda ()
+                            (when (buffer-live-p buffer)
+                              (with-current-buffer buffer
+                                (ghostel-send-key "return"))))))
+    ("zellij"
+     (let ((session (plist-get target :session))
+           (pane (plist-get target :pane)))
+       (my/agent-helpers--zellij "-s" session "action" "paste"
+                                 "--pane-id" pane text)
+       (run-at-time 0.3 nil #'my/agent-helpers--zellij
+                    "-s" session "action" "write-chars"
+                    "--pane-id" pane "\r")))
+    (kind (error "Unknown kind of agent %S in %S" kind target))))
 
 (defun my/agent-helpers--paste (helper buffer text)
-  "Paste TEXT into HELPER's agent, in BUFFER for Claude in Emacs, and send it."
-  (let ((parent (plist-get helper :parent)))
-    (pcase (plist-get parent :kind)
-      ("emacs"
-       (with-current-buffer buffer
-         (ghostel-paste-string text))
-       ;; Return a moment later: sent with the paste, it can arrive before
-       ;; the agent has taken the paste in
-       (run-at-time 0.3 nil (lambda ()
-                              (when (buffer-live-p buffer)
-                                (with-current-buffer buffer
-                                  (ghostel-send-key "return"))))))
-      ("zellij"
-       (let ((session (plist-get parent :session))
-             (pane (plist-get parent :pane)))
-         (my/agent-helpers--zellij "-s" session "action" "paste"
-                                   "--pane-id" pane text)
-         (run-at-time 0.3 nil #'my/agent-helpers--zellij
-                      "-s" session "action" "write-chars"
-                      "--pane-id" pane "\r"))))))
+  "Paste TEXT into HELPER's agent, in BUFFER when it is in Emacs, and send it."
+  (my/agent-helpers-paste (plist-get helper :parent) buffer text))
 
 ;;; Delivering
 

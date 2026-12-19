@@ -143,6 +143,19 @@ FIELDS: :parent (a JSON string), :task, :out, :err, :status, :cwd,
       (kill-buffer buffer)
       (should (eq (car (my/agent-helpers--parent helper)) 'gone)))))
 
+(ert-deftest my/agent-helpers-target-in-a-buffer ()
+  "Any agent in a ghostel buffer of its own, by the buffer: what reviews
+are sent to (lisp/agent-review.el)."
+  (my/test-with-ide-buffer "idle"
+    (let ((target (list :kind "buffer" :buffer buffer)))
+      (should (equal (my/agent-helpers-target-state target) (cons 'ready buffer)))
+      (with-current-buffer buffer
+        (setq-local ghostel--last-send-time (current-time)))
+      (should (eq (car (my/agent-helpers-target-state target)) 'busy))
+      (kill-buffer buffer)
+      (should (eq (car (my/agent-helpers-target-state target)) 'gone))))
+  (should-error (my/agent-helpers-target-state '(:kind "carrier-pigeon"))))
+
 (ert-deftest my/agent-helpers-zellij-pane ()
   (cl-letf (((symbol-function 'my/agent-helpers--zellij)
              (lambda (&rest _)
