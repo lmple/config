@@ -581,6 +581,9 @@ systemctl --user enable --now llama-server@home   # work machine: llama-server@w
   page, and only with the key (flags in `systemd/llama-server@.service`).
 - A model downloads into `~/.cache/huggingface` on first use (15-18 GB for the
   work models); that first request waits for it.
+- `home.ini`'s model frees the GPU after 5 idle minutes (`sleep-idle-seconds`),
+  and the next request reloads it. On this laptop suspend copies VRAM to disk
+  and back, so a loaded model makes sleep take 10 s and wake 5 s longer.
 
 ### gptel tools
 
