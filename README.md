@@ -85,16 +85,17 @@
 ./deps.sh --skip-base --doom  # Doom Emacs, once ~/.config/doom points at this repo
 ```
 
-`deps.sh` detects Arch/EndeavourOS/Manjaro, Ubuntu 26.04 or Debian 13 and is safe to re-run: package
+`deps.sh` detects Arch/EndeavourOS/Manjaro, Ubuntu 26.04, Debian 13 or macOS
+([macOS](#macos)) and is safe to re-run: package
 installs skip what is present and each installer skips if its directory exists.
 Opt-in extras, combinable:
 
 | Flag | Adds |
 | --- | --- |
 | `--heavy` | TeX Live, LanguageTool (Arch), PlantUML: several GB |
-| `--firewall` | ufw: deny inbound, allow outbound |
-| `--clamav` | ClamAV with its signature updater and daemon (about 1 GB of RAM); scan by hand with `clamdscan --multiscan --fdpass <path>` |
-| `--llama` | llama.cpp from the llama.app installer, on every distro, see [Local LLM](#local-llm-llamacpp) |
+| `--firewall` | ufw: deny inbound, allow outbound (Linux only) |
+| `--clamav` | ClamAV with its signature updater and daemon (about 1 GB of RAM); scan by hand with `clamdscan --multiscan --fdpass <path>` (Linux only) |
+| `--llama` | llama.cpp from the llama.app installer, on every distro, see [Local LLM](#local-llm-llamacpp) (Linux only) |
 | `--hyprland` | Hyprland, Waybar, hyprlock/hypridle, wofi, COSMIC Files, nm-applet, power-profiles-daemon, mako, btop (Arch only), see [Hyprland desktop](#hyprland-desktop) |
 | `--greeter` | greetd + tuigreet instead of SDDM, in the active theme (Arch only; next boot), see [Login screen](#login-screen) |
 | `--doom` | Doom Emacs core + `doom install` |
@@ -422,6 +423,27 @@ console, in the active theme, without KDE.
 - `Super M` quits Hyprland without asking.
 - `Hyprland --verify-config -c hypr/hyprland.lua` checks syntax and option
   names, not dispatcher arguments.
+
+## macOS
+
+On an Apple Silicon Mac (macOS 15+), `./deps.sh` installs Homebrew if it's
+missing, then the base set from it: the same tools as on Arch, where macOS
+has them. The Linux desktop (Hyprland, Waybar, mako, the login screen), the
+local LLM, ufw and ClamAV stay Linux only: their flags skip with a warning.
+
+- Homebrew's installer asks for sudo and installs the Xcode Command Line
+  Tools (git, clang, python3) first.
+- zshrc puts Homebrew first on PATH, so every `#!/usr/bin/env bash` script
+  runs Homebrew's bash 5 rather than macOS's 3.2 (`agent-helper` needs 4+).
+  `deps.sh` itself runs on 3.2, which is all a fresh Mac has.
+- Emacs is emacs-plus's prebuilt app (cask `emacs-plus-app`, from the tap
+  `d12frosted/emacs-plus`, which Homebrew 6 loads only once trusted), in
+  `/Applications`. GNU coreutils come along for dired, which wants
+  `ls --dired` (Doom uses `gls`).
+- Rust comes from rustup's own installer, and the LSP servers Arch packages
+  from npm, as on Debian; clang from the Command Line Tools.
+- pi's installer runs without a terminal through python3, since macOS has no
+  `setsid` command.
 
 ## WSL2
 
