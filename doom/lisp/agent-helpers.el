@@ -334,6 +334,7 @@ busy agent."
           :helper t
           :state state
           :workspace project
+          :dir cwd
           :agent (format "%s #%s" (plist-get helper :agent)
                          (plist-get helper :id))
           :task (format "%s  (for %s)" (plist-get helper :task)

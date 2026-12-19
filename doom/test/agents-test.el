@@ -316,6 +316,107 @@ modes keep theirs."
       (goto-char (point-min))
       (should-error (my/agents-visit) :type 'user-error))))
 
+;;; Each project's git status, on its heading
+
+(ert-deftest my/agents-parse-git-status ()
+  (should (equal (my/agents--parse-git-status
+                  (concat "# branch.oid 0123\n# branch.head main\n"
+                          "# branch.upstream origin/main\n# branch.ab +2 -1\n"
+                          "1 .M N... 100644 100644 100644 a b doom/lisp/agents.el\n"
+                          "2 R. N... 100644 100644 100644 a b R100 new\told\n"
+                          "? notes.org\n"))
+                 '(:changed 3 :branch "main" :upstream "origin/main" :ahead 2)))
+  ;; No upstream: no ahead count
+  (should (equal (my/agents--parse-git-status "# branch.oid 0123\n# branch.head work\n")
+                 '(:changed 0 :branch "work" :upstream nil :ahead nil)))
+  (should (equal (plist-get (my/agents--parse-git-status
+                             "# branch.oid 0123\n# branch.head (detached)\n")
+                            :branch)
+                 "(detached)")))
+
+(ert-deftest my/agents-git-summary ()
+  (should (equal (my/agents--git-summary
+                  '(:changed 3 :branch "main" :upstream "origin/main" :ahead 2))
+                 "3 changed · 2 unpushed"))
+  ;; Clean and pushed: nothing to say
+  (should-not (my/agents--git-summary
+               '(:changed 0 :branch "main" :upstream "origin/main" :ahead 0)))
+  (should (equal (my/agents--git-summary
+                  '(:changed 0 :branch "main" :upstream "origin/main" :ahead 1))
+                 "1 unpushed"))
+  (should (equal (my/agents--git-summary
+                  '(:changed 1 :branch "work" :upstream nil :ahead nil))
+                 "1 changed · no upstream"))
+  (should (equal (my/agents--git-summary
+                  '(:changed 0 :branch "(detached)" :upstream nil :ahead nil))
+                 "detached"))
+  ;; The upstream branch was deleted
+  (should (equal (my/agents--git-summary
+                  '(:changed 0 :branch "work" :upstream "origin/work" :ahead nil))
+                 "upstream gone"))
+  ;; git failed: said, not passed off as clean
+  (should (equal (my/agents--git-summary '(:error "fatal: bad object HEAD"))
+                 "git: fatal: bad object HEAD"))
+  ;; Not read yet
+  (should-not (my/agents--git-summary nil)))
+
+(defmacro my/test-with-git (statuses &rest body)
+  "Run BODY with every directory in the project at \"/r/\" and the git
+statuses STATUSES, an alist of root to status; no git is run."
+  (declare (indent 1))
+  `(let ((my/agents--git (make-hash-table :test #'equal)))
+     (pcase-dolist (`(,root . ,status) ,statuses)
+       (puthash root status my/agents--git))
+     (cl-letf (((symbol-function 'my/agents--root) (lambda (_dir) "/r/"))
+               ((symbol-function 'my/agents--git-fetch) #'ignore))
+       ,@body)))
+
+(ert-deftest my/agents-render-git-heading ()
+  (my/test-with-git '(("/r/" :changed 3 :branch "main"
+                       :upstream "origin/main" :ahead 2))
+    (my/test-with-rows (list (my/test-row 'x "working" "config" :dir "/r/sub/")
+                             (my/test-row 'y "idle" "notes"))
+      (let ((text (buffer-string)))
+        (should (string-match-p "\n CONFIG 3 changed · 2 unpushed " text))
+        ;; A project without a directory has no status
+        (should (string-match-p "\n NOTES  " text)))
+      (should (equal (my/agents--roots) '("/r/")))
+      (goto-char (point-min))
+      (search-forward "CONFIG")
+      (should (equal (get-text-property (point) 'my/agents-root) "/r/")))))
+
+(ert-deftest my/agents-visit-heading-opens-magit ()
+  (let ((opened nil)
+        (+workspaces-main "main"))
+    (my/test-with-git nil
+      (cl-letf (((symbol-function 'magit-status-setup-buffer)
+                 (lambda (dir) (setq opened dir)))
+                ((symbol-function '+workspace-current-name) (lambda () "main"))
+                ((symbol-function '+workspace-list-names) (lambda () '("main"))))
+        (my/test-with-rows (list (my/test-row 'x "working" "config" :dir "/r/"))
+          (goto-char (point-min))
+          (search-forward "CONFIG")
+          (my/agents-visit)
+          (should (equal opened "/r/")))))))
+
+(ert-deftest my/agents-git-fetch-reads-a-repository ()
+  "The real git, on a repository made here: one change, no upstream."
+  (let* ((root (file-name-as-directory (make-temp-file "agents-git" t)))
+         (my/agents--git (make-hash-table :test #'equal))
+         (my/agents--git-processes (make-hash-table :test #'equal))
+         (default-directory root))
+    (unwind-protect
+        (progn
+          (call-process "git" nil nil nil "init" "--quiet" "--initial-branch=main")
+          (with-temp-file (expand-file-name "a.txt" root) (insert "a\n"))
+          (my/agents--git-fetch (list root))
+          (let ((process (gethash root my/agents--git-processes)))
+            (while (process-live-p process)
+              (accept-process-output process 1)))
+          (should (equal (gethash root my/agents--git)
+                         '(:changed 1 :branch "main" :upstream nil :ahead nil))))
+      (delete-directory root t))))
+
 ;;; The list in each workspace, below treemacs
 
 (defmacro my/test-with-frame (&rest body)

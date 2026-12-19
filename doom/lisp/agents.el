@@ -15,11 +15,15 @@
 ;; Helpers (lisp/agent-helpers.el) add theirs through
 ;; `my/agents-row-functions'.  The list counts them all on its first line,
 ;; then groups them by project, with a tag for each state and the time
-;; spent in it.
+;; spent in it.  Each project's heading says what its agents left for you
+;; to review: its uncommitted files and unpushed commits, from git, with
+;; RET there opening magit.
 
 (require 'json)
 (require 'text-property-search)
 (declare-function nerd-icons-mdicon "nerd-icons")
+
+(declare-function magit-status-setup-buffer "magit-status")
 
 ;; Defined by ghostel, which loads later: declared so the reads below are of
 ;; the buffer-local values, not lexical bindings
@@ -88,6 +92,9 @@
 (defface my/agents-project '((t :inherit font-lock-function-name-face :weight bold))
   "A project's heading in the agents list."
   :group 'my/agents)
+(defface my/agents-git '((t :inherit font-lock-comment-face))
+  "A project's git status, on its heading in the agents list."
+  :group 'my/agents)
 (defface my/agents-rule '((t :inherit shadow :strike-through t))
   "The thin line after a project's heading, in the agents list."
   :group 'my/agents)
@@ -100,7 +107,9 @@
   "Functions returning the agents list's rows, each a list of plists.
 A row has :id (the same agent's across refreshes), :state, :workspace
 \(its project), :agent and :task.  Optionally :buffer (where RET goes),
-:session (the zellij session it runs in), :helper (non-nil for a helper,
+:session (the zellij session it runs in), :dir (the directory it works
+in, whose repository's status its project's heading shows), :helper
+\(non-nil for a helper,
 lisp/agent-helpers.el), :since (when it entered its state, when the source
 knows) and :visit (a function RET calls instead).")
 
@@ -257,7 +266,8 @@ Nor is a terminal backed by zellij: zellij itself reports to it, as app
                        :task (if (and msg (not (string-empty-p msg)))
                                  msg
                                (or (bound-and-true-p ghostel-title) ""))
-                       :buffer buffer)))))
+                       :buffer buffer
+                       :dir default-directory)))))
          (my/agents--terminals))))
 
 (defun my/agents--zellij-rows ()
@@ -279,6 +289,7 @@ Nor is a terminal backed by zellij: zellij itself reports to it, as app
                        text
                      (or (plist-get agent :pane) ""))
              :buffer buffer
+             :dir (and buffer (buffer-local-value 'default-directory buffer))
              :session session)))
    my/agents--zellij))
 
@@ -301,6 +312,109 @@ from when this list first saw its state.  Gone agents are forgotten."
                                       (plist-get row :state) now))
                         row)))
             rows)))
+
+;;; Each project's git status
+
+(defvar my/agents--git (make-hash-table :test #'equal)
+  "Repository root -> its status, from `my/agents--parse-git-status'.")
+
+(defvar my/agents--git-processes (make-hash-table :test #'equal)
+  "Repository root -> the git process reading its status.")
+
+(defvar my/agents--shown-roots nil
+  "The repositories of the projects in the list as last drawn.")
+
+(defun my/agents--roots ()
+  "Return the repositories of the projects in the list as last drawn."
+  my/agents--shown-roots)
+
+(defun my/agents--root (dir)
+  "Return the root of the git repository DIR is in, or nil.
+A worktree's own root, since its .git is a file: its status is its own."
+  (unless (file-remote-p dir)
+    (when-let* ((top (locate-dominating-file dir ".git")))
+      (file-name-as-directory (expand-file-name top)))))
+
+(defun my/agents--group-root (rows)
+  "Return the repository of the first of ROWS whose directory is in one."
+  (seq-some (lambda (row)
+              (when-let* ((dir (plist-get row :dir)))
+                (my/agents--root dir)))
+            rows))
+
+(defun my/agents--parse-git-status (output)
+  "Return OUTPUT of `git status --porcelain=v2 --branch' as a plist.
+:changed, the files changed or untracked; :branch, \"(detached)\" for a
+detached HEAD; :upstream, nil for none; :ahead, the commits not pushed to
+it, nil without an upstream or when it is gone."
+  (let ((changed 0) branch upstream ahead)
+    (dolist (line (split-string output "\n" t))
+      (cond ((string-prefix-p "# branch.head " line)
+             (setq branch (substring line 14)))
+            ((string-prefix-p "# branch.upstream " line)
+             (setq upstream (substring line 18)))
+            ((string-match "\\`# branch\\.ab \\+\\([0-9]+\\) " line)
+             (setq ahead (string-to-number (match-string 1 line))))
+            ((string-prefix-p "#" line))
+            (t (setq changed (1+ changed)))))
+    (list :changed changed :branch branch :upstream upstream :ahead ahead)))
+
+(defun my/agents--git-summary (status)
+  "Return git STATUS as its project's heading says it, or nil when there
+is nothing to review: no changes, every commit pushed."
+  (when status
+    (if-let* ((error (plist-get status :error)))
+        (format "git: %s" error)
+      (let* ((changed (plist-get status :changed))
+             (ahead (plist-get status :ahead))
+             (parts (delq nil
+                          (list (and (> changed 0) (format "%d changed" changed))
+                                (cond ((equal (plist-get status :branch) "(detached)")
+                                       "detached")
+                                      ((not (plist-get status :upstream))
+                                       "no upstream")
+                                      ((not ahead) "upstream gone")
+                                      ((> ahead 0) (format "%d unpushed" ahead)))))))
+        (and parts (string-join parts " · "))))))
+
+(defun my/agents--git-fetch (roots)
+  "Read the status of each repository in ROOTS in the background, then redraw.
+One git at a time per repository.  --no-optional-locks, so reading every
+few seconds never takes the index lock from an agent's own git."
+  (dolist (root roots)
+    (unless (process-live-p (gethash root my/agents--git-processes))
+      (let ((out (generate-new-buffer " *agents git*"))
+            (err (generate-new-buffer " *agents git stderr*")))
+        (puthash
+         root
+         (make-process
+          :name "agents-git"
+          :buffer out
+          :stderr err
+          :command (list "git" "--no-optional-locks" "-C" root
+                         "status" "--porcelain=v2" "--branch")
+          :connection-type 'pipe
+          :noquery t
+          :sentinel
+          (lambda (process _event)
+            (unless (process-live-p process)
+              (unwind-protect
+                  (let ((status
+                         (if (zerop (process-exit-status process))
+                             (with-current-buffer out
+                               (my/agents--parse-git-status (buffer-string)))
+                           ;; Said on the heading: a status missing for no
+                           ;; reason would pass for a clean one
+                           (list :error
+                                 (with-current-buffer err
+                                   (car (split-string (buffer-string) "\n" t
+                                                      "[ \t]+")))))))
+                    (unless (equal status (gethash root my/agents--git))
+                      (puthash root status my/agents--git)
+                      (my/agents--render)))
+                (kill-buffer out)
+                (kill-buffer err)))))
+         my/agents--git-processes)))))
 
 (defun my/agents--logo (agent &rest args)
   "Return the logo of AGENT, named as \"claude-ide\" or \"pi-local #ab12\".
@@ -393,18 +507,33 @@ The agent's name is padded or cut to NAME-WIDTH columns, by default
 
 (defun my/agents--insert (rows now)
   "Insert the summary of ROWS, then ROWS grouped by project, at time NOW.
-Each row's line carries the row as its `my/agents-row' property."
+Each row's line carries the row as its `my/agents-row' property; each
+project's heading carries its repository's root as `my/agents-root',
+when it has one, and the project as `my/agents-project'."
   (insert " " (my/agents--summary rows) "\n")
+  (setq my/agents--shown-roots nil)
   (let ((name-width (my/agents--name-width rows)))
     (pcase-dolist (`(,project . ,members) (my/agents--group rows))
-      (insert "\n "
-              (propertize (upcase (if (string-empty-p project) "elsewhere" project))
-                          'face 'my/agents-project)
-              " "
-              ;; A rule to the window's edge, however wide
-              (propertize " " 'display '(space :align-to (- right 1))
-                          'face 'my/agents-rule)
-              "\n")
+      (let* ((root (my/agents--group-root members))
+             (git (and root (my/agents--git-summary
+                             (gethash root my/agents--git)))))
+        (when root
+          (push root my/agents--shown-roots))
+        (insert "\n"
+                (propertize
+                 (concat " "
+                         (propertize (upcase (if (string-empty-p project)
+                                                 "elsewhere"
+                                               project))
+                                     'face 'my/agents-project)
+                         (if git (concat " " (propertize git 'face 'my/agents-git)) "")
+                         " "
+                         ;; A rule to the window's edge, however wide
+                         (propertize " " 'display '(space :align-to (- right 1))
+                                     'face 'my/agents-rule)
+                         "\n")
+                 'my/agents-root root
+                 'my/agents-project project)))
       (dolist (row members)
         (insert (propertize (concat (my/agents--line row now name-width) "\n")
                             'my/agents-row row))))))
@@ -489,10 +618,12 @@ waits on it.  A failed run keeps the previous list."
                  (my/agents--render))))))))
 
 (defun my/agents-refresh ()
-  "Refresh the agents buffer: Emacs's agents now, zellij's when it answers."
+  "Refresh the agents buffer: Emacs's agents now, zellij's and the git
+status of each project when they answer."
   (interactive)
   (my/agents--render)
-  (my/agents--fetch))
+  (my/agents--fetch)
+  (my/agents--git-fetch (my/agents--roots)))
 
 (defun my/agents--tick ()
   "Refresh the agents buffer while it is shown; stop once it is gone."
@@ -537,26 +668,48 @@ a buffer with no such workspace is shown where you are."
         (select-window (or (get-mru-window (selected-frame)) (selected-window))))
       (switch-to-buffer buffer))))
 
-(defun my/agents-visit ()
-  "Jump to the agent on this line, in its project's workspace.
+(defun my/agents--leave-list ()
+  "Close the list's window if it was shown only for a jump.
+main keeps the list on screen, and so does the side column of every other
+workspace.  Shown anywhere else, it was for the jump only, so it goes, and
+the layout left behind doesn't keep it."
+  (unless (or (equal (+workspace-current-name) +workspaces-main)
+              (window-parameter nil 'window-side))
+    (quit-window)))
+
+(defun my/agents--magit (project root)
+  "Open magit's status of ROOT in PROJECT's workspace, outside the side column."
+  (when (member project (+workspace-list-names))
+    (+workspace-switch project))
+  (when (window-parameter nil 'window-side)
+    (select-window (or (get-mru-window (selected-frame)) (selected-window))))
+  (magit-status-setup-buffer root))
+
+(defun my/agents--visit-row (row)
+  "Jump to ROW's agent, in its project's workspace.
 A row with its own way there (a helper's) takes it; an agent with no
 buffer in Emacs only says where it runs."
-  (interactive)
-  (let* ((row (or (get-text-property (point) 'my/agents-row)
-                  (user-error "No agent on this line")))
-         (buffer (plist-get row :buffer)))
+  (let ((buffer (plist-get row :buffer)))
     (cond ((plist-get row :visit) (funcall (plist-get row :visit)))
           ((buffer-live-p buffer)
-           ;; main keeps the list on screen, and so does the side column of
-           ;; every other workspace.  Shown anywhere else, it was for the
-           ;; jump only, so it goes, and the layout left behind doesn't
-           ;; keep it.
-           (unless (or (equal (+workspace-current-name) +workspaces-main)
-                       (window-parameter nil 'window-side))
-             (quit-window))
+           (my/agents--leave-list)
            (my/agents--go-to buffer))
           (t (message "This agent runs in zellij session %s, outside Emacs"
                       (plist-get row :session))))))
+
+(defun my/agents-visit ()
+  "Jump to the agent on this line, in its project's workspace.
+On a project's heading, open magit's status of its repository, to review
+what its agents did."
+  (interactive)
+  (let ((row (get-text-property (point) 'my/agents-row))
+        (root (get-text-property (point) 'my/agents-root))
+        (project (get-text-property (point) 'my/agents-project)))
+    (cond (row (my/agents--visit-row row))
+          (root (my/agents--leave-list)
+                (my/agents--magit project root))
+          (project (user-error "This project isn't in a git repository"))
+          (t (user-error "No agent on this line")))))
 
 (defun my/agents-dismiss ()
   "Drop the row on this line, if it can be: a helper's undelivered report."

@@ -184,6 +184,14 @@ them:
   agent's project workspace (an agent outside Emacs only says which session
   it's in), `n`/`p` move between agents, `g` refreshes, and it refreshes
   itself every 3 s while shown.
+- Each project's heading says what its agents left for you to review, from
+  its git repository (`CONFIG 3 changed · 2 unpushed`): the files changed
+  or untracked, and the commits not pushed, or `no upstream`,
+  `upstream gone`, `detached`; nothing when all is committed and pushed.
+  The repository is the one the agents' directories are in, a worktree's
+  own. git runs in the background while the list is shown, without the
+  index lock, so it never gets in an agent's way. RET on the heading opens
+  magit's status there, where you [review](#reviewing-an-agents-work).
 - Without opening it, the mode line counts the agents waiting for you,
   done or working (hover to name them). Click it, or press `C-c o n`, to
   jump to the most urgent in its project's workspace, as RET in the list
