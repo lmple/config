@@ -77,6 +77,9 @@ link agents/claude-settings.json "$HOME/.claude/settings.json"
 # hook but leaves Code Mode's commands alone (README, "Code Mode").
 link agents/hooks/secrets-guard.sh "$HOME/.claude/hooks/secrets-guard.sh"
 link agents/hooks/rtk-hook.sh "$HOME/.claude/hooks/rtk-hook.sh"
+# Asks before every git push, which Code Mode's auto mode lets through
+# despite the ask rules (README, "Code Mode")
+link agents/hooks/push-guard.sh "$HOME/.claude/hooks/push-guard.sh"
 # Lets an agent hand a task to a helper agent and get its report back
 # (README, "Helpers that report back")
 link agents/agent-helper "$HOME/.local/bin/agent-helper"

@@ -16,6 +16,16 @@
         ]
       },
       {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME\"/.claude/hooks/push-guard.sh",
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
         "matcher": "Bash|Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|mcp__ide__executeCode",
         "hooks": [
           {
