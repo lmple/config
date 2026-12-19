@@ -28,7 +28,7 @@ Gets a machine from nothing to this config, safely re-runnable.
 
 - =install.sh= only links: its =link= function replaces a symlink but stops
   on a real file or directory ([[file:../install.sh::14][install.sh:14]]), so a re-run never
-  destroys anything. It ends by building the theme ([[file:../install.sh::99][install.sh:99]]),
+  destroys anything. It ends by building the theme ([[file:../install.sh::133][install.sh:133]]),
   because every generated colour file is gitignored: a fresh clone has none.
 - =deps.sh= detects the distro and installs per flag (=--doom=, =--llama=,
   =--hyprland=...); it also registers Emacs's MCP server with Claude Code and
@@ -101,6 +101,14 @@ one file per topic from =doom/lisp/= with =my/load!=.
   so, rather than opening a frame that closes at once.
 - Emacs loads a snapshot of the shell's environment, not =zshrc=: after a
   PATH change, =doom sync --env=.
+- =notes.el= is the second brain: org-roam notes under =~/org/roam=, a daily
+  note per day, capture templates and one agenda over the notes' TODOs. The
+  notes stay on their machine; only the code is shared. =org-backup.sh=,
+  run hourly by a systemd timer ([[file:../install.sh::65][install.sh:65]] links it), commits
+  =~/org= and pushes it to its own remote. *Invariant*: it only ever
+  touches =~/org='s own repository, never one around it, and a failure
+  reaches the desktop, since a silent backup failure is the one that loses
+  notes.
 
 * Emacs × agents
 :PROPERTIES:
@@ -120,8 +128,19 @@ Where the coding agents live inside Emacs.
   agents in zellij, =agents.sh=, which finds them by process
   ([[file:../doom/agents.sh::49][agents.sh:49]]). *Pitfall*: zellij itself reports to the ghostel
   around it, so a zellij-backed buffer is skipped, or its agent shows twice.
+  Each project's heading also shows its repository's git status, read in
+  the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::395][agents.el:395]]) so a
+  refresh every 3 s never takes the index lock from an agent's own git.
 - =agent-helpers.el= delivers a helper's report into the input of the agent
-  that asked, when it appears in =done/=.
+  that asked, when it appears in =done/=. The delivery takes any agent as a
+  target, not only a helper's parent: it waits while the agent works or you
+  type to it, then pastes.
+- =agent-review.el= turns comments on magit diff lines into one =<review>=
+  message to an agent working in the repository, picked from the agents list
+  ([[file:../doom/lisp/agent-review.el::367][agent-review.el:367]]) and reached through the helpers' delivery
+  ([[file:../doom/lisp/agent-review.el::423][agent-review.el:423]]). Pending comments live in the repository's git
+  directory, so a crash keeps them and the repo's changes never include
+  them; a comment shows only while its line still says the same.
 - =project-map.el= (=C-c o m=) draws this map with the skill's renderer.
 
 * Emacs × LLMs
@@ -140,8 +159,13 @@ Models inside Emacs, and Emacs as tools for the agents.
 - =llm-memory.el= keeps facts across chats in =~/org/memory.org=, shared
   with pi-local; =notes-search.el= embeds the notes on the embedding server
   and searches them by meaning.
+- =notes-tools.el= lets gptel add to today's note or create a note, asking
+  first, and refuses in a chat that holds secret text, since the notes are
+  backed up and may be searched by cloud agents. Its read-only search goes
+  to MCP clients only where =my/notes-mcp-search= is on
+  ([[file:../doom/lisp/emacs-tools.el::346][emacs-tools.el:346]]): at work, not at home.
 - =emacs-tools.el= serves the running Emacs to Claude Code and pi over MCP
-  ([[file:../doom/lisp/emacs-tools.el::329][emacs-tools.el:329]]): lookups freely, =eval_elisp= only after the
+  ([[file:../doom/lisp/emacs-tools.el::335][emacs-tools.el:335]]): lookups freely, =eval_elisp= only after the
   user types =yes=.
 
 * Agent setup
@@ -156,8 +180,9 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 - =claude-settings.json= is linked as =~/.claude/settings.json= and Claude
   Code writes to it too: review its =git diff=. The repo is public, so no key
   ever goes in it.
-- The hooks keep Claude out of =~/org/secrets= ([[file:../agents/claude-settings.json::23][claude-settings.json:23]])
-  and run rtk's command rewrite.
+- The hooks keep Claude out of =~/org/secrets= ([[file:../agents/claude-settings.json::33][claude-settings.json:33]]),
+  ask before any =git push=, Code Mode's included
+  ([[file:../agents/claude-settings.json::23][claude-settings.json:23]]), and run rtk's command rewrite.
 - =agent-helper= hands side work to a headless helper in the zellij session
   =agent-helpers= ([[file:../agents/agent-helper::87][agent-helper:87]]); its report lands in =done/=
   atomically, for Emacs to deliver ([[file:../agents/agent-helper::179][agent-helper:179]]).
@@ -175,8 +200,12 @@ pi's own setup, on a cloud model or the local one.
   risky shell commands, and status reports in OSC 7501, so the agents list
   sees pi as it sees Claude ([[file:../pi/extensions/status.ts::36][status.ts:36]]).
 - =local.sh= (=pi-local=) points pi at the local llama-server
-  ([[file:../pi/local.sh::92][local.sh:92]]) and adds =guard.ts=, gptel's tool rules, since a small
+  ([[file:../pi/local.sh::94][local.sh:94]]) and adds =guard.ts=, gptel's tool rules, since a small
   local model is easier to mislead; it shares gptel's memory file.
+- =settings.json= holds what every machine shares, today the compaction
+  for the local models' small windows. =install.sh= merges it into each
+  machine's own settings rather than linking it ([[file:../install.sh::88][install.sh:88]]), since
+  that file also holds the machine's default model and pi's markers.
 
 * Local LLM
 :PROPERTIES:
