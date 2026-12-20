@@ -184,15 +184,20 @@ reports in it, gone once it quits and leaves a shell."
 
 (ert-deftest my/agent-helpers-run-starts-the-helper ()
   "Emacs runs SCRIPT run ID, its output in the helper's buffer."
-  (let ((script (make-temp-file "agent-helper" nil ".sh" "#!/bin/sh\necho \"$1 $2\"\n")))
+  ;; It waits for its input to end, so it can't be gone before it's checked
+  (let ((script (make-temp-file "agent-helper" nil ".sh"
+                                "#!/bin/sh\necho \"$1 $2\"\ncat >/dev/null\n")))
     (unwind-protect
         (progn
           (set-file-modes script #o755)
           (should (equal (my/agent-helpers-run "aa1111" script) "aa1111"))
           (let ((process (get-process "agent-helper-aa1111")))
             (should (my/agent-helpers--live-p '(:id "aa1111")))
+            (process-send-eof process)
             (while (process-live-p process)
               (accept-process-output process 1))
+            ;; Reaped before its last output was read, it can be: read it
+            (while (accept-process-output process 0.1))
             (with-current-buffer "*agent-helper #aa1111*"
               (should (string-prefix-p "run aa1111\n" (buffer-string))))
             (should-not (my/agent-helpers--live-p '(:id "aa1111")))))
