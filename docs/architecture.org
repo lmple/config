@@ -2,7 +2,7 @@
 
 One person's machine, as code: the Hyprland desktop, the terminal (Ghostty,
 zellij, zsh), Doom Emacs as the place where code, notes and coding agents
-meet, the agents' own setup (Claude Code and pi, cloud or local), and one
+meet, the agents' own setup (Claude Code, pi cloud or local, and Codex), and one
 palette that colours all of it. The [[file:../README.md][README]] is the user's guide; this is the
 map of how the parts hold together.
 
@@ -28,11 +28,15 @@ Gets a machine from nothing to this config, safely re-runnable.
 
 - =install.sh= only links: its =link= function replaces a symlink but stops
   on a real file or directory ([[file:../install.sh::14][install.sh:14]]), so a re-run never
-  destroys anything. It ends by building the theme ([[file:../install.sh::133][install.sh:133]]),
+  destroys anything. It ends by building the theme ([[file:../install.sh::151][install.sh:151]]),
   because every generated colour file is gitignored: a fresh clone has none.
 - =deps.sh= detects the distro and installs per flag (=--doom=, =--llama=,
   =--hyprland=...); it also registers Emacs's MCP server with Claude Code and
-  pi ([[file:../deps.sh::268][deps.sh:268]]).
+  pi ([[file:../deps.sh::274][deps.sh:274]]).
+- A config the app also writes to (Codex's =config.toml=, pi's
+  =settings.json=) is merged, never linked: the repo's keys win, the app's
+  own (trusted projects, hook trust) stay. =merge_toml.py= checks the file
+  reads back the same before it replaces it ([[file:../install.sh::97][install.sh:97]]).
 - Order matters: =install.sh= first, since =deps.sh --doom= needs
   =~/.config/doom= linked.
 
@@ -70,6 +74,15 @@ on every reload rebuilds the theme and tells Waybar and mako to reload
 - *Pitfall*: Hyprland 0.57+ reads only Lua; a =hyprland.conf= is ignored.
   hyprlock and hypridle still use =.conf=.
 - =hyprctl reload= is the "apply the theme" button for the whole desktop.
+- Firefox is configured from the repo without touching its profile's own
+  files: =user.js= (telemetry, Pocket, sponsored content off) is linked into
+  the profile it opens, which =firefox/profile.sh= finds from =profiles.ini=
+  ([[file:../install.sh::74][install.sh:74]]): an install's =Default= wins over the profile manager's.
+  The capture bookmarks come from =policies.json=, which Firefox reads only
+  from =/etc=, so =deps.sh= installs it and stops at one already there.
+  *Pitfall*: the protocol policy takes no wildcard origin, so Firefox still
+  asks once per site before opening an =org-protocol= link; that question is
+  kept on purpose, since a page could otherwise fill the notes.
 
 * Terminal
 :PROPERTIES:
@@ -109,6 +122,12 @@ one file per topic from =doom/lisp/= with =my/load!=.
   touches =~/org='s own repository, never one around it, and a failure
   reaches the desktop, since a silent backup failure is the one that loses
   notes.
+- Firefox's bookmarks capture into the notes through org-protocol:
+  =org-protocol.desktop= hands the link to the daemon, where Doom loads
+  org-protocol on the first one and =notes.el= registers =roam-note= (a
+  page's own note, org-roam's =roam-ref= with the selection quoted) and
+  =roam-today= (a clip in today's note, finished at once so the browser
+  keeps the focus) ([[file:../doom/lisp/notes.el::120][notes.el:120]]).
 
 * Emacs × agents
 :PROPERTIES:
@@ -122,11 +141,11 @@ Where the coding agents live inside Emacs.
   NAME= backed by its own zellij session, so it survives Emacs
   ([[file:../doom/lisp/terminals.el::198][terminals.el:198]]); =M-x ghostel-new= is redirected there too.
   Claude runs as a claude-code-ide session in a buffer, wired to Emacs over
-  MCP ([[file:../doom/lisp/terminals.el::398][terminals.el:398]]).
+  MCP ([[file:../doom/lisp/terminals.el::411][terminals.el:411]]).
 - =agents.el= (=C-c o a=) lists every agent from two sources, because they
   report in two places: a ghostel buffer's own status (OSC 7501) and, for
   agents in zellij, =agents.sh=, which finds them by process
-  ([[file:../doom/agents.sh::49][agents.sh:49]]). *Pitfall*: zellij itself reports to the ghostel
+  ([[file:../doom/agents.sh::50][agents.sh:50]]). *Pitfall*: zellij itself reports to the ghostel
   around it, so a zellij-backed buffer is skipped, or its agent shows twice.
   Each project's heading also shows its repository's git status, read in
   the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::395][agents.el:395]]) so a
@@ -180,12 +199,29 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 - =claude-settings.json= is linked as =~/.claude/settings.json= and Claude
   Code writes to it too: review its =git diff=. The repo is public, so no key
   ever goes in it.
-- The hooks keep Claude out of =~/org/secrets= ([[file:../agents/claude-settings.json::33][claude-settings.json:33]]),
+- The hooks keep Claude out of =~/org/secrets= ([[file:../agents/claude-settings.json::37][claude-settings.json:37]]),
   ask before any =git push=, Code Mode's included
-  ([[file:../agents/claude-settings.json::23][claude-settings.json:23]]), and run rtk's command rewrite.
+  ([[file:../agents/claude-settings.json::27][claude-settings.json:27]]), and run rtk's command rewrite.
 - =agent-helper= hands side work to a headless helper in the zellij session
   =agent-helpers= ([[file:../agents/agent-helper::87][agent-helper:87]]); its report lands in =done/=
-  atomically, for Emacs to deliver ([[file:../agents/agent-helper::179][agent-helper:179]]).
+  atomically, for Emacs to deliver ([[file:../agents/agent-helper::190][agent-helper:190]]).
+- =codex/= sets Codex up like Claude Code, merged into
+  =~/.codex/config.toml= ([[file:../install.sh::166][install.sh:166]]). Its sandbox denies the same
+  credential paths Claude's Read rules do, and a test keeps the two lists
+  equal; paths only, because a pattern makes Codex scan the workspace at
+  start and fail on any unreadable directory. The patterns (encrypted files,
+  =.env=) are left to the secrets hook, which also reads Codex's patches
+  ([[file:../agents/codex/hooks.json::9][hooks.json:9]]). *Pitfall*: Codex runs a hook only once you trust it,
+  and asks again whenever it changes.
+- =hooks/codex-status.sh= gives Codex the status Claude Code and pi report
+  themselves (OSC 7501). Codex runs hooks with no terminal, so it writes to
+  the nearest ancestor's, the TUI's pane ([[file:../agents/hooks/codex-status.sh::50][codex-status.sh:50]]).
+- A Codex helper runs =codex exec=, whose stdout is only its final message;
+  read-only is a permission profile with the same denies
+  (=codex/read-only.config.toml=), since =-s read-only= clashes with the
+  config's default permissions.
+- No agent sends telemetry: Claude Code's =env=, pi's =enableAnalytics=,
+  Codex's =analytics=, =feedback= and =otel=.
 - =skills/document-project= wrote these docs.
 
 * pi
@@ -204,7 +240,7 @@ pi's own setup, on a cloud model or the local one.
   local model is easier to mislead; it shares gptel's memory file.
 - =settings.json= holds what every machine shares, today the compaction
   for the local models' small windows. =install.sh= merges it into each
-  machine's own settings rather than linking it ([[file:../install.sh::88][install.sh:88]]), since
+  machine's own settings rather than linking it ([[file:../install.sh::106][install.sh:106]]), since
   that file also holds the machine's default model and pi's markers.
   *Why the numbers*: pi caps an answer at the context left after a fixed
   4096-token margin, and by default compacts only within 16k tokens of the

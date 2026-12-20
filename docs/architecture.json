@@ -1,6 +1,6 @@
 {
   "project": "config",
-  "commit": "4e18f9c14cc6c635552d9d5248f7a4935cd6b429",
+  "commit": "f1dedd89aa9025f4e857083269192b677c441e35",
   "summary": "One person's machine, as code: the Hyprland desktop, the terminal (Ghostty, zellij, zsh), Doom Emacs as the place where code, notes and coding agents meet, the agents' own setup (Claude Code and pi, cloud or local), and one palette that colours all of it. install.sh links it into ~, deps.sh installs what it needs.",
   "components": [
     {
@@ -18,6 +18,11 @@
           "id": "deps",
           "path": "deps.sh",
           "role": "Installs packages, agents and tools per distro; registers the MCP servers"
+        },
+        {
+          "id": "merge-toml",
+          "path": "agents/merge_toml.py",
+          "role": "Merges shared settings into a TOML config the app writes to as well (Codex's)"
         }
       ]
     },
@@ -46,7 +51,7 @@
     {
       "id": "desktop",
       "name": "Desktop",
-      "role": "The Hyprland session: windows, bar, notifications, login",
+      "role": "The Hyprland session and Firefox: windows, bar, notifications, login, browser",
       "entry": true,
       "modules": [
         {
@@ -68,6 +73,11 @@
           "id": "greetd",
           "path": "greetd",
           "role": "The login screen"
+        },
+        {
+          "id": "firefox",
+          "path": "firefox",
+          "role": "Firefox's preferences (user.js), policies (capture bookmarks) and profile lookup"
         }
       ]
     },
@@ -158,6 +168,11 @@
           "id": "backup",
           "path": "systemd/org-backup.sh",
           "role": "Commits ~/org and pushes it to its own remote, hourly"
+        },
+        {
+          "id": "org-protocol",
+          "path": "doom/org-protocol.desktop",
+          "role": "Hands org-protocol links to the Emacs daemon"
         }
       ]
     },
@@ -266,6 +281,11 @@
           "role": "Keep Claude out of secrets, ask before git push; rtk's rewrite"
         },
         {
+          "id": "codex",
+          "path": "agents/codex",
+          "role": "Codex's shared settings: sandbox deny rules, a read-only profile, no telemetry, its hooks"
+        },
+        {
           "id": "subagents",
           "path": "agents/subagents",
           "role": "Claude Code's implementer"
@@ -364,7 +384,7 @@
     },
     {
       "id": "agent-clis",
-      "name": "Claude Code & pi",
+      "name": "Claude Code, pi & Codex",
       "role": "The coding agents' programs",
       "external": true
     }
@@ -381,28 +401,28 @@
       "from": "setup/install",
       "to": "agents/rules",
       "kind": "data",
-      "evidence": "install.sh:96",
+      "evidence": "install.sh:114",
       "label": "links the agents' setup"
     },
     {
       "from": "setup/install",
       "to": "pi",
       "kind": "data",
-      "evidence": "install.sh:71",
+      "evidence": "install.sh:83",
       "label": "links ~/.config/pi"
     },
     {
       "from": "setup/install",
       "to": "theme/build",
       "kind": "calls",
-      "evidence": "install.sh:133",
+      "evidence": "install.sh:151",
       "label": "builds the theme"
     },
     {
       "from": "setup/deps",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "deps.sh:268",
+      "evidence": "deps.sh:274",
       "label": "registers Emacs's MCP server"
     },
     {
@@ -510,20 +530,20 @@
       "from": "emacs-agents/terminals",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "doom/lisp/terminals.el:398",
+      "evidence": "doom/lisp/terminals.el:411",
       "label": "Claude in a buffer"
     },
     {
       "from": "emacs-agents/agents",
       "to": "emacs-agents/agents-sh",
       "kind": "calls",
-      "evidence": "doom/lisp/agents.el:596"
+      "evidence": "doom/lisp/agents.el:598"
     },
     {
       "from": "emacs-agents/agents-sh",
       "to": "zellij",
       "kind": "calls",
-      "evidence": "doom/agents.sh:49",
+      "evidence": "doom/agents.sh:50",
       "label": "lists panes"
     },
     {
@@ -551,14 +571,14 @@
       "from": "agents/helper",
       "to": "emacs-agents/helpers",
       "kind": "data",
-      "evidence": "agents/agent-helper:179",
+      "evidence": "agents/agent-helper:190",
       "label": "reports in done/"
     },
     {
       "from": "agents/settings",
       "to": "agents/hooks",
       "kind": "events",
-      "evidence": "agents/claude-settings.json:23",
+      "evidence": "agents/claude-settings.json:27",
       "label": "PreToolUse"
     },
     {
@@ -618,7 +638,7 @@
       "from": "setup/install",
       "to": "pi/settings",
       "kind": "data",
-      "evidence": "install.sh:88",
+      "evidence": "install.sh:106",
       "label": "merged into each machine's"
     },
     {
@@ -661,6 +681,76 @@
       "kind": "calls",
       "evidence": "doom/lisp/agent-review.el:423",
       "label": "pastes the review"
+    },
+    {
+      "from": "setup/install",
+      "to": "setup/merge-toml",
+      "kind": "calls",
+      "evidence": "install.sh:97",
+      "label": "merge_toml"
+    },
+    {
+      "from": "setup/install",
+      "to": "agents/codex",
+      "kind": "data",
+      "evidence": "install.sh:166",
+      "label": "merged into ~/.codex/config.toml"
+    },
+    {
+      "from": "setup/deps",
+      "to": "agent-clis",
+      "kind": "calls",
+      "evidence": "deps.sh:255",
+      "label": "installs Codex"
+    },
+    {
+      "from": "agents/codex",
+      "to": "agents/hooks",
+      "kind": "events",
+      "evidence": "agents/codex/hooks.json:9",
+      "label": "PreToolUse, status events"
+    },
+    {
+      "from": "agents/hooks",
+      "to": "emacs-agents/agents",
+      "kind": "events",
+      "evidence": "agents/hooks/codex-status.sh:50",
+      "label": "Codex's status (OSC 7501)"
+    },
+    {
+      "from": "setup/install",
+      "to": "desktop/firefox",
+      "kind": "data",
+      "evidence": "install.sh:76",
+      "label": "user.js in the profile in use"
+    },
+    {
+      "from": "setup/deps",
+      "to": "desktop/firefox",
+      "kind": "data",
+      "evidence": "deps.sh:353",
+      "label": "policies in /etc"
+    },
+    {
+      "from": "setup/install",
+      "to": "emacs/org-protocol",
+      "kind": "data",
+      "evidence": "install.sh:70",
+      "label": "the org-protocol handler"
+    },
+    {
+      "from": "desktop/firefox",
+      "to": "emacs/org-protocol",
+      "kind": "events",
+      "evidence": "firefox/policies.json:11",
+      "label": "org-protocol links"
+    },
+    {
+      "from": "emacs/org-protocol",
+      "to": "emacs/notes",
+      "kind": "calls",
+      "evidence": "doom/lisp/notes.el:120",
+      "label": "roam-note, roam-today"
     }
   ]
 }

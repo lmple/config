@@ -109,11 +109,11 @@
 <g id="node5" class="node">
 <title>theme</title>
 <g id="a_node5"><a xlink:title="Turns one palette into every app&#39;s colours">
-<path fill="none" stroke="#8b949e" d="M148.35,-228.52C148.35,-228.52 14.25,-228.52 14.25,-228.52 8.25,-228.52 2.25,-222.52 2.25,-216.52 2.25,-216.52 2.25,-192 2.25,-192 2.25,-186 8.25,-180 14.25,-180 14.25,-180 148.35,-180 148.35,-180 154.35,-180 160.35,-186 160.35,-192 160.35,-192 160.35,-216.52 160.35,-216.52 160.35,-222.52 154.35,-228.52 148.35,-228.52"/>
-<text xml:space="preserve" text-anchor="start" x="63.67" y="-213.31" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">Theme</text>
-<text xml:space="preserve" text-anchor="start" x="13.05" y="-204.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Turns one palette into every app&#39;s</text>
-<text xml:space="preserve" text-anchor="start" x="66.3" y="-195.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">colours</text>
-<text xml:space="preserve" text-anchor="start" x="62.92" y="-187.16" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">3 modules</text>
+<path fill="none" stroke="#8b949e" d="M148.35,-232.52C148.35,-232.52 14.25,-232.52 14.25,-232.52 8.25,-232.52 2.25,-226.52 2.25,-220.52 2.25,-220.52 2.25,-196 2.25,-196 2.25,-190 8.25,-184 14.25,-184 14.25,-184 148.35,-184 148.35,-184 154.35,-184 160.35,-190 160.35,-196 160.35,-196 160.35,-220.52 160.35,-220.52 160.35,-226.52 154.35,-232.52 148.35,-232.52"/>
+<text xml:space="preserve" text-anchor="start" x="63.67" y="-217.31" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">Theme</text>
+<text xml:space="preserve" text-anchor="start" x="13.05" y="-208.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Turns one palette into every app&#39;s</text>
+<text xml:space="preserve" text-anchor="start" x="66.3" y="-199.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">colours</text>
+<text xml:space="preserve" text-anchor="start" x="62.92" y="-191.16" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">3 modules</text>
 </a>
 </g>
 </g>
@@ -121,21 +121,22 @@
 <g id="edge2" class="edge">
 <title>theme&#45;&gt;terminal/ghostty</title>
 <g id="a_edge2"><a xlink:title="data: colours (theme/build.py:704)">
-<path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M160.46,-185.4C208.9,-173.7 270.63,-158.81 317.71,-147.44"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="318.18,-149.85 324.41,-145.83 317.03,-145.09 318.18,-149.85"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M160.46,-188.38C208.9,-176.05 270.63,-160.35 317.71,-148.37"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="318.23,-150.77 324.41,-146.67 317.03,-146.02 318.23,-150.77"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="243.1" y="-179.41" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">colours</text>
+<text xml:space="preserve" text-anchor="middle" x="243.1" y="-182" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">colours</text>
 </g>
 <!-- desktop -->
 <g id="node6" class="node">
 <title>desktop</title>
-<g id="a_node6"><a xlink:title="The Hyprland session: windows, bar, notifications, login">
-<path fill="none" stroke="#d0614c" stroke-width="2.5" d="M146.1,-154.52C146.1,-154.52 16.5,-154.52 16.5,-154.52 10.5,-154.52 4.5,-148.52 4.5,-142.52 4.5,-142.52 4.5,-118 4.5,-118 4.5,-112 10.5,-106 16.5,-106 16.5,-106 146.1,-106 146.1,-106 152.1,-106 158.1,-112 158.1,-118 158.1,-118 158.1,-142.52 158.1,-142.52 158.1,-148.52 152.1,-154.52 146.1,-154.52"/>
-<text xml:space="preserve" text-anchor="start" x="59.55" y="-139.31" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">Desktop</text>
-<text xml:space="preserve" text-anchor="start" x="15.3" y="-130.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">The Hyprland session: windows,</text>
-<text xml:space="preserve" text-anchor="start" x="35.92" y="-121.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">bar, notifications, login</text>
-<text xml:space="preserve" text-anchor="start" x="62.92" y="-113.16" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">4 modules</text>
+<g id="a_node6"><a xlink:title="The Hyprland session and Firefox: windows, bar, notifications, login, browser">
+<path fill="none" stroke="#d0614c" stroke-width="2.5" d="M149.47,-159.02C149.47,-159.02 13.12,-159.02 13.12,-159.02 7.12,-159.02 1.12,-153.02 1.12,-147.02 1.12,-147.02 1.12,-113.5 1.12,-113.5 1.12,-107.5 7.12,-101.5 13.12,-101.5 13.12,-101.5 149.47,-101.5 149.47,-101.5 155.47,-101.5 161.47,-107.5 161.47,-113.5 161.47,-113.5 161.47,-147.02 161.47,-147.02 161.47,-153.02 155.47,-159.02 149.47,-159.02"/>
+<text xml:space="preserve" text-anchor="start" x="59.55" y="-143.81" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">Desktop</text>
+<text xml:space="preserve" text-anchor="start" x="11.92" y="-134.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">The Hyprland session and Firefox:</text>
+<text xml:space="preserve" text-anchor="start" x="26.92" y="-125.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">windows, bar, notifications,</text>
+<text xml:space="preserve" text-anchor="start" x="52.42" y="-116.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">login, browser</text>
+<text xml:space="preserve" text-anchor="start" x="62.92" y="-108.66" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">5 modules</text>
 </a>
 </g>
 </g>
@@ -143,8 +144,8 @@
 <g id="edge1" class="edge">
 <title>desktop&#45;&gt;terminal/ghostty</title>
 <g id="a_edge1"><a xlink:title="calls: Super+Return (hypr/hyprland.lua:181)">
-<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M159.27,-130.26C207.87,-130.26 270.2,-130.26 317.66,-130.26"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="317.37,-132.71 324.37,-130.26 317.37,-127.81 317.37,-132.71"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M162.46,-130.26C210.46,-130.26 270.96,-130.26 317.35,-130.26"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="317.17,-132.71 324.17,-130.26 317.17,-127.81 317.17,-132.71"/>
 </a>
 </g>
 <text xml:space="preserve" text-anchor="middle" x="243.1" y="-131.46" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Super+Return</text>
@@ -153,12 +154,12 @@
 <g id="node7" class="node">
 <title>emacs&#45;agents</title>
 <g id="a_node7"><a xlink:title="Terminals, the agents list, reviews and the project map inside Emacs">
-<path fill="none" stroke="#8b949e" d="M150.6,-81.02C150.6,-81.02 12,-81.02 12,-81.02 6,-81.02 0,-75.02 0,-69.02 0,-69.02 0,-35.5 0,-35.5 0,-29.5 6,-23.5 12,-23.5 12,-23.5 150.6,-23.5 150.6,-23.5 156.6,-23.5 162.6,-29.5 162.6,-35.5 162.6,-35.5 162.6,-69.02 162.6,-69.02 162.6,-75.02 156.6,-81.02 150.6,-81.02"/>
-<text xml:space="preserve" text-anchor="start" x="39.67" y="-65.81" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">Emacs × agents</text>
-<text xml:space="preserve" text-anchor="start" x="29.92" y="-56.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Terminals, the agents list,</text>
-<text xml:space="preserve" text-anchor="start" x="10.8" y="-47.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">reviews and the project map inside</text>
-<text xml:space="preserve" text-anchor="start" x="67.42" y="-38.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Emacs</text>
-<text xml:space="preserve" text-anchor="start" x="62.92" y="-30.66" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">6 modules</text>
+<path fill="none" stroke="#8b949e" d="M150.6,-76.02C150.6,-76.02 12,-76.02 12,-76.02 6,-76.02 0,-70.02 0,-64.02 0,-64.02 0,-30.5 0,-30.5 0,-24.5 6,-18.5 12,-18.5 12,-18.5 150.6,-18.5 150.6,-18.5 156.6,-18.5 162.6,-24.5 162.6,-30.5 162.6,-30.5 162.6,-64.02 162.6,-64.02 162.6,-70.02 156.6,-76.02 150.6,-76.02"/>
+<text xml:space="preserve" text-anchor="start" x="39.67" y="-60.81" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">Emacs × agents</text>
+<text xml:space="preserve" text-anchor="start" x="29.92" y="-51.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Terminals, the agents list,</text>
+<text xml:space="preserve" text-anchor="start" x="10.8" y="-42.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">reviews and the project map inside</text>
+<text xml:space="preserve" text-anchor="start" x="67.42" y="-33.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Emacs</text>
+<text xml:space="preserve" text-anchor="start" x="62.92" y="-25.66" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">6 modules</text>
 </a>
 </g>
 </g>
@@ -166,11 +167,11 @@
 <g id="edge5" class="edge">
 <title>emacs&#45;agents&#45;&gt;terminal/zshrc</title>
 <g id="a_edge5"><a xlink:title="calls: a zellij session per terminal (doom/lisp/terminals.el:198)">
-<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M162.86,-54.62C211.69,-56.06 273.35,-57.87 319.93,-59.24"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="319.71,-61.68 326.78,-59.44 319.85,-56.78 319.71,-61.68"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M162.86,-50.94C211.69,-53.17 273.35,-55.98 319.93,-58.11"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="319.67,-60.55 326.78,-58.42 319.9,-55.66 319.67,-60.55"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="243.1" y="-59.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">a zellij session per terminal</text>
+<text xml:space="preserve" text-anchor="middle" x="243.1" y="-58.32" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">a zellij session per terminal</text>
 </g>
 </g>
 </svg>

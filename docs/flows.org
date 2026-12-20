@@ -43,7 +43,7 @@ actor You
 participant "Emacs × agents" as EA
 participant Terminal
 participant zellij
-participant "Claude Code & pi" as CLI
+participant "Claude Code, pi & Codex" as CLI
 You -> EA: C-c o T
 EA -> Terminal: ghostel runs zsh with MY_ZELLIJ_SESSION
 Terminal -> zellij: zellij attach --create <session>
@@ -65,7 +65,7 @@ skinparam ArrowColor #8b949e
 skinparam SequenceLifeLineBorderColor #8b949e
 skinparam ParticipantBorderColor #8b949e
 skinparam ParticipantBackgroundColor transparent
-participant "Claude Code & pi" as CLI
+participant "Claude Code, pi & Codex" as CLI
 participant "Agent setup" as AS
 participant zellij
 participant "Emacs × agents" as EA

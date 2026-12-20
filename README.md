@@ -106,8 +106,9 @@ to `*AI eval log*`.
   encrypted files and credential paths.
 - Codex: `agents/codex/config.toml`, merged into `~/.codex/config.toml` by
   `install.sh` (re-run it after a change), and its hooks in
-  `agents/codex/hooks.json`: secrets, and its state for the agents list. Its sandbox can't read the credential paths;
-  a push, which needs the network, asks first. Login:
+  `agents/codex/hooks.json`: secrets, and its state for the agents list.
+  Its sandbox can't read the credential paths; a push, which needs the
+  network, asks first. Login:
   [setup](docs/setup.org#codex).
 - No telemetry from any agent: Claude Code's metrics, error reports, surveys
   and `/feedback` (`env` in `agents/claude-settings.json`), pi's analytics
