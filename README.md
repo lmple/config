@@ -7,42 +7,42 @@ fits together: [docs/architecture.org](docs/architecture.org); one-time setup:
 
 ## Setup
 
-Everything, on a new machine with git and Python 3.11+ (`deps.sh` asks for
-sudo; the second `install.sh` finishes what needed its tools):
+On a new machine with git and Python 3.11+ (a Mac's older Python will do):
 
 ```sh
-git clone https://github.com/lmple/config ~/sources/config && cd ~/sources/config && ./install.sh && ./deps.sh --doom && ./install.sh
+git clone https://github.com/lmple/config ~/sources/config && cd ~/sources/config && ./bootstrap.py
 ```
 
-Step by step:
+A menu picks the steps (↑↓, Space, Enter); it ticks the usual ones not done
+yet and marks what's installed. Arch/EndeavourOS/Manjaro, Ubuntu 26.04,
+Debian 13 and macOS ([macOS](#macos)).
 
-```sh
-./install.sh                  # symlink the configs into ~ and ~/.config
-./deps.sh                     # packages, Node, coding agents, Lean, Quint, ... (WSL settings on WSL2)
-./deps.sh --skip-base --doom  # Doom Emacs, once ~/.config/doom points here
-./check.sh                    # every check of this repo
-```
-
-`deps.sh` knows Arch/EndeavourOS/Manjaro, Ubuntu 26.04, Debian 13 and macOS
-([macOS](#macos)), and is safe to re-run (`--dry-run`, `--help`):
-
-| Flag | Adds |
+| Command | |
 | --- | --- |
+| `./bootstrap.py --list` | what this system offers, and what's installed |
+| `./bootstrap.py --links --doom …` | those steps, without the menu |
+| `./bootstrap.py --dry-run` | print the commands instead |
+| `./check.sh` | every check of this repo |
+
+| Step | Adds |
+| --- | --- |
+| `--links` | link the configs into `~` and `~/.config` |
+| `--base` | packages, oh-my-zsh, Node, the coding agents, Lean, Quint… |
+| `--doom` | Doom Emacs + `doom install` |
 | `--heavy` | TeX Live, LanguageTool (Arch), PlantUML: several GB |
 | `--firewall` | ufw: deny inbound, allow outbound (Linux) |
 | `--clamav` | ClamAV (about 1 GB of RAM); `clamdscan --multiscan --fdpass <path>` (Linux) |
 | `--llama` | llama.cpp, see [Local LLM](#local-llm) (Linux) |
 | `--hyprland` | Hyprland, Waybar, hyprlock/hypridle, wofi, mako… (Arch) |
 | `--greeter` | greetd + tuigreet instead of SDDM (Arch) |
-| `--doom` | Doom Emacs + `doom install` |
 
 ## macOS
 
-Untested on a Mac so far. On Apple Silicon (macOS 15+), `./deps.sh` installs
+Untested on a Mac so far. On Apple Silicon (macOS 15+), `./bootstrap.py` installs
 Homebrew if it's missing, then the same base set as on Arch where macOS has
 it. The Linux desktop (Hyprland, Waybar, mako, the login screen), the local
-LLM, ufw, ClamAV and the notes' hourly backup stay Linux only: their flags
-skip with a warning.
+LLM, ufw, ClamAV and the notes' hourly backup stay Linux only: the menu
+doesn't offer them.
 
 - Homebrew's installer asks for sudo and installs the Xcode Command Line
   Tools first.
@@ -51,7 +51,7 @@ skip with a warning.
   (`{ [ | ~` on a French keyboard).
 - The agents' alerts are macOS notifications.
 - Firefox comes from Homebrew. Its policies (the capture bookmarks) go
-  inside `Firefox.app`: rerun `./deps.sh` if an update removes them.
+  inside `Firefox.app`: `./bootstrap.py --base` again if an update removes them.
 - Ghostty also reads `ghostty/macos.ghostty`: font size 14, a title bar,
   the left Option as Alt.
 - After switching palettes, restart Ghostty and Emacs.
@@ -128,7 +128,7 @@ Claude Code, pi and gptel read the running Emacs through the MCP server
 | --- | --- |
 | `agents/AGENTS.md` | rules for every agent (Claude: through `agents/CLAUDE.md`) |
 | `agents/claude-settings.json` | Claude Code's settings; it writes there too: check `git diff` |
-| `agents/codex/config.toml` | Codex's, merged into `~/.codex/config.toml`: re-run `install.sh` |
+| `agents/codex/config.toml` | Codex's, merged into `~/.codex/config.toml`: `./bootstrap.py --links` |
 | `agents/subagents/` | `implementer`, on Sonnet, for small specified tasks |
 | `agents/statusline.sh` | Claude's status line: context used, plan usage |
 
@@ -225,7 +225,7 @@ a shell command built to hide what it reads. [Setup](docs/setup.org#secrets).
 ## Firefox
 
 `firefox/user.js`: no telemetry, studies, Pocket or sponsored content. On a
-new machine, start Firefox once, then re-run `install.sh`.
+new machine, start Firefox once, then `./bootstrap.py --links`.
 
 ## Hyprland desktop
 

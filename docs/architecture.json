@@ -10,6 +10,11 @@
       "entry": true,
       "modules": [
         {
+          "id": "bootstrap",
+          "path": "bootstrap.py",
+          "role": "The entry point: a menu or flags pick the steps, which installer/ plans and runs"
+        },
+        {
           "id": "install",
           "path": "install.sh",
           "role": "Links each config into ~ and ~/.config, then builds the theme"
@@ -785,6 +790,20 @@
       "kind": "calls",
       "evidence": "doom/lisp/agent-quota.el:175",
       "label": "the 90% popup"
+    },
+    {
+      "from": "setup/bootstrap",
+      "to": "setup/install",
+      "kind": "calls",
+      "evidence": "installer/plan.py:34",
+      "label": "before and after deps.sh"
+    },
+    {
+      "from": "setup/bootstrap",
+      "to": "setup/deps",
+      "kind": "calls",
+      "evidence": "installer/plan.py:36",
+      "label": "with the ticked steps as flags"
     }
   ]
 }

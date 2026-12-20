@@ -52,6 +52,10 @@ run "toml: pytest" agents pytest --quiet test_merge_toml.py
 run "toml: ruff" agents ruff check merge_toml.py test_merge_toml.py
 run "toml: ruff format" agents ruff format --check merge_toml.py test_merge_toml.py
 run "toml: mypy" agents mypy --strict merge_toml.py test_merge_toml.py
+run "installer: pytest" . python3 -m pytest --quiet installer
+run "installer: ruff" . ruff check bootstrap.py installer
+run "installer: ruff format" . ruff format --check bootstrap.py installer
+run "installer: mypy" . mypy --strict bootstrap.py installer
 run "architecture model" . python3 agents/skills/document-project/render.py check docs/architecture.json
 
 failed=()

@@ -29,6 +29,9 @@ reporting a task done. While working, run the narrowest one:
 - TOML merge and Codex config, in `agents/`: `pytest test_merge_toml.py`,
   `ruff check` and `ruff format --check` on `merge_toml.py test_merge_toml.py`,
   `mypy --strict merge_toml.py test_merge_toml.py`
+- The installer (`bootstrap.py`, `installer/`): `python3 -m pytest installer`,
+  `ruff check` and `ruff format --check` on `bootstrap.py installer`,
+  `mypy --strict bootstrap.py installer`
 - The architecture model: `python3 agents/skills/document-project/render.py check docs/architecture.json`
 
 # Gotchas

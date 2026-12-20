@@ -26,6 +26,12 @@ The flows that cross the most parts are in [[file:flows.org][flows.org]].
 
 Gets a machine from nothing to this config, safely re-runnable.
 
+- =bootstrap.py= is the one entry point: a curses menu of the steps this
+  system offers, or flags. Each step's plan is data ([[file:../installer/plan.py::27][plan.py:27]]),
+  printed by a dry run and checked per system by the tests. For now the
+  plan runs =install.sh= and =deps.sh=, which move into =installer/= next.
+  It runs on a fresh Mac's Python 3.9 just long enough to install
+  Homebrew's and start again under it ([[file:../bootstrap.py::52][bootstrap.py:52]]).
 - =install.sh= only links: its =link= function replaces a symlink but stops
   on a real file or directory ([[file:../install.sh::14][install.sh:14]]), so a re-run never
   destroys anything. It ends by building the theme ([[file:../install.sh::150][install.sh:150]]),
