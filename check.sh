@@ -2,7 +2,7 @@
 # Runs every check of this repo in parallel: one line per check, then the
 # end of the output of each that failed. Exits non-zero when one did. Tests
 # are found by name (doom/test/*-test.el, */test/*-test.sh), so a new one
-# runs without being listed here.
+# runs without being listed here, committed or not.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -22,16 +22,21 @@ run() {
   pids+=("$!")
 }
 
+# The repo's files, those not committed yet included, the ignored ones not
+files() {
+  git ls-files --cached --others --exclude-standard "$@"
+}
+
 shellcheck_all() {
-  git ls-files -z '*.sh' agents/agent-helper | xargs --null shellcheck
+  files -z '*.sh' agents/agent-helper | xargs --null shellcheck
 }
 
 while IFS= read -r test; do
   run "$test" . emacs -Q --batch -l "$test" -f ert-run-tests-batch-and-exit
-done < <(git ls-files 'doom/test/*-test.el')
+done < <(files 'doom/test/*-test.el')
 while IFS= read -r test; do
   run "$test" . bash "$test"
-done < <(git ls-files '*/test/*-test.sh')
+done < <(files '*/test/*-test.sh')
 
 run "shellcheck" . shellcheck_all
 run "zsh -n zshrc" . zsh -n zshrc
