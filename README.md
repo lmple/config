@@ -97,7 +97,8 @@ to `*AI eval log*`.
 ## Agent setup
 
 - Rules for every agent: `agents/AGENTS.md` (Claude reads it through
-  `agents/CLAUDE.md`); this repo's checks are in `CLAUDE.md`. A project's
+  `agents/CLAUDE.md`); `./check.sh` runs this repo's checks, listed in
+  `CLAUDE.md`. A project's
   own rules go in its `AGENTS.md` or `CLAUDE.md`.
 - Claude Code's settings are `agents/claude-settings.json`, which Claude
   Code writes to as well: check `git diff`. The repo is public: keys go in

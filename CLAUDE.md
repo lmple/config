@@ -9,6 +9,8 @@ are merged instead, from `pi/settings.json` and `agents/codex/config.toml`:
 re-run `install.sh` after changing those.
 
 # Checks
+`./check.sh` runs them all in parallel, in about a second: run it before
+reporting a task done. While working, run the narrowest one:
 - Emacs, one test file per run:
   `/usr/bin/emacs -Q --batch -l doom/test/<name>-test.el -f ert-run-tests-batch-and-exit`
 - Shell tests: `bash agents/test/agent-helper-test.sh`,
@@ -25,6 +27,7 @@ re-run `install.sh` after changing those.
 - TOML merge and Codex config, in `agents/`: `pytest test_merge_toml.py`,
   `ruff check` and `ruff format --check` on `merge_toml.py test_merge_toml.py`,
   `mypy --strict merge_toml.py test_merge_toml.py`
+- The architecture model: `python3 agents/skills/document-project/render.py check docs/architecture.json`
 
 # Gotchas
 - `emacs` in the shell is oh-my-zsh's emacsclient alias: batch runs need
