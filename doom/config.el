@@ -139,6 +139,7 @@ still resolves FILE against this file's directory."
 
 ;; The font and the look around the colours (lisp/ui.el)
 (my/load! "lisp/ui")
+(my/load! "lisp/alerts")
 (my/load! "lisp/terminals")
 (my/load! "lisp/agents")
 (my/load! "lisp/agent-helpers")

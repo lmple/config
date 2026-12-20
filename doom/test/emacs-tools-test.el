@@ -125,23 +125,24 @@
                             (condition-case err (my/emacs-eval--ask "(+ 1 2)")
                               (error (error-message-string err)))))))
 
-(ert-deftest emacs-tools-eval-closes-its-notification ()
-  "mako keeps a critical notification until clicked: once answered, the
-request's own goes, whatever the answer, a C-g included."
-  (require 'notifications)
+(ert-deftest emacs-tools-eval-closes-its-alert ()
+  "The request's alert waits for the answer: once answered, it goes,
+whatever the answer, a C-g included."
   (dolist (answer (list (lambda (&rest _) t)
                         (lambda (&rest _) nil)
                         (lambda (&rest _) (signal 'quit nil))))
-    (let ((closed nil))
+    (let ((closed 0) (asked nil))
       (cl-letf (((symbol-function 'my/emacs-eval--frame) #'selected-frame)
-                ((symbol-function 'notifications-notify) (lambda (&rest _) 42))
-                ((symbol-function 'notifications-close-notification)
-                 (lambda (id &rest _) (push id closed)))
+                ((symbol-function 'my/alerts-attention)
+                 (lambda (title body &rest _)
+                   (push (list title body) asked)
+                   (lambda () (cl-incf closed))))
                 ((symbol-function 'yes-or-no-p) answer))
         (condition-case nil
             (my/emacs-eval--ask "(+ 1 2)")
           (quit nil)))
-      (should (equal closed '(42))))))
+      (should (equal asked '(("Emacs" "An agent wants to evaluate Elisp"))))
+      (should (= closed 1)))))
 
 (ert-deftest emacs-tools-eval-is-logged ()
   (my/test-with-answer nil

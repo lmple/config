@@ -61,6 +61,11 @@ there), `n`/`p` move, `g` refreshes, `k` drops an undelivered helper report.
 Tags: `[WAIT]` for you, `[DONE]`, `[FAIL]`, `[ RUN]`, `[IDLE]`. A project's
 heading shows what is left to review: `CONFIG 3 changed · 2 unpushed`.
 
+An agent that waits for you, finishes or fails while you look elsewhere
+raises a desktop popup for 5 s (on macOS too, not on WSL); a click opens
+its buffer. An agent's Elisp waiting for your approval keeps its popup
+until you answer.
+
 The agent menu is `my/project-agents` (`doom/lisp/terminals.el`); the one
 offered first is `my/project-agent`, per machine in `extra_config.el`.
 
