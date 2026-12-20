@@ -242,6 +242,8 @@ up their conversations again.
 | Ghostty (`Super Return`) | unaffected: it runs outside Emacs |
 | `C-c o s` ssh shells | `C-c o s` again, a new login |
 
+- `C-c w k` kills a workspace and the terminals opened in it, agents
+  included; Emacs asks first for each agent still running.
 - `C-c o u` picks a URL in the buffer, a wrapped one whole.
 - Ghostty has its own tabs and splits; run `tmux` by hand for a session that
   must outlive its window. Inside Emacs, `C-c`, `C-x` and `C-h` stay with Emacs.

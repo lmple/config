@@ -139,11 +139,13 @@ Where the coding agents live inside Emacs.
 
 - =terminals.el=: each project terminal is a ghostel buffer =<project> ::
   NAME=. It ends with Emacs; the agents in it resume their conversations
-  when started again. Emacs passes the buffer's name in
+  when started again. It ends with its workspace too: Doom keeps a
+  workspace's buffers only if they are "real", so ghostel's mode is made
+  one ([[file:../doom/lisp/terminals.el::23][terminals.el:23]]). Emacs passes the buffer's name in
   =MY_TERMINAL_BUFFER=, so a helper started there knows where to report
-  ([[file:../doom/lisp/terminals.el::141][terminals.el:141]]); =M-x ghostel-new= is redirected there too.
+  ([[file:../doom/lisp/terminals.el::147][terminals.el:147]]); =M-x ghostel-new= is redirected there too.
   Claude runs as a claude-code-ide session in a buffer, wired to Emacs over
-  MCP ([[file:../doom/lisp/terminals.el::312][terminals.el:312]]).
+  MCP ([[file:../doom/lisp/terminals.el::318][terminals.el:318]]).
 - =agents.el= (=C-c o a=) lists the agents in terminals from their buffer's
   own status (OSC 7501), which Claude, pi's extension and Codex's hook all
   send ([[file:../doom/lisp/agents.el::223][agents.el:223]]), and the helpers beside them.

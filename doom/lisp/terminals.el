@@ -16,6 +16,12 @@
                "CLAUDE_CODE_MESSAGING_TOKEN"))
   (setenv var nil))
 
+;; Doom adds only real buffers to a workspace, and a buffer visiting no file
+;; is real only by its mode. Real, a terminal belongs to the workspace it
+;; opened in, so killing the workspace ends it and the agent in it, unless
+;; it was shown in another workspace too.
+(add-to-list 'doom-real-buffer-modes 'ghostel-mode)
+
 ;; Always a fresh terminal at the project root, never a switch to an open one:
 ;; the workspace's agent and shell already cover the reusable terminals.
 ;; Defined below, with the other named terminals.

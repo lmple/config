@@ -43,7 +43,7 @@
 <!-- emacs&#45;agents/terminals&#45;&gt;terminal -->
 <g id="edge2" class="edge">
 <title>emacs&#45;agents/terminals&#45;&gt;terminal</title>
-<g id="a_edge2"><a xlink:title="calls: the command to run (doom/lisp/terminals.el:142)">
+<g id="a_edge2"><a xlink:title="calls: the command to run (doom/lisp/terminals.el:148)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M392.07,-332.71C440.34,-345.89 505.56,-363.71 556.9,-377.73"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="556.05,-380.04 563.44,-379.52 557.34,-375.31 556.05,-380.04"/>
 </a>
@@ -64,7 +64,7 @@
 <!-- emacs&#45;agents/terminals&#45;&gt;agent&#45;clis -->
 <g id="edge3" class="edge">
 <title>emacs&#45;agents/terminals&#45;&gt;agent&#45;clis</title>
-<g id="a_edge3"><a xlink:title="calls: Claude in a buffer (doom/lisp/terminals.el:312)">
+<g id="a_edge3"><a xlink:title="calls: Claude in a buffer (doom/lisp/terminals.el:318)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M360.88,-343.48C380.41,-358.23 405.36,-375.63 429.45,-388.26 471.5,-410.31 521.28,-428.86 561.81,-442.23"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="561.03,-444.55 568.45,-444.39 562.55,-439.89 561.03,-444.55"/>
 </a>

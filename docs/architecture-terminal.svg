@@ -134,7 +134,7 @@
 <!-- emacs&#45;agents&#45;&gt;terminal/zshrc -->
 <g id="edge4" class="edge">
 <title>emacs&#45;agents&#45;&gt;terminal/zshrc</title>
-<g id="a_edge4"><a xlink:title="calls: the command to run (doom/lisp/terminals.el:142)">
+<g id="a_edge4"><a xlink:title="calls: the command to run (doom/lisp/terminals.el:148)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M163.04,-38.53C200.97,-39.72 246.19,-41.14 284.62,-42.34"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="284.17,-44.78 291.25,-42.55 284.33,-39.88 284.17,-44.78"/>
 </a>

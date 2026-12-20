@@ -15,6 +15,8 @@
 (defmacro after! (feature &rest body) `(with-eval-after-load ',feature ,@body))
 (defmacro map! (&rest _) nil)
 (defmacro use-package! (&rest _) nil)
+;; Doom's own value, before terminals.el adds to it
+(defvar doom-real-buffer-modes '(dired-mode comint-mode term-mode shell-mode eshell-mode))
 (load (expand-file-name "../lisp/terminals.el" my/test-dir) nil t)
 (load (expand-file-name "../lisp/remote.el" my/test-dir) nil t)
 ;; From Doom and org, bound in the tests
@@ -37,6 +39,10 @@
          (progn (make-directory (expand-file-name ".git" ,var))
                 ,@body)
        (delete-directory ,var t))))
+
+(ert-deftest my/terminals-are-real-buffers ()
+  "Doom adds only real buffers to a workspace, and kills them with it."
+  (should (memq 'ghostel-mode doom-real-buffer-modes)))
 
 (ert-deftest my/workspace-terminal-name-outside-a-project ()
   "A workspace with no project of its own names the terminal after itself."
