@@ -29,6 +29,8 @@
 (load (expand-file-name "../lisp/notes.el" my/test-dir) nil t)
 (require 'org-roam)
 (require 'org-roam-dailies)
+;; As Doom's org +roam2 does: saving a note updates the database
+(org-roam-db-autosync-mode 1)
 
 (defun my/test-file-text (file)
   (with-temp-buffer
@@ -146,6 +148,9 @@ encodeURIComponent does."
                     '("title" . "A paper") '("body" . "first quote"))
   (insert "my thoughts")
   (org-capture-finalize)
+  ;; The page is found again through the database, not by both notes
+  ;; getting the same timestamped name in the same second
+  (should (org-roam-node-from-ref "https://example.org/paper"))
   (my/test-protocol "roam-note" '("ref" . "https://example.org/paper")
                     '("title" . "A paper") '("body" . "second quote"))
   (org-capture-finalize)
