@@ -337,6 +337,32 @@ from the file's window, it lands on that file (`treemacs-follow-after-init')."
   ;; Below it, the agents of every workspace, to jump to the one that waits
   (my/agents-show-in-side))
 
+;; Doom gives each workspace a treemacs workspace of its own ("Perspective
+;; NAME", from treemacs-persp) but never removes it, so they pile up, saved
+;; across restarts.  Removed once the workspace is gone: removing the tree
+;; of the workspace being killed, still current, would redraw its treemacs.
+(declare-function treemacs-persp--format-workspace-name "treemacs-persp")
+(declare-function treemacs-find-workspace-by-name "treemacs-workspaces")
+(declare-function treemacs-do-remove-workspace "treemacs-workspaces")
+(declare-function persp-name "persp-mode")
+
+(defun my/treemacs-remove-workspace (name)
+  "Remove treemacs workspace NAME, if there is one; warn when treemacs refuses."
+  (when (treemacs-find-workspace-by-name name)
+    (pcase (treemacs-do-remove-workspace name)
+      (`(success . ,_) nil)
+      (result (display-warning
+               'treemacs (format "Treemacs workspace %s not removed: %S" name result))))))
+
+(defun my/treemacs-forget-workspace (persp)
+  "Remove PERSP's treemacs workspace once PERSP is killed.
+On `persp-before-kill-functions'."
+  (run-at-time 0 nil #'my/treemacs-remove-workspace
+               (treemacs-persp--format-workspace-name (persp-name persp))))
+
+(with-eval-after-load 'treemacs-persp
+  (add-hook 'persp-before-kill-functions #'my/treemacs-forget-workspace))
+
 (defun my/project-terminals (&optional dir)
   "Pick a file in the project at DIR, then open the agent and a shell beside it.
 DIR defaults to `default-directory'.  The agent is picked next, from

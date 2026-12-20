@@ -337,3 +337,40 @@ Buffers BODY creates are killed after it."
         (my/test-mess-up (get-buffer-create "extra") (get-buffer-create "more"))
         (should-error (my/workspace-reset-layout) :type 'user-error)
         (should (equal (my/test-windows) '("extra" "more")))))))
+
+;;; A killed workspace's treemacs workspace goes too
+
+(ert-deftest my/treemacs-forget-workspace-once-killed ()
+  "The removal waits until the workspace is gone, then names its tree."
+  (let (scheduled)
+    (cl-letf (((symbol-function 'persp-name) (lambda (_) "proj"))
+              ((symbol-function 'treemacs-persp--format-workspace-name)
+               (lambda (name) (concat "Perspective " name)))
+              ((symbol-function 'run-at-time)
+               (lambda (time repeat fn &rest args) (push (list time repeat fn args) scheduled))))
+      (my/treemacs-forget-workspace 'a-persp)
+      (should (equal scheduled
+                     '((0 nil my/treemacs-remove-workspace ("Perspective proj"))))))))
+
+(ert-deftest my/treemacs-remove-workspace-cases ()
+  "Removed when it exists, left alone when it doesn't, a warning on refusal."
+  (let (removed warned (answer '(success ws nil)))
+    (cl-letf (((symbol-function 'treemacs-find-workspace-by-name)
+               (lambda (name) (and (equal name "Perspective proj") 'ws)))
+              ((symbol-function 'treemacs-do-remove-workspace)
+               (lambda (name &rest _) (push name removed) answer))
+              ((symbol-function 'display-warning)
+               (lambda (_type message &rest _) (push message warned))))
+      (my/treemacs-remove-workspace "Perspective proj")
+      (my/treemacs-remove-workspace "Perspective gone")
+      (should (equal removed '("Perspective proj")))
+      (should-not warned)
+      (setq answer 'only-one-workspace)
+      (my/treemacs-remove-workspace "Perspective proj")
+      (should (string-match-p "only-one-workspace" (car warned))))))
+
+(ert-deftest my/treemacs-forget-workspace-on-kill ()
+  "Hooked into workspace kills once treemacs follows workspaces."
+  (defvar persp-before-kill-functions nil)
+  (provide 'treemacs-persp)
+  (should (memq #'my/treemacs-forget-workspace persp-before-kill-functions)))
