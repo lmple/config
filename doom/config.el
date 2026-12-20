@@ -143,6 +143,8 @@ still resolves FILE against this file's directory."
 (my/load! "lisp/terminals")
 (my/load! "lisp/agents")
 (my/load! "lisp/agent-helpers")
+;; After lisp/agents, whose list it heads
+(my/load! "lisp/agent-quota")
 (my/load! "lisp/agent-review")
 ;; C-c o m: the project's architecture map (README, "Project docs and map")
 (my/load! "lisp/project-map")

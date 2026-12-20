@@ -184,7 +184,7 @@
     {
       "id": "emacs-agents",
       "name": "Emacs × agents",
-      "role": "Terminals, the agents list, reviews and the project map inside Emacs",
+      "role": "Terminals, the agents list, plan usage, reviews and the project map inside Emacs",
       "modules": [
         {
           "id": "terminals",
@@ -195,6 +195,11 @@
           "id": "agents",
           "path": "doom/lisp/agents.el",
           "role": "C-c o a: every agent, its state, each project's git status; RET to jump or review"
+        },
+        {
+          "id": "quota",
+          "path": "doom/lisp/agent-quota.el",
+          "role": "Each plan's usage, in the agents list and the mode line; a popup at 90%"
         },
         {
           "id": "helpers",
@@ -298,7 +303,7 @@
         {
           "id": "statusline",
           "path": "agents/statusline.sh",
-          "role": "Claude Code's status line"
+          "role": "Claude Code's status line; keeps the plan's usage for Emacs"
         },
         {
           "id": "skills",
@@ -752,6 +757,34 @@
       "kind": "calls",
       "evidence": "doom/lisp/alerts.el:56",
       "label": "notifications over D-Bus"
+    },
+    {
+      "from": "agents/statusline",
+      "to": "emacs-agents/quota",
+      "kind": "data",
+      "evidence": "agents/statusline.sh:44",
+      "label": "Claude's plan usage"
+    },
+    {
+      "from": "agent-clis",
+      "to": "emacs-agents/quota",
+      "kind": "data",
+      "evidence": "doom/lisp/agent-quota.el:89",
+      "label": "Codex's limits, in its sessions"
+    },
+    {
+      "from": "emacs-agents/quota",
+      "to": "emacs-agents/agents",
+      "kind": "calls",
+      "evidence": "doom/lisp/agent-quota.el:190",
+      "label": "a line under the summary"
+    },
+    {
+      "from": "emacs-agents/quota",
+      "to": "desktop/mako",
+      "kind": "calls",
+      "evidence": "doom/lisp/agent-quota.el:175",
+      "label": "the 90% popup"
     }
   ]
 }

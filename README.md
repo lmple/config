@@ -61,6 +61,12 @@ there), `n`/`p` move, `g` refreshes, `k` drops an undelivered helper report.
 Tags: `[WAIT]` for you, `[DONE]`, `[FAIL]`, `[ RUN]`, `[IDLE]`. A project's
 heading shows what is left to review: `CONFIG 3 changed · 2 unpushed`.
 
+Under its summary, the plans' usage, with when the 5-hour window resets:
+`Claude 5h 34% ↻21:40 · 7d 12%   Codex 5h 77% ↻01:41 · 7d 12%` (Claude's
+once a session has replied). The mode line shows each agent's fullest
+window, `C 34% X 77%`: orange above 80%, red above 95%, and a popup when a
+window passes 90%.
+
 An agent that waits for you, finishes or fails while you look elsewhere
 raises a desktop popup for 5 s (on macOS too, not on WSL); a click opens
 its buffer. An agent's Elisp waiting for your approval keeps its popup

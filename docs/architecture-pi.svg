@@ -54,13 +54,13 @@
 <!-- emacs&#45;agents -->
 <g id="node10" class="node">
 <title>emacs&#45;agents</title>
-<g id="a_node10"><a xlink:title="Terminals, the agents list, reviews and the project map inside Emacs">
-<path fill="none" stroke="#8b949e" d="M750.92,-211.76C750.92,-211.76 612.33,-211.76 612.33,-211.76 606.33,-211.76 600.33,-205.76 600.33,-199.76 600.33,-199.76 600.33,-166.24 600.33,-166.24 600.33,-160.24 606.33,-154.24 612.33,-154.24 612.33,-154.24 750.92,-154.24 750.92,-154.24 756.92,-154.24 762.92,-160.24 762.92,-166.24 762.92,-166.24 762.92,-199.76 762.92,-199.76 762.92,-205.76 756.92,-211.76 750.92,-211.76"/>
+<g id="a_node10"><a xlink:title="Terminals, the agents list, plan usage, reviews and the project map inside Emacs">
+<path fill="none" stroke="#8b949e" d="M752.05,-211.76C752.05,-211.76 611.2,-211.76 611.2,-211.76 605.2,-211.76 599.2,-205.76 599.2,-199.76 599.2,-199.76 599.2,-166.24 599.2,-166.24 599.2,-160.24 605.2,-154.24 611.2,-154.24 611.2,-154.24 752.05,-154.24 752.05,-154.24 758.05,-154.24 764.05,-160.24 764.05,-166.24 764.05,-166.24 764.05,-199.76 764.05,-199.76 764.05,-205.76 758.05,-211.76 752.05,-211.76"/>
 <text xml:space="preserve" text-anchor="start" x="640" y="-196.55" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">Emacs × agents</text>
-<text xml:space="preserve" text-anchor="start" x="630.25" y="-187.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Terminals, the agents list,</text>
-<text xml:space="preserve" text-anchor="start" x="611.12" y="-178.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">reviews and the project map inside</text>
-<text xml:space="preserve" text-anchor="start" x="667.75" y="-169.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Emacs</text>
-<text xml:space="preserve" text-anchor="start" x="663.25" y="-161.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">5 modules</text>
+<text xml:space="preserve" text-anchor="start" x="620.12" y="-187.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Terminals, the agents list, plan</text>
+<text xml:space="preserve" text-anchor="start" x="610" y="-178.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">usage, reviews and the project map</text>
+<text xml:space="preserve" text-anchor="start" x="654.25" y="-169.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">inside Emacs</text>
+<text xml:space="preserve" text-anchor="start" x="663.25" y="-161.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">6 modules</text>
 </a>
 </g>
 </g>
@@ -68,8 +68,8 @@
 <g id="edge5" class="edge">
 <title>pi/extensions&#45;&gt;emacs&#45;agents</title>
 <g id="a_edge5"><a xlink:title="events: OSC 7501 status (pi/extensions/status.ts:36)">
-<path fill="none" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="1,5" d="M477.5,-180.12C512.86,-180.63 554.67,-181.22 591.13,-181.73"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.6" points="590.82,-184.18 597.86,-181.83 590.89,-179.28 590.82,-184.18"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="1,5" d="M477.5,-180.12C512.41,-180.62 553.6,-181.2 589.73,-181.71"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.6" points="589.35,-184.16 596.38,-181.81 589.42,-179.26 589.35,-184.16"/>
 </a>
 </g>
 <text xml:space="preserve" text-anchor="middle" x="536.7" y="-182.56" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">OSC 7501 status</text>

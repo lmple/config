@@ -320,6 +320,13 @@ modes keep theirs."
                             :branch)
                  "(detached)")))
 
+(ert-deftest my/agents-header-lines-follow-the-summary ()
+  (let ((my/agents-header-functions
+         (list (lambda (now) (format "at %s" now)) (lambda (_) nil))))
+    (with-temp-buffer
+      (my/agents--insert nil 42)
+      (should (equal (buffer-string) " No agents running\n at 42\n")))))
+
 (ert-deftest my/agents-git-summary ()
   (should (equal (my/agents--git-summary
                   '(:changed 3 :branch "main" :upstream "origin/main" :ahead 2))
