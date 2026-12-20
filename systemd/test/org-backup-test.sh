@@ -6,7 +6,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT="$HERE/../org-backup.sh"
 
-TMP="$(mktemp --directory)"
+TMP="$(mktemp -d)"
 readonly TMP
 trap 'rm -rf "$TMP"' EXIT
 

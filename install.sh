@@ -47,27 +47,36 @@ link starship.toml "$HOME/.config/starship.toml"
 # The whole directory: Ghostty reads config.ghostty and the generated theme
 # next to it
 link ghostty "$HOME/.config/ghostty"
+# On a Mac, config.ghostty's os.ghostty is macOS's settings (README, "macOS")
+if [[ "$(uname -s)" == Darwin ]]; then
+  link ghostty/macos.ghostty "$REPO_DIR/ghostty/os.ghostty"
+fi
 link doom "$HOME/.config/doom"
-# Hyprland session (picked at the login screen; Plasma stays the fallback)
-link hypr "$HOME/.config/hypr"
-link waybar "$HOME/.config/waybar"
-link mako "$HOME/.config/mako"
+# The Linux desktop, the systemd services (the local model's, the notes'
+# backup) and the desktop's link handler: macOS has none of them (README,
+# "macOS")
+if [[ "$(uname -s)" != Darwin ]]; then
+  # Hyprland session (picked at the login screen; Plasma stays the fallback)
+  link hypr "$HOME/.config/hypr"
+  link waybar "$HOME/.config/waybar"
+  link mako "$HOME/.config/mako"
 
-# llama-server presets and its user service (enable it per machine, see README)
-link llama "$HOME/.config/llama"
-link systemd/llama-server@.service "$HOME/.config/systemd/user/llama-server@.service"
-# The embedding server for Emacs's notes search (README, "Memory and search
-# by meaning"); enable it once per machine
-link systemd/llama-embed.service "$HOME/.config/systemd/user/llama-embed.service"
-# The notes' backup (README, "Second brain"): hourly, once ~/org is a git
-# repository with a remote; enable the timer once per machine
-link systemd/org-backup.sh "$HOME/.local/bin/org-backup"
-link systemd/org-backup.service "$HOME/.config/systemd/user/org-backup.service"
-link systemd/org-backup.timer "$HOME/.config/systemd/user/org-backup.timer"
-# org-protocol links (Firefox's capture bookmarks, README "Second brain") go
-# to the Emacs daemon; xdg-mime records the choice in ~/.config/mimeapps.list
-link doom/org-protocol.desktop "$HOME/.local/share/applications/org-protocol.desktop"
-xdg-mime default org-protocol.desktop x-scheme-handler/org-protocol
+  # llama-server presets and its user service (enable it per machine, see README)
+  link llama "$HOME/.config/llama"
+  link systemd/llama-server@.service "$HOME/.config/systemd/user/llama-server@.service"
+  # The embedding server for Emacs's notes search (README, "Memory and search
+  # by meaning"); enable it once per machine
+  link systemd/llama-embed.service "$HOME/.config/systemd/user/llama-embed.service"
+  # The notes' backup (README, "Second brain"): hourly, once ~/org is a git
+  # repository with a remote; enable the timer once per machine
+  link systemd/org-backup.sh "$HOME/.local/bin/org-backup"
+  link systemd/org-backup.service "$HOME/.config/systemd/user/org-backup.service"
+  link systemd/org-backup.timer "$HOME/.config/systemd/user/org-backup.timer"
+  # org-protocol links (Firefox's capture bookmarks, README "Second brain") go
+  # to the Emacs daemon; xdg-mime records the choice in ~/.config/mimeapps.list
+  link doom/org-protocol.desktop "$HOME/.local/share/applications/org-protocol.desktop"
+  xdg-mime default org-protocol.desktop x-scheme-handler/org-protocol
+fi
 # Firefox's preferences (README, "Firefox"), in the profile it opens. Firefox
 # makes its profile on first start, so a fresh machine links it on a re-run.
 firefox_profile="$("$REPO_DIR/firefox/profile.sh")"

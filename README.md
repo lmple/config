@@ -14,18 +14,38 @@ fits together: [docs/architecture.org](docs/architecture.org); one-time setup:
 ./check.sh                    # every check of this repo
 ```
 
-`deps.sh` knows Arch/EndeavourOS/Manjaro, Ubuntu 26.04 and Debian 13, and is
-safe to re-run (`--dry-run`, `--help`):
+`deps.sh` knows Arch/EndeavourOS/Manjaro, Ubuntu 26.04, Debian 13 and macOS
+([macOS](#macos)), and is safe to re-run (`--dry-run`, `--help`):
 
 | Flag | Adds |
 | --- | --- |
 | `--heavy` | TeX Live, LanguageTool (Arch), PlantUML: several GB |
-| `--firewall` | ufw: deny inbound, allow outbound |
-| `--clamav` | ClamAV (about 1 GB of RAM); `clamdscan --multiscan --fdpass <path>` |
-| `--llama` | llama.cpp, see [Local LLM](#local-llm) |
+| `--firewall` | ufw: deny inbound, allow outbound (Linux) |
+| `--clamav` | ClamAV (about 1 GB of RAM); `clamdscan --multiscan --fdpass <path>` (Linux) |
+| `--llama` | llama.cpp, see [Local LLM](#local-llm) (Linux) |
 | `--hyprland` | Hyprland, Waybar, hyprlock/hypridle, wofi, mako… (Arch) |
 | `--greeter` | greetd + tuigreet instead of SDDM (Arch) |
 | `--doom` | Doom Emacs + `doom install` |
+
+## macOS
+
+Untested on a Mac so far. On Apple Silicon (macOS 15+), `./deps.sh` installs
+Homebrew if it's missing, then the same base set as on Arch where macOS has
+it. The Linux desktop (Hyprland, Waybar, mako, the login screen), the local
+LLM, ufw, ClamAV and the notes' hourly backup stay Linux only: their flags
+skip with a warning.
+
+- Homebrew's installer asks for sudo and installs the Xcode Command Line
+  Tools first.
+- Emacs is emacs-plus's app (cask `emacs-plus-app`) in `/Applications`.
+  Cmd is Super, the left Option Meta; the right Option types characters
+  (`{ [ | ~` on a French keyboard).
+- The agents' alerts are macOS notifications.
+- Firefox comes from Homebrew. Its policies (the capture bookmarks) go
+  inside `Firefox.app`: rerun `./deps.sh` if an update removes them.
+- Ghostty also reads `ghostty/macos.ghostty`: font size 14, a title bar,
+  the left Option as Alt.
+- After switching palettes, restart Ghostty and Emacs.
 
 ## Emacs
 

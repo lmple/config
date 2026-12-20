@@ -3,7 +3,8 @@
 # install.sh to link user.js into; nothing when Firefox has never run.
 #   firefox/profile.sh [FIREFOX_DIR]
 # FIREFOX_DIR holds profiles.ini: ~/.config/mozilla/firefox since Firefox
-# moved to XDG, ~/.mozilla/firefox before.
+# moved to XDG, ~/.mozilla/firefox before, ~/Library/Application
+# Support/Firefox on macOS.
 set -euo pipefail
 
 die() {
@@ -15,6 +16,8 @@ root="${1:-}"
 if [[ -z "$root" ]]; then
   root="${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox"
   [[ -f "$root/profiles.ini" ]] || root="$HOME/.mozilla/firefox"
+  [[ -f "$root/profiles.ini" ]] || [[ "$(uname -s)" != Darwin ]] ||
+    root="$HOME/Library/Application Support/Firefox"
 fi
 ini="$root/profiles.ini"
 [[ -f "$ini" ]] || exit 0

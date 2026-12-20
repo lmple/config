@@ -30,8 +30,41 @@ refuse() {
   exit 2
 }
 
+# PATH, absolute, with every symlink resolved: GNU's realpath -m, which
+# macOS's realpath lacks. Parts that don't exist yet are kept as written;
+# . and .. apply where they stand, after the symlinks before them. A symlink
+# loop fails rather than guess.
+resolve() {
+  local rest=$1 out="" part target hops=0
+  while [[ -n "$rest" ]]; do
+    part=${rest%%/*}
+    if [[ "$rest" == */* ]]; then rest=${rest#*/}; else rest=""; fi
+    case "$part" in
+      "" | .) continue ;;
+      ..)
+        out=${out%/*}
+        continue
+        ;;
+    esac
+    if [[ -L "$out/$part" ]]; then
+      if ((++hops > 40)); then
+        printf 'secrets-guard: symlink loop at %s\n' "$out/$part" >&2
+        return 1
+      fi
+      target=$(readlink -- "$out/$part")
+      [[ "$target" == /* ]] || target="$out/$target"
+      rest="$target${rest:+/$rest}"
+      out=""
+    else
+      out="$out/$part"
+    fi
+  done
+  printf '%s\n' "${out:-/}"
+}
+
 # PATH as the tool reads it, made absolute and with symlinks resolved, then
-# compared to the directory; any encrypted file name counts too
+# compared to the directory; any encrypted file name counts too. Its callers
+# test it, which turns set -e off inside, so a failed resolve exits here.
 secret_path_p() {
   local path=$1 real secrets
   case "$path" in
@@ -40,8 +73,8 @@ secret_path_p() {
     /*) ;;
     *) path="${cwd:-$PWD}/$path" ;;
   esac
-  real=$(realpath -m -- "$path")
-  secrets=$(realpath -m -- "$SECRETS_DIR")
+  real=$(resolve "$path") || exit 1
+  secrets=$(resolve "$SECRETS_DIR") || exit 1
   [[ "$real" == "$secrets" || "$real" == "$secrets"/* ||
     "$real" == *.gpg || "$real" == *.age || "$path" == *.gpg || "$path" == *.age ]]
 }

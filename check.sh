@@ -6,8 +6,9 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
-logs="$(mktemp --directory)"
-trap 'rm --recursive --force "$logs"' EXIT
+# Short options: macOS's mktemp, rm, xargs and tail have no long ones
+logs="$(mktemp -d)"
+trap 'rm -rf "$logs"' EXIT
 
 names=()
 pids=()
@@ -28,7 +29,7 @@ files() {
 }
 
 shellcheck_all() {
-  files -z '*.sh' agents/agent-helper | xargs --null shellcheck
+  files -z '*.sh' agents/agent-helper | xargs -0 shellcheck
 }
 
 while IFS= read -r test; do
@@ -64,7 +65,7 @@ for i in "${!pids[@]}"; do
 done
 for i in "${failed[@]}"; do
   printf '\n== %s ==\n' "${names[$i]}"
-  tail --lines=40 "$logs/$i.log"
+  tail -n 40 "$logs/$i.log"
 done
 printf '\n%d checks, %d failed\n' "${#names[@]}" "${#failed[@]}"
 ((${#failed[@]} == 0))

@@ -1,0 +1,12 @@
+# Ghostty on macOS only: install.sh links it as os.ghostty, which
+# config.ghostty reads after itself, so these settings win (README, "macOS").
+
+# Retina: sizes are points there, and 10 is tiny
+font-size = 14
+
+# The left Option is Alt, for Emacs's Meta; the right one still types
+# characters ({ [ | ~ on a French keyboard), as in Emacs
+macos-option-as-alt = left
+
+# No Hyprland to tile it: a window with a title bar, like any Mac app's
+window-decoration = auto

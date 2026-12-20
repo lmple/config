@@ -204,6 +204,23 @@ def test_the_palette_accent_reaches_the_apps() -> None:
     assert '"rgba(eb883bff)"' in build.hyprland(t)
 
 
+def test_macos_gets_no_linux_desktop_files(tmp_path: Path) -> None:
+    for source, _ in build.TEMPLATES.values():
+        (tmp_path / source).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / source).write_text((build.REPO_DIR / source).read_text())
+    linux = build.render(theme(), [theme()], tmp_path, system="Linux")
+    macos = build.render(theme(), [theme()], tmp_path, system="Darwin")
+    desktop = {tmp_path / p for p in build.LINUX_ONLY}
+    assert desktop <= linux.keys()
+    assert macos.keys() == linux.keys() - desktop
+    assert {
+        tmp_path / "ghostty/theme",
+        tmp_path / "zsh-theme.zsh",
+        tmp_path / "starship.toml",
+        tmp_path / "doom/themes/ember-theme.el",
+    } <= macos.keys()
+
+
 def test_the_active_palette_drives_the_apps_and_every_palette_gets_an_emacs_theme(
     tmp_path: Path,
 ) -> None:

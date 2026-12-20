@@ -9,6 +9,10 @@ if [[ -o interactive && -t 1 && -z "${INSIDE_EMACS:-}" &&
     export TERM=xterm-256color
 fi
 
+# macOS: Homebrew's tools (starship, its bash 5) ahead of macOS's
+# own, before anything below runs them
+[[ -x /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
+
 # Path to Oh My Zsh installation
 export ZSH="$HOME/.oh-my-zsh"
 

@@ -19,16 +19,20 @@ usage() {
   cat <<'EOF'
 Usage: ./deps.sh [options]
 
-Without options, installs the base set: distro packages, oh-my-zsh, Node (NVM),
+Without options, installs the base set: distro packages (Homebrew's on macOS),
+oh-my-zsh, Node (NVM),
 the coding agents (Claude Code, pi), npm/pipx tools, uv, Lean,
 Quint and SDKMAN.
 
   --heavy       Also install TeX Live, LanguageTool, PlantUML (several GB)
-  --firewall    Also install and configure ufw (deny inbound, allow outbound)
+  --firewall    Also install and configure ufw (deny inbound, allow outbound;
+                Linux only)
   --clamav      Also install ClamAV and enable its signature updater and
                 scanning daemon (clamd, about 1 GB of RAM); scans are manual
+                (Linux only)
   --llama       Also install llama.cpp with the llama.app installer, on every
                 distro: CUDA/ROCm/Vulkan/CPU build into ~/.local/bin/llama
+                (Linux only)
   --hyprland    Also install the Hyprland desktop: Waybar, lock, idle, wifi
                 and power tools (Arch only)
   --greeter     Replace SDDM with greetd + tuigreet, a text login screen in
@@ -38,7 +42,7 @@ Quint and SDKMAN.
   --dry-run     Print the commands instead of running them
   -h, --help    Show this help
 
-DEPS_DISTRO=arch|ubuntu|debian overrides distro detection (useful with --dry-run).
+DEPS_DISTRO=arch|ubuntu|debian|macos overrides detection (useful with --dry-run).
 EOF
 }
 
@@ -79,6 +83,10 @@ detect_distro() {
     printf '%s\n' "$DEPS_DISTRO"
     return
   fi
+  if [[ "$(uname -s)" == Darwin ]]; then
+    printf 'macos\n'
+    return
+  fi
   local id
   # shellcheck source=/dev/null
   id="$(. /etc/os-release && printf '%s' "$ID")"
@@ -86,12 +94,14 @@ detect_distro() {
     arch | endeavouros | manjaro) printf 'arch\n' ;;
     ubuntu) printf 'ubuntu\n' ;;
     debian) printf 'debian\n' ;;
-    *) die "unsupported distro '$id' (set DEPS_DISTRO=arch|ubuntu|debian to force)" ;;
+    *) die "unsupported distro '$id' (set DEPS_DISTRO=arch|ubuntu|debian|macos to force)" ;;
   esac
 }
 
 pacman_install() { run sudo pacman -S --needed "$@"; }
 apt_install() { run sudo apt install "$@"; }
+brew_install() { run brew install "$@"; }
+brew_cask() { run brew install --cask "$@"; }
 
 # A Nerd Font that the distro doesn't package, from the latest release into
 # ~/.local/share/fonts/DIR; skipped once DIR exists.
@@ -199,6 +209,56 @@ pkgs_apt() {
   apt_install scrot
 }
 
+# macOS: the same set as on Arch where macOS has it, from Homebrew; none of
+# the Linux desktop (README, "macOS"). This script itself must run on
+# macOS's bash 3.2, which is all there is until Homebrew's bash is in.
+pkgs_brew() {
+  log "Homebrew packages"
+  # Homebrew's installer asks for sudo and installs the Xcode Command Line
+  # Tools (git, clang, make, python3), which builds need anyway. Downloaded
+  # first: pipefail can't see a failure inside $(...)
+  if ! command -v brew >/dev/null && [[ ! -x /opt/homebrew/bin/brew ]]; then
+    run_sh 'script="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" && /bin/bash -c "$script"'
+  fi
+  # For the steps after this one; zshrc puts it on PATH for every later shell
+  if [[ -x /opt/homebrew/bin/brew ]]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+  fi
+  # bash 4+, which agents/agent-helper needs: macOS ships 3.2, and with
+  # Homebrew first on PATH every `#!/usr/bin/env bash` script finds this one
+  brew_install bash wget
+  # Shell, as on Arch (macOS has zsh already)
+  brew_install starship pyenv direnv fzf ripgrep fd jq
+  # Terminal: Ghostty and Doom use JetBrainsMono Nerd Font; nerd-icons draws
+  # with Symbols Nerd Font Mono. macOS has its own colour emoji font.
+  # tmux, by hand, for a session that must outlive its window
+  brew_install tmux
+  brew_cask ghostty font-jetbrains-mono-nerd-font font-symbols-only-nerd-font firefox
+  brew_install lazygit gh
+  # Emacs: emacs-plus's prebuilt app (native compilation, Apple Silicon on
+  # macOS 15+), from its own tap, which Homebrew 6 only loads once trusted
+  run brew trust d12frosted/emacs-plus
+  run brew tap d12frosted/emacs-plus
+  brew_cask emacs-plus-app
+  # dired: macOS's ls has no --dired, Doom uses GNU's as gls when it's there
+  brew_install coreutils
+  # Rust from rustup's own installer: zshrc already puts ~/.cargo/bin on PATH
+  if [[ ! -x "$HOME/.cargo/bin/rustup" ]]; then
+    run_sh 'curl --proto =https --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path'
+  fi
+  run "$HOME/.cargo/bin/rustup" default stable
+  run "$HOME/.cargo/bin/rustup" component add rust-analyzer
+  # Languages: the LSP servers Arch packages come from npm (npm_globals), and
+  # clang from the Command Line Tools
+  brew_install pipx shellcheck shfmt
+  # Doom modules: spell (Homebrew's aspell has its dictionaries, French
+  # included), pass (with gnupg, which Emacs's secrets use too), graphviz,
+  # org +pandoc/+gnuplot, pdf (pdf-tools builds against poppler)
+  brew_install aspell gnupg pass graphviz pandoc gnuplot poppler pkgconf autoconf automake
+  # Doom web: tidy formats HTML
+  brew_install tidy-html5
+}
+
 oh_my_zsh() {
   log "oh-my-zsh"
   # --keep-zshrc: ~/.zshrc is this repo's zshrc (symlinked by install.sh) and
@@ -248,18 +308,26 @@ agents() {
   if [[ ! -x "$HOME/.local/bin/rtk" ]]; then
     run_sh 'curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh'
   fi
+  # Run in a session of its own, with no terminal to ask through. macOS has
+  # no setsid command: python3 (Command Line Tools) does the same call, then
+  # runs the installer in its place.
+  local detach='setsid -w'
+  if ! command -v setsid >/dev/null; then
+    detach="python3 -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])'"
+  fi
   # Codex's installer adds a PATH line to the shell's rc file when
   # ~/.local/bin isn't on PATH yet, and asks through /dev/tty whether to start
-  # Codex: the PATH given here and setsid leave it neither.
+  # Codex: the PATH given here and the detached session leave it neither.
   if [[ ! -x "$HOME/.local/bin/codex" ]]; then
-    run_sh 'curl -fsSL https://chatgpt.com/codex/install.sh | PATH="$HOME/.local/bin:$PATH" setsid -w sh'
+    run_sh "curl -fsSL https://chatgpt.com/codex/install.sh | PATH=\"\$HOME/.local/bin:\$PATH\" $detach sh"
   fi
   # pi needs Node 22.19+, so with NVM's on PATH rather than letting it install
   # its own. It asks through /dev/tty, not stdin, whether to add a PATH line
   # to ~/.zshrc (its duplicate check misses zshrc's $HOME form) and whether to
-  # start pi mid-install; setsid leaves it no terminal, so it asks neither.
+  # start pi mid-install; a new session leaves it no terminal, so it asks
+  # neither.
   if [[ ! -x "$HOME/.pi/agent/bin/pi" ]]; then
-    with_nvm 'curl -fsSL https://pi.dev/install.sh | setsid -w sh'
+    with_nvm "curl -fsSL https://pi.dev/install.sh | $detach sh"
   fi
   # pi's web search and page fetching (README, "pi"), pinned:
   # third-party code that runs inside pi, reviewed at this version. Bump the
@@ -279,7 +347,7 @@ npm_globals() {
   local distro=$1
   log "npm global packages"
   if [[ "$distro" != arch ]]; then
-    # Not packaged on Debian or Ubuntu
+    # Not packaged on Debian or Ubuntu; on macOS, kept the same as there
     with_nvm 'npm install -g bash-language-server typescript-language-server typescript prettier'
   fi
   # Quint and its language server
@@ -331,6 +399,7 @@ base() {
   case "$distro" in
     arch) pkgs_arch ;;
     ubuntu | debian) pkgs_apt "$distro" ;;
+    macos) pkgs_brew ;;
   esac
   oh_my_zsh
   nvm_node
@@ -348,9 +417,16 @@ base() {
 # asking which app. Firefox reads policies only from a system directory. Not
 # under WSL, where the browser is Windows'. A policies file already there
 # (an employer's) stops the script, to merge by hand.
+# On macOS, Firefox reads them from inside its app, which an update may
+# replace: rerun deps.sh then (README, "macOS").
 firefox_policies() {
   log "Firefox policies"
-  install_unless_different "$REPO_DIR/firefox/policies.json" /etc/firefox/policies/policies.json sudo
+  if [[ "$(uname -s)" == Darwin ]]; then
+    install_unless_different "$REPO_DIR/firefox/policies.json" \
+      /Applications/Firefox.app/Contents/Resources/distribution/policies.json
+  else
+    install_unless_different "$REPO_DIR/firefox/policies.json" /etc/firefox/policies/policies.json sudo
+  fi
 }
 
 # Put SRC at DEST (with sudo when the third argument is "sudo") unless DEST
@@ -359,7 +435,9 @@ firefox_policies() {
 install_unless_different() {
   local src=$1 dest=$2 sudo=${3:-}
   if [[ ! -e "$dest" ]]; then
-    run ${sudo:+"$sudo"} install -Dm644 "$src" "$dest"
+    # mkdir, then install: macOS's install has no -D
+    run ${sudo:+"$sudo"} mkdir -p "$(dirname "$dest")"
+    run ${sudo:+"$sudo"} install -m 644 "$src" "$dest"
   elif cmp -s "$src" "$dest"; then
     log "$dest already set"
   else
@@ -408,6 +486,11 @@ heavy() {
       perl-yaml-tiny perl-file-homedir
     # Grammar checking, PlantUML
     pacman_install languagetool plantuml
+  elif [[ "$distro" == macos ]]; then
+    # MacTeX without its GUI apps: the full TeX Live, latexmk, chktex and
+    # biber included
+    brew_cask mactex-no-gui
+    brew_install texlab languagetool plantuml
   else
     # texlive-full is the full TeX Live, every language included, and already
     # pulls in latexmk, chktex and biber
@@ -426,6 +509,10 @@ heavy() {
 firewall() {
   local distro=$1
   log "Firewall (ufw)"
+  if [[ "$distro" == macos ]]; then
+    warn "--firewall is Linux only; macOS has its own (System Settings, Network, Firewall); skipping"
+    return 0
+  fi
   if [[ "$distro" == arch ]]; then
     pacman_install ufw
     # EndeavourOS enables firewalld out of the box; two firewalls rewriting the
@@ -451,6 +538,10 @@ firewall() {
 clamav() {
   local distro=$1
   log "ClamAV"
+  if [[ "$distro" == macos ]]; then
+    warn "--clamav is Linux only (its daemon runs under systemd); skipping"
+    return 0
+  fi
   if [[ "$distro" == arch ]]; then
     pacman_install clamav
   else
@@ -471,7 +562,14 @@ clamav() {
 }
 
 llama() {
+  local distro=$1
   log "llama.cpp"
+  # The local model's services are systemd units (systemd/), which macOS
+  # doesn't have
+  if [[ "$distro" == macos ]]; then
+    warn "--llama is Linux only; skipping"
+    return 0
+  fi
   # llama.app's installer on every distro, Arch included: it picks the CUDA,
   # ROCm, Vulkan or CPU build itself, needs no sudo, and puts one `llama`
   # binary (llama serve, llama cli) in ~/.local/bin. That binary links no
@@ -588,8 +686,8 @@ main() {
 
   local distro
   distro="$(detect_distro)"
-  [[ "$distro" == arch || "$distro" == ubuntu || "$distro" == debian ]] ||
-    die "DEPS_DISTRO must be arch, ubuntu or debian"
+  [[ "$distro" == arch || "$distro" == ubuntu || "$distro" == debian || "$distro" == macos ]] ||
+    die "DEPS_DISTRO must be arch, ubuntu, debian or macos"
   log "Distro: $distro$("$DRY_RUN" && printf ' (dry run)')"
 
   # if, not `&&`: bash disables `set -e` inside a function called from a && list
@@ -597,7 +695,7 @@ main() {
   if "$want_heavy"; then heavy "$distro"; fi
   if "$want_firewall"; then firewall "$distro"; fi
   if "$want_clamav"; then clamav "$distro"; fi
-  if "$want_llama"; then llama; fi
+  if "$want_llama"; then llama "$distro"; fi
   if "$want_hyprland"; then hyprland "$distro"; fi
   if "$want_greeter"; then greeter "$distro"; fi
   if "$want_doom"; then doom; fi

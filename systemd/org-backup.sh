@@ -34,7 +34,8 @@ git add --all
 if git diff --cached --quiet; then
   log 'nothing changed'
 else
-  git commit --quiet --message="backup $(date --iso-8601=minutes) from $(uname --nodename)"
+  # date's format and uname -n: macOS's have no --iso-8601 or --nodename
+  git commit --quiet --message="backup $(date +%Y-%m-%dT%H:%M%z) from $(uname -n)"
   log 'committed'
 fi
 

@@ -47,19 +47,24 @@ expect 'a permission: its description first' \
   "state=blocked:app=codex:kind=permission:msg=$msg"
 if [[ -z "$(sent "$(event SessionStart)")" ]]; then pass 'other events: nothing'; else fail 'other events: nothing'; fi
 
-# As Codex runs it: in a session of its own (setsid), under a process that
-# has a terminal (script's): the sequence reaches that terminal
-out=$(script -qec "setsid -w bash -c 'echo \"\$1\" | \"\$2\" >/dev/null' _ '$(event Stop)' '$HOOK'" /dev/null)
-if [[ "$out" == *"$(osc state=done:app=codex)"* ]]; then
-  pass "without a terminal: to the ancestor's"
+# setsid and util-linux's script are Linux's: skipped on macOS
+if command -v setsid >/dev/null; then
+  # As Codex runs it: in a session of its own (setsid), under a process that
+  # has a terminal (script's): the sequence reaches that terminal
+  out=$(script -qec "setsid -w bash -c 'echo \"\$1\" | \"\$2\" >/dev/null' _ '$(event Stop)' '$HOOK'" /dev/null)
+  if [[ "$out" == *"$(osc state=done:app=codex)"* ]]; then
+    pass "without a terminal: to the ancestor's"
+  else
+    fail "without a terminal: to the ancestor's"
+  fi
+  # With no terminal anywhere, nothing to do, and no error
+  if setsid -w "$HOOK" <<<"$(event Stop)" >/dev/null 2>&1 </dev/null; then
+    pass 'no terminal at all: no error'
+  else
+    fail 'no terminal at all: no error'
+  fi
 else
-  fail "without a terminal: to the ancestor's"
-fi
-# With no terminal anywhere, nothing to do, and no error
-if setsid -w "$HOOK" <<<"$(event Stop)" >/dev/null 2>&1 </dev/null; then
-  pass 'no terminal at all: no error'
-else
-  fail 'no terminal at all: no error'
+  printf 'skip without a terminal: no setsid here\n'
 fi
 
 if ((failures)); then
