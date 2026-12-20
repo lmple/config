@@ -56,6 +56,69 @@ first. `org-agenda-file-regexp' only matches plain .org files."
 ;; Before org loads, so Doom, which sets it only when unset, keeps this
 (setq org-agenda-files (my/notes-agenda-files))
 
+;;; Capture from Firefox
+
+;; Two bookmarks in Firefox send the page here through org-protocol, which
+;; Doom loads when emacsclient gets such a link (doom/org-protocol.desktop
+;; hands it the link): roam-note opens the page's own note, roam-today clips
+;; the page into today's note. What was selected on the page comes quoted.
+
+(defun my/notes-quote (text)
+  "TEXT, the selection on a page, as an Org quote block; \"\" when empty."
+  (if (string-blank-p (or text ""))
+      ""
+    (format "#+begin_quote\n%s\n#+end_quote\n" (string-trim text))))
+
+;; A page's note, tied to its URL by org-roam (ROAM_REFS): capturing the page
+;; again adds to the same note.
+(setq org-roam-capture-ref-templates
+      '(("r" "page" plain "%i%?"
+         :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org" "#+title: ${title}\n")
+         :unnarrowed t)))
+
+(defconst my/notes-clip-template
+  `("w" "page" entry "* %<%H:%M> %a\n%i"
+    :target ,my/notes-daily-target
+    :immediate-finish t)
+  "A clip of a page in today's note: the time, a link to the page, the
+selection. Done at once, so the browser keeps the focus.")
+
+(defun my/notes-protocol-note (info)
+  "Open org-protocol://roam-note's page (INFO's :ref) in its own note.
+org-roam's roam-ref, with the selection (:body) quoted."
+  (require 'org-roam-protocol)
+  (org-roam-protocol-open-ref
+   (list :template "r"
+         :ref (plist-get info :ref)
+         :title (plist-get info :title)
+         :body (my/notes-quote (plist-get info :body)))))
+
+(defun my/notes-protocol-today (info)
+  "Clip org-protocol://roam-today's page (INFO's :url) into today's note.
+INFO comes decoded by org-protocol."
+  (require 'org-roam-dailies)
+  (let* ((url (or (plist-get info :url) (user-error "roam-today: no url")))
+         (title (plist-get info :title))
+         (description (if (string-blank-p (or title "")) url title)))
+    (org-link-store-props :link url
+                          :description description
+                          :annotation (org-link-make-string url description)
+                          :initial (my/notes-quote (plist-get info :body)))
+    ;; As org-protocol's own capture: the link above is %a, not the
+    ;; buffer Emacs happens to be in
+    (let ((org-capture-link-is-already-stored t)
+          (org-roam-dailies-capture-templates (list my/notes-clip-template)))
+      (org-roam-dailies-capture-today nil "w"))
+    (message "Clipped to today's note: %s" description))
+  ;; No file for emacsclient to open
+  nil)
+
+(with-eval-after-load 'org-protocol
+  (add-to-list 'org-protocol-protocol-alist
+               '("roam-note" :protocol "roam-note" :function my/notes-protocol-note))
+  (add-to-list 'org-protocol-protocol-alist
+               '("roam-today" :protocol "roam-today" :function my/notes-protocol-today)))
+
 ;;; Secrets stay out of org-roam
 
 ;; Only gptel on the local model reads the secrets (README, "Secrets").

@@ -184,6 +184,8 @@ org-roam notes under `~/org/roam`, on each machine (`doom/lisp/notes.el`).
 | `C-c n r i`, `C-c n r r` | link a note here; its backlinks |
 | `C-c n a` | the agenda, over `~/org` and the notes |
 | `M-x my/notes-search` | search the notes by meaning |
+| Firefox bookmark "Note this page" | the page's own note, made the first time, the selection quoted |
+| Firefox bookmark "Clip to today" | a link to the page in today's note, the selection quoted |
 
 - gptel adds to today's note or creates one when asked, and remembers facts
   across chats in `~/org/memory.org` (yours to edit; past 6000 characters it

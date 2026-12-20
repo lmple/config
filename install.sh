@@ -65,6 +65,10 @@ link systemd/llama-embed.service "$HOME/.config/systemd/user/llama-embed.service
 link systemd/org-backup.sh "$HOME/.local/bin/org-backup"
 link systemd/org-backup.service "$HOME/.config/systemd/user/org-backup.service"
 link systemd/org-backup.timer "$HOME/.config/systemd/user/org-backup.timer"
+# org-protocol links (Firefox's capture bookmarks, README "Second brain") go
+# to the Emacs daemon; xdg-mime records the choice in ~/.config/mimeapps.list
+link doom/org-protocol.desktop "$HOME/.local/share/applications/org-protocol.desktop"
+xdg-mime default org-protocol.desktop x-scheme-handler/org-protocol
 # Firefox's preferences (README, "Firefox"), in the profile it opens. Firefox
 # makes its profile on first start, so a fresh machine links it on a re-run.
 firefox_profile="$("$REPO_DIR/firefox/profile.sh")"

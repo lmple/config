@@ -340,7 +340,17 @@ base() {
   toolchains
   sdkman
   # if, not `&&`: bash disables `set -e` inside a function called from a && list
-  if is_wsl; then wsl_setup "$distro"; fi
+  if is_wsl; then wsl_setup "$distro"; else firefox_policies; fi
+}
+
+# Firefox's policies (README, "Second brain"): the capture bookmarks on a
+# toolbar shown on every page, and org-protocol links handed to Emacs without
+# asking which app. Firefox reads policies only from a system directory. Not
+# under WSL, where the browser is Windows'. A policies file already there
+# (an employer's) stops the script, to merge by hand.
+firefox_policies() {
+  log "Firefox policies"
+  install_unless_different "$REPO_DIR/firefox/policies.json" /etc/firefox/policies/policies.json sudo
 }
 
 # Put SRC at DEST (with sudo when the third argument is "sudo") unless DEST

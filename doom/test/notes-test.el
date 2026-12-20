@@ -96,6 +96,67 @@
         (should (string-match-p (concat "^#\\+title: " (regexp-quote title)) text))
         (should (string-match-p (concat "^#\\+filetags: " tag) text))))))
 
+;;; Capture from Firefox, through the links its bookmarks open
+
+(require 'org-protocol)
+
+(defun my/test-protocol (protocol &rest params)
+  "Open org-protocol://PROTOCOL?PARAMS as emacsclient would hand it over:
+PARAMS are (KEY . VALUE), each value encoded as the bookmark's
+encodeURIComponent does."
+  (org-protocol-check-filename-for-protocol
+   (concat "org-protocol://" protocol "?"
+           (mapconcat (pcase-lambda (`(,key . ,value))
+                        (concat key "=" (url-hexify-string value)))
+                      params
+                      "&"))
+   nil nil))
+
+(defun my/test-notes-with (text)
+  "The notes outside daily/ whose text contains TEXT."
+  (seq-filter (lambda (file)
+                (and (not (string-match-p "/daily/" file))
+                     (string-search text (my/test-file-text file))))
+              (directory-files-recursively org-roam-directory "\\.org\\'")))
+
+(ert-deftest my/notes-quote-only-a-selection ()
+  (should (equal (my/notes-quote "  a line \n") "#+begin_quote\na line\n#+end_quote\n"))
+  (should (equal (my/notes-quote "") ""))
+  (should (equal (my/notes-quote nil) "")))
+
+(ert-deftest my/notes-clip-goes-to-today ()
+  (my/test-protocol "roam-today" '("url" . "https://example.org/a?b=1&c=2")
+                    '("title" . "Some & page") '("body" . "the quoted bit"))
+  (let ((text (my/test-file-text (my/test-today-file))))
+    (should (string-match-p
+             (regexp-quote "[[https://example.org/a?b=1&c=2][Some & page]]") text))
+    (should (string-match-p "^\\* [0-9][0-9]:[0-9][0-9] \\[\\[https://example.org/a" text))
+    (should (string-match-p "#\\+begin_quote\nthe quoted bit\n#\\+end_quote" text)))
+  ;; Done at once: no capture left waiting
+  (should-not (get-buffer "CAPTURE-*")))
+
+(ert-deftest my/notes-clip-without-selection-or-title ()
+  (my/test-protocol "roam-today" '("url" . "https://example.org/bare"))
+  (let ((text (my/test-file-text (my/test-today-file))))
+    (should (string-match-p
+             (regexp-quote "[[https://example.org/bare][https://example.org/bare]]") text))))
+
+(ert-deftest my/notes-page-note-made-then-reused ()
+  (my/test-protocol "roam-note" '("ref" . "https://example.org/paper")
+                    '("title" . "A paper") '("body" . "first quote"))
+  (insert "my thoughts")
+  (org-capture-finalize)
+  (my/test-protocol "roam-note" '("ref" . "https://example.org/paper")
+                    '("title" . "A paper") '("body" . "second quote"))
+  (org-capture-finalize)
+  (let ((files (my/test-notes-with "https://example.org/paper")))
+    (should (= (length files) 1))
+    (let ((text (my/test-file-text (car files))))
+      (should (string-match-p "^#\\+title: A paper" text))
+      (should (string-match-p ":ROAM_REFS: https://example.org/paper" text))
+      (should (string-match-p "first quote\n#\\+end_quote\nmy thoughts" text))
+      (should (string-match-p "second quote" text)))))
+
 ;;; Secrets stay out of org-roam
 
 (defun my/test-write (file text)

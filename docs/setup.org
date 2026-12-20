@@ -143,6 +143,11 @@ nvidia-smi --query-gpu=memory.used,memory.total --format=csv
    in an agent the user services see, or an HTTPS credential helper. The
    encrypted secrets are backed up too: keep an offline copy of your GPG key,
    without which they can't be read.
+5. Capture from Firefox: =./install.sh= makes Emacs the handler of
+   =org-protocol= links, and =deps.sh= puts the two bookmarks on Firefox's
+   toolbar (=/etc/firefox/policies/policies.json=, then restart Firefox;
+   =about:policies= lists them). The first time on a site, Firefox asks
+   whether it may open the link: tick "Always allow".
 
 * Secrets
 :PROPERTIES:
