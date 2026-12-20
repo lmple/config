@@ -48,10 +48,6 @@ run "theme: ruff format" theme ruff format --check .
 run "theme: mypy" theme mypy build.py test_build.py
 run "theme: outputs up to date" theme ./build.py --check
 run "document-project: pytest" agents/skills/document-project pytest --quiet
-run "toml: pytest" agents pytest --quiet test_merge_toml.py
-run "toml: ruff" agents ruff check merge_toml.py test_merge_toml.py
-run "toml: ruff format" agents ruff format --check merge_toml.py test_merge_toml.py
-run "toml: mypy" agents mypy --strict merge_toml.py test_merge_toml.py
 run "installer: pytest" . python3 -m pytest --quiet installer
 run "installer: ruff" . ruff check bootstrap.py installer
 run "installer: ruff format" . ruff format --check bootstrap.py installer

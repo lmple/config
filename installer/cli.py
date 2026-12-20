@@ -31,7 +31,7 @@ def _list(offered: tuple[steps.Step, ...], done: frozenset[str]) -> str:
     )
 
 
-def _confirm(commands: list[plan.Command]) -> bool:
+def _confirm(commands: list[plan.LinkConfigs | plan.Command]) -> bool:
     print("It will run:\n")
     print("\n".join(f"  {command}" for command in commands))
     return input("\nEnter runs them, q quits: ").strip().lower() != "q"
@@ -71,10 +71,10 @@ def main(argv: list[str], repo: str) -> int:
         if picked is None:
             return 0
         selected = picked
-    commands = plan.plan(selected, args.dry_run)
+    commands = plan.plan(selected, here, probe, args.dry_run)
     if not commands:
         print("Nothing ticked: nothing to do.")
         return 0
     if not asked and not _confirm(commands):
         return 0
-    return plan.run(commands, Path(repo), args.dry_run)
+    return plan.run(commands, args.dry_run)

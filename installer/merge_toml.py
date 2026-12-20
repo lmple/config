@@ -1,12 +1,9 @@
-#!/usr/bin/env python3
 """Merge one TOML file into another, the first one's values winning.
 
-install.sh's merge_toml, for a file the app writes to as well (Codex's
-config.toml), where a link would carry one machine's settings to the
-others: merge_json does the same for JSON. Tables merge key by key,
+For a file the app writes to as well (Codex's config.toml), where a link
+would carry one machine's settings to the others: installer/links.py's JSON
+merge does the same for JSON, with merge() below. Tables merge key by key,
 anything else is replaced.
-
-    merge_toml.py SRC DEST
 
 The standard library reads TOML but doesn't write it, so DEST is written
 whole from its parsed form, then read back to check: comments in it are
@@ -20,7 +17,6 @@ import json
 import math
 import os
 import re
-import sys
 import tempfile
 import tomllib
 from pathlib import Path
@@ -151,16 +147,3 @@ def merge_file(src: Path, dest: Path, home: str) -> None:
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
-
-
-def main(argv: list[str]) -> int:
-    """Run as merge_toml.py SRC DEST."""
-    if len(argv) != 3:
-        print("usage: merge_toml.py SRC DEST", file=sys.stderr)
-        return 2
-    merge_file(Path(argv[1]), Path(argv[2]), str(Path.home()))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))

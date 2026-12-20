@@ -1,0 +1,171 @@
+"""The links plan per system, and applying it to a made-up home."""
+
+from __future__ import annotations
+
+import json
+import stat
+from collections.abc import Sequence
+from pathlib import Path
+
+import pytest
+
+from installer import links
+from installer.links import Link, LinkError, MergeJson, Note, PrivateDirs, Run
+from installer.steps import Probe
+from installer.system import System
+
+REPO = Path(__file__).resolve().parents[2]
+ARCH = System("arch", False)
+MAC = System("macos", False)
+
+
+def probe(home: Path, *tools: str) -> Probe:
+    """A home with nothing in it, and only TOOLS on the PATH."""
+    bin_dir = home / "bin"
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    for tool in tools:
+        (bin_dir / tool).touch(mode=0o755)
+    # Rooted in the home, so that the real sbin's tools aren't seen
+    return Probe(repo=REPO, home=home, root=home, path=("/bin",))
+
+
+def dests(actions: list[links.Action]) -> set[str]:
+    return {str(a.dest) for a in actions if isinstance(a, Link)}
+
+
+def test_every_link_points_at_something_in_the_repo(tmp_path: Path) -> None:
+    for system in (ARCH, MAC):
+        for action in links.plan(system, probe(tmp_path)):
+            if isinstance(action, Link | MergeJson):
+                assert (REPO / action.src).exists(), action.src
+
+
+def test_linux_gets_the_desktop_and_the_services(tmp_path: Path) -> None:
+    found = dests(links.plan(ARCH, probe(tmp_path)))
+    assert str(tmp_path / ".config/hypr") in found
+    assert str(tmp_path / ".config/systemd/user/org-backup.timer") in found
+    assert str(REPO / "ghostty/os.ghostty") not in found
+
+
+def test_a_mac_gets_its_ghostty_settings_and_no_desktop(tmp_path: Path) -> None:
+    found = dests(links.plan(MAC, probe(tmp_path)))
+    assert str(REPO / "ghostty/os.ghostty") in found
+    assert not any("hypr" in d or "systemd" in d for d in found)
+
+
+def test_xdg_mime_once_it_is_installed(tmp_path: Path) -> None:
+    before = links.plan(ARCH, probe(tmp_path))
+    assert any(isinstance(a, Note) and "xdg-mime" in a.text for a in before)
+    assert not any(isinstance(a, Run) and a.argv[0] == "xdg-mime" for a in before)
+    after = links.plan(ARCH, probe(tmp_path, "xdg-mime"))
+    assert any(isinstance(a, Run) and a.argv[0] == "xdg-mime" for a in after)
+
+
+def test_the_agent_reload_only_with_gnupg(tmp_path: Path) -> None:
+    def reloads(actions: list[links.Action]) -> bool:
+        return any(isinstance(a, Run) and a.argv[0] == "gpgconf" for a in actions)
+
+    assert not reloads(links.plan(MAC, probe(tmp_path)))
+    assert reloads(links.plan(MAC, probe(tmp_path, "gpgconf")))
+
+
+def test_user_js_once_firefox_has_a_profile(tmp_path: Path) -> None:
+    before = links.plan(ARCH, probe(tmp_path))
+    assert any(isinstance(a, Note) and "Firefox" in a.text for a in before)
+    root = tmp_path / ".config/mozilla/firefox"
+    (root / "p").mkdir(parents=True)
+    (root / "profiles.ini").write_text("[InstallAAAA]\nDefault=p\n")
+    assert str(root / "p/user.js") in dests(links.plan(ARCH, probe(tmp_path)))
+
+
+def test_the_private_directories_come_before_their_contents(tmp_path: Path) -> None:
+    actions = links.plan(ARCH, probe(tmp_path))
+    private = next(i for i, a in enumerate(actions) if isinstance(a, PrivateDirs))
+    agent = next(
+        i
+        for i, a in enumerate(actions)
+        if isinstance(a, Link) and a.dest.name == "gpg-agent.conf"
+    )
+    assert private < agent
+
+
+class Recorder:
+    def __init__(self) -> None:
+        self.ran: list[tuple[str, ...]] = []
+
+    def __call__(self, argv: Sequence[str]) -> None:
+        self.ran.append(tuple(argv))
+
+
+def test_a_fresh_home_gets_everything(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    actions = links.plan(ARCH, probe(home, "xdg-mime"))
+    execute = Recorder()
+    said: list[str] = []
+    links.apply(actions, REPO, said.append, execute)
+    assert (home / ".config/doom").resolve() == REPO / "doom"
+    assert (home / ".claude/hooks/push-guard.sh").resolve() == (
+        REPO / "agents/hooks/push-guard.sh"
+    )
+    assert stat.S_IMODE((home / ".gnupg").stat().st_mode) == 0o700
+    assert json.loads((home / ".pi/agent/settings.json").read_text()) == json.loads(
+        (REPO / "pi/settings.json").read_text()
+    )
+    assert (home / ".codex/config.toml").exists()
+    assert [argv[0] for argv in execute.ran] == [
+        "xdg-mime",
+        str(REPO / "theme/build.py"),
+    ]
+    assert said == [str(a) for a in actions]
+
+
+def test_running_it_again_changes_nothing(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    actions = links.plan(MAC, probe(home))
+    links.apply(actions, REPO, lambda _: None, Recorder())
+    links.apply(actions, REPO, lambda _: None, Recorder())
+    assert (home / ".config/doom").resolve() == REPO / "doom"
+
+
+def test_a_symlink_is_replaced(tmp_path: Path) -> None:
+    dest = tmp_path / "zshrc"
+    dest.symlink_to(tmp_path / "elsewhere")
+    links.apply([Link("zshrc", dest)], REPO, lambda _: None)
+    assert dest.resolve() == REPO / "zshrc"
+
+
+def test_a_real_file_stops_everything(tmp_path: Path) -> None:
+    taken = tmp_path / "zshrc"
+    taken.write_text("mine")
+    after = tmp_path / "starship.toml"
+    with pytest.raises(LinkError, match="is not a symlink"):
+        links.apply(
+            [Link("zshrc", taken), Link("starship.toml", after)], REPO, lambda _: None
+        )
+    assert taken.read_text() == "mine"
+    assert not after.exists()
+
+
+def test_merge_json_keeps_the_app_s_keys_and_the_mode(tmp_path: Path) -> None:
+    src = tmp_path / "src.json"
+    src.write_text('{"theme": "dark", "nested": {"a": 1}}')
+    dest = tmp_path / "out/settings.json"
+    dest.parent.mkdir()
+    dest.write_text('{"model": "local", "theme": "light", "nested": {"b": 2}}')
+    dest.chmod(0o600)
+    links.apply([MergeJson("src.json", dest)], tmp_path, lambda _: None)
+    assert json.loads(dest.read_text()) == {
+        "model": "local",
+        "theme": "dark",
+        "nested": {"a": 1, "b": 2},
+    }
+    assert stat.S_IMODE(dest.stat().st_mode) == 0o600
+
+
+def test_merge_json_copies_when_there_is_nothing_yet(tmp_path: Path) -> None:
+    src = tmp_path / "src.json"
+    src.write_text('{"theme": "dark"}')
+    dest = tmp_path / "new/dir/settings.json"
+    links.apply([MergeJson("src.json", dest)], tmp_path, lambda _: None)
+    assert json.loads(dest.read_text()) == {"theme": "dark"}
+    assert stat.S_IMODE(dest.stat().st_mode) == 0o644

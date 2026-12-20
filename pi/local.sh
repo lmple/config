@@ -5,7 +5,7 @@
 #
 # pi's built-in llama.cpp provider counts as set up once LLAMA_BASE_URL is
 # set; its key comes from pi/models.json (linked into ~/.pi/agent by
-# install.sh), which reads the key file, so the key is never in the
+# bootstrap.py), which reads the key file, so the key is never in the
 # environment. A `/login llama.cpp` in pi would store a key that wins over
 # the file, so don't. This also picks the model, as gptel does
 # (my/gptel-llama-server-models in doom/lisp/llm.el): a preset, the loaded one

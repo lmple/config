@@ -1,5 +1,5 @@
 // Firefox preferences every machine shares, linked into the profile Firefox
-// opens by install.sh (firefox/profile.sh finds it). Firefox reads this file
+// opens by bootstrap.py (installer/firefox.py finds it). Firefox reads this file
 // at each start and its values win over about:config; a line taken out here
 // leaves its last value in prefs.js until reset in about:config.
 

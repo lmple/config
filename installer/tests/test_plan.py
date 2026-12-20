@@ -1,72 +1,94 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
-from installer.plan import Command, plan, run
+import pytest
+
+from installer.plan import Command, LinkConfigs, plan, run
+from installer.steps import Probe
+from installer.system import System
+
+PROBE = Probe(repo=Path("/repo"), home=Path("/home/me"))
+ARCH = System("arch", False)
 
 
-def argvs(commands: list[Command]) -> list[str]:
-    return [str(command) for command in commands]
+def names(items: list[LinkConfigs | Command]) -> list[str]:
+    return [str(item) for item in items]
 
 
 def test_everything() -> None:
-    assert argvs(plan({"links", "base", "doom", "heavy", "greeter"})) == [
-        "./install.sh",
+    items = plan({"links", "base", "doom", "heavy", "greeter"}, ARCH, PROBE)
+    assert names(items) == [
+        "link the configs",
         "./deps.sh --heavy --greeter --doom",
-        "./install.sh",
+        "link the configs",
     ]
 
 
 def test_without_the_base_set() -> None:
-    assert argvs(plan({"doom"})) == ["./deps.sh --skip-base --doom"]
+    assert names(plan({"doom"}, ARCH, PROBE)) == ["./deps.sh --skip-base --doom"]
 
 
 def test_the_configs_alone_link_once() -> None:
-    assert argvs(plan({"links"})) == ["./install.sh"]
+    assert names(plan({"links"}, ARCH, PROBE)) == ["link the configs"]
 
 
 def test_nothing() -> None:
-    assert plan(set()) == []
+    assert plan(set(), ARCH, PROBE) == []
 
 
-def test_a_dry_run_runs_only_deps_sh() -> None:
-    commands = plan({"links", "base"}, dry_run=True)
-    assert argvs(commands) == ["./install.sh", "./deps.sh --dry-run", "./install.sh"]
-    assert [c.in_dry_run for c in commands] == [False, True, False]
+def test_deps_sh_runs_in_the_repo() -> None:
+    items = plan({"base"}, ARCH, PROBE, dry_run=True)
+    assert items == [Command(("./deps.sh", "--dry-run"), Path("/repo"))]
 
 
-class Recorder:
-    def __init__(self, codes: dict[str, int]) -> None:
-        self.codes = codes
-        self.ran: list[str] = []
+@dataclass(frozen=True)
+class Fake:
+    name: str
+    code: int = 0
+    in_dry_run: bool = True
 
-    def __call__(self, argv: Sequence[str], cwd: Path) -> int:
-        self.ran.append(" ".join(argv))
-        return self.codes.get(" ".join(argv), 0)
+    def __str__(self) -> str:
+        return self.name
+
+    def execute(self, dry_run: bool) -> int:
+        ran.append((self.name, dry_run))
+        return self.code
 
 
-def test_run_stops_at_the_first_failure(tmp_path: Path) -> None:
+ran: list[tuple[str, bool]] = []
+
+
+def test_run_stops_at_the_first_failure() -> None:
+    ran.clear()
     said: list[str] = []
-    execute = Recorder({"./deps.sh": 3})
-    code = run(plan({"links", "base"}), tmp_path, execute=execute, say=said.append)
+    code = run([Fake("a"), Fake("b", 3), Fake("c")], say=said.append)  # type: ignore[list-item]
     assert code == 3
-    assert execute.ran == ["./install.sh", "./deps.sh"]
-    assert said[-1].split("\n")[1:] == [
-        "ok  ./install.sh",
-        "FAIL (3)  ./deps.sh",
-        "skipped  ./install.sh",
-    ]
+    assert ran == [("a", False), ("b", False)]
+    assert said[-1].split("\n")[1:] == ["ok  a", "FAIL (3)  b", "skipped  c"]
 
 
-def test_a_dry_run_shows_what_it_skips(tmp_path: Path) -> None:
+def test_a_dry_run_shows_what_it_skips() -> None:
+    ran.clear()
     said: list[str] = []
-    execute = Recorder({})
-    commands = plan({"links", "base"}, dry_run=True)
-    assert run(commands, tmp_path, True, execute, said.append) == 0
-    assert execute.ran == ["./deps.sh --dry-run"]
-    assert said[-1].split("\n")[1:] == [
-        "would run  ./install.sh",
-        "ok  ./deps.sh --dry-run",
-        "would run  ./install.sh",
-    ]
+    items = [Fake("a", in_dry_run=False), Fake("b")]
+    assert run(items, True, said.append) == 0  # type: ignore[arg-type]
+    assert ran == [("b", True)]
+    assert said[-1].split("\n")[1:] == ["would run  a", "ok  b"]
+
+
+def test_a_dry_run_of_the_links_prints_them(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    item = LinkConfigs(System("macos", False), Probe(repo=Path("/repo"), home=tmp_path))
+    assert item.execute(dry_run=True) == 0
+    out = capsys.readouterr().out
+    assert f"would link {tmp_path}/.zshrc -> zshrc" in out
+    assert not (tmp_path / ".zshrc").exists()
+
+
+def test_a_link_in_the_way_fails_the_item(tmp_path: Path) -> None:
+    (tmp_path / ".zshrc").write_text("mine")
+    item = LinkConfigs(System("macos", False), Probe(repo=Path("/repo"), home=tmp_path))
+    assert item.execute(dry_run=False) == 1

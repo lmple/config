@@ -6,8 +6,8 @@ meet, the agents' own setup (Claude Code, pi cloud or local, and Codex), and one
 palette that colours all of it. The [[file:../README.md][README]] is the user's guide; this is the
 map of how the parts hold together.
 
-A fresh machine runs [[file:../install.sh][install.sh]], which links each directory into
-=~= and =~/.config=, then =deps.sh=, which installs what they need. From then
+A fresh machine runs [[file:../bootstrap.py][bootstrap.py]], which links each directory into
+=~= and =~/.config= and installs what they need. From then
 on the repo /is/ the live config: editing a file here changes the machine.
 Hyprland starts the session, Waybar, mako and the Emacs daemon; Emacs runs
 project terminals and agents, which end with it while the agents can resume
@@ -27,14 +27,17 @@ The flows that cross the most parts are in [[file:flows.org][flows.org]].
 Gets a machine from nothing to this config, safely re-runnable.
 
 - =bootstrap.py= is the one entry point: a curses menu of the steps this
-  system offers, or flags. Each step's plan is data ([[file:../installer/plan.py::27][plan.py:27]]),
-  printed by a dry run and checked per system by the tests. For now the
-  plan runs =install.sh= and =deps.sh=, which move into =installer/= next.
+  system offers, or flags. The work is planned as data first
+  ([[file:../installer/links.py::89][links.py:89]]), printed by a dry run and checked per system by
+  the tests. The packages still come from =deps.sh=, which moves into
+  =installer/= next.
   It runs on a fresh Mac's Python 3.9 just long enough to install
   Homebrew's and start again under it ([[file:../bootstrap.py::52][bootstrap.py:52]]).
-- =install.sh= only links: its =link= function replaces a symlink but stops
-  on a real file or directory ([[file:../install.sh::14][install.sh:14]]), so a re-run never
-  destroys anything. It ends by building the theme ([[file:../install.sh::150][install.sh:150]]),
+- =installer/links.py= only links: a link replaces a symlink but stops on a
+  real file or directory ([[file:../installer/links.py::231][links.py:231]]), so a re-run never destroys
+  anything. It is planned again when it runs, so its second pass, after
+  =deps.sh=, sees the tools the base set installed (=xdg-mime=, GnuPG).
+  It ends by building the theme ([[file:../installer/links.py::211][links.py:211]]),
   because every generated colour file is gitignored: a fresh clone has none.
 - =deps.sh= detects the distro and installs per flag (=--doom=, =--llama=,
   =--hyprland=...); it also registers Emacs's MCP server with Claude Code and
@@ -42,8 +45,8 @@ Gets a machine from nothing to this config, safely re-runnable.
 - A config the app also writes to (Codex's =config.toml=, pi's
   =settings.json=) is merged, never linked: the repo's keys win, the app's
   own (trusted projects, hook trust) stay. =merge_toml.py= checks the file
-  reads back the same before it replaces it ([[file:../install.sh::96][install.sh:96]]).
-- Order matters: =install.sh= first, since =deps.sh --doom= needs
+  reads back the same before it replaces it ([[file:../installer/merge_toml.py::131][merge_toml.py:131]]).
+- Order matters: the links first, since =deps.sh --doom= needs
   =~/.config/doom= linked.
 - =check.sh= runs every check at once. It finds the tests by name, those not
   committed yet included, so a new test runs without being listed anywhere.
@@ -84,8 +87,8 @@ on every reload rebuilds the theme and tells Waybar and mako to reload
 - =hyprctl reload= is the "apply the theme" button for the whole desktop.
 - Firefox is configured from the repo without touching its profile's own
   files: =user.js= (telemetry, Pocket, sponsored content off) is linked into
-  the profile it opens, which =firefox/profile.sh= finds from =profiles.ini=
-  ([[file:../install.sh::73][install.sh:73]]): an install's =Default= wins over the profile manager's.
+  the profile it opens, which =installer/firefox.py= finds from =profiles.ini=
+  ([[file:../installer/firefox.py::23][firefox.py:23]]): an install's =Default= wins over the profile manager's.
   The capture bookmarks come from =policies.json=, which Firefox reads only
   from =/etc=, so =deps.sh= installs it and stops at one already there.
   *Pitfall*: the protocol policy takes no wildcard origin, so Firefox still
@@ -130,7 +133,7 @@ one file per topic from =doom/lisp/= with =my/load!=.
 - =notes.el= is the second brain: org-roam notes under =~/org/roam=, a daily
   note per day, capture templates and one agenda over the notes' TODOs. The
   notes stay on their machine; only the code is shared. =org-backup.sh=,
-  run hourly by a systemd timer ([[file:../install.sh::64][install.sh:64]] links it), commits
+  run hourly by a systemd timer ([[file:../installer/links.py::123][links.py:123]] links it), commits
   =~/org= and pushes it to its own remote. *Invariant*: it only ever
   touches =~/org='s own repository, never one around it, and a failure
   reaches the desktop, since a silent backup failure is the one that loses
@@ -244,7 +247,7 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
   ([[file:../agents/agent-helper::84][agent-helper:84]]); its report lands in =done/=
   atomically, for Emacs to deliver ([[file:../agents/agent-helper::154][agent-helper:154]]).
 - =codex/= sets Codex up like Claude Code, merged into
-  =~/.codex/config.toml= ([[file:../install.sh::165][install.sh:165]]). Its sandbox denies the same
+  =~/.codex/config.toml= ([[file:../installer/links.py::222][links.py:222]]). Its sandbox denies the same
   credential paths Claude's Read rules do, and a test keeps the two lists
   equal; paths only, because a pattern makes Codex scan the workspace at
   start and fail on any unreadable directory. The patterns (encrypted files,
@@ -277,8 +280,8 @@ pi's own setup, on a cloud model or the local one.
   ([[file:../pi/local.sh::94][local.sh:94]]) and adds =guard.ts=, gptel's tool rules, since a small
   local model is easier to mislead; it shares gptel's memory file.
 - =settings.json= holds what every machine shares, today the compaction
-  for the local models' small windows. =install.sh= merges it into each
-  machine's own settings rather than linking it ([[file:../install.sh::105][install.sh:105]]), since
+  for the local models' small windows. =bootstrap.py= merges it into
+  each machine's own settings rather than linking it ([[file:../installer/links.py::175][links.py:175]]), since
   that file also holds the machine's default model and pi's markers.
   *Why the numbers*: pi caps an answer at the context left after a fixed
   4096-token margin, and by default compacts only within 16k tokens of the

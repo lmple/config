@@ -1,12 +1,12 @@
 # Config repo
 
-`install.sh` links each part into place, so the files under `~/.config`,
+`./bootstrap.py --links` links each part into place, so the files under `~/.config`,
 `~/.claude` (settings, CLAUDE.md, AGENTS.md, hooks, skills, subagents),
 `~/.pi` and `~/.codex` (AGENTS.md, hooks) are symlinks into this repo:
 editing them edits the repo, and a change to `agents/claude-settings.json`
 applies to the running session. pi's settings.json and Codex's config.toml
 are merged instead, from `pi/settings.json` and `agents/codex/config.toml`:
-re-run `install.sh` after changing those.
+re-run `./bootstrap.py --links` after changing those.
 
 # Checks
 `./check.sh` runs them all in parallel, in about a second: run it before
@@ -16,7 +16,6 @@ reporting a task done. While working, run the narrowest one:
 - Shell tests: `bash agents/test/agent-helper-test.sh`,
   `bash agents/test/push-guard-test.sh`, `bash agents/test/secrets-guard-test.sh`,
   `bash agents/test/codex-status-test.sh`, `bash agents/test/statusline-test.sh`,
-  `bash firefox/test/profile-test.sh`,
   `bash firefox/test/policies-test.sh`,
   `bash systemd/test/org-backup-test.sh`;
   they also cover the macOS paths, by stubbing macOS's tools
@@ -26,10 +25,8 @@ reporting a task done. While working, run the narrowest one:
   `mypy build.py test_build.py`; `theme/build.py --check` fails when an
   output is out of date
 - document-project skill: `pytest` in `agents/skills/document-project/`
-- TOML merge and Codex config, in `agents/`: `pytest test_merge_toml.py`,
-  `ruff check` and `ruff format --check` on `merge_toml.py test_merge_toml.py`,
-  `mypy --strict merge_toml.py test_merge_toml.py`
-- The installer (`bootstrap.py`, `installer/`): `python3 -m pytest installer`,
+- The installer (`bootstrap.py`, `installer/`, with the TOML merge and the
+  Codex config's tests): `python3 -m pytest installer`,
   `ruff check` and `ruff format --check` on `bootstrap.py installer`,
   `mypy --strict bootstrap.py installer`
 - The architecture model: `python3 agents/skills/document-project/render.py check docs/architecture.json`

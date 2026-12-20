@@ -8,7 +8,7 @@
 # which reloads open windows.
 config-file = theme
 # The operating system's own settings, macOS's only so far (macos.ghostty,
-# which install.sh links here on a Mac); optional, so Linux runs without one
+# which bootstrap.py links here on a Mac); optional, so Linux runs without one
 config-file = ?os.ghostty
 
 # JetBrains Mono, as in Emacs (doom/lisp/ui.el). Its Mono variant, whose

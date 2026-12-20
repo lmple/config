@@ -9,9 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from merge_toml import dumps, expand_home, merge, merge_file
+from installer import links
+from installer.links import PrivateDirs
+from installer.merge_toml import dumps, expand_home, merge, merge_file
+from installer.steps import Probe
+from installer.system import System
 
-HERE = Path(__file__).parent
+REPO = Path(__file__).resolve().parents[2]
+AGENTS = REPO / "agents"
 
 
 def test_merge_tables_key_by_key_the_source_winning() -> None:
@@ -103,7 +108,7 @@ def test_merge_file_leaves_an_unreadable_file_alone(tmp_path: Path) -> None:
 
 # The Codex config in the repo
 
-CODEX = tomllib.loads((HERE / "codex" / "config.toml").read_text())
+CODEX = tomllib.loads((AGENTS / "codex" / "config.toml").read_text())
 
 
 def test_codex_sends_no_telemetry() -> None:
@@ -123,7 +128,7 @@ def test_codex_reads_claude_md() -> None:
 def test_codex_denies_what_claude_code_denies() -> None:
     """Every Read deny rule in claude-settings.json on a path has its sandbox
     rule; those on a pattern (encrypted files, .env) are left to the hook."""
-    claude = json.loads((HERE / "claude-settings.json").read_text())
+    claude = json.loads((AGENTS / "claude-settings.json").read_text())
     filesystem = CODEX["permissions"][CODEX["default_permissions"]]["filesystem"]
     for rule in claude["permissions"]["deny"]:
         path = rule.removeprefix("Read(").removesuffix(")")
@@ -134,7 +139,7 @@ def test_codex_denies_what_claude_code_denies() -> None:
 def test_codex_read_only_denies_the_same() -> None:
     """agent-helper's read-only codex: the read-only profile its config
     selects only reads, and denies what the default one does."""
-    read_only = tomllib.loads((HERE / "codex" / "read-only.config.toml").read_text())
+    read_only = tomllib.loads((AGENTS / "codex" / "read-only.config.toml").read_text())
     profiles = CODEX["permissions"]
     profile = profiles[read_only["default_permissions"]]
     assert profile["extends"] == ":read-only"
@@ -148,11 +153,12 @@ def test_codex_denies_no_pattern() -> None:
     assert all(not isinstance(v, dict) and "*" not in k for k, v in filesystem.items())
 
 
-def test_install_makes_the_denied_paths_codex_guards_itself() -> None:
+def test_the_links_make_the_denied_paths_codex_guards_itself(tmp_path: Path) -> None:
     """Codex guards these at a workspace's root on its own; a deny rule on
     one that doesn't exist clashes with that when Codex runs in ~."""
-    install = (HERE.parent / "install.sh").read_text()
+    actions = links.plan(System("arch", False), Probe(repo=REPO, home=tmp_path))
+    made = {p for a in actions if isinstance(a, PrivateDirs) for p in a.paths}
     filesystem = CODEX["permissions"][CODEX["default_permissions"]]["filesystem"]
     for name in (".aws", ".codex", ".agents", ".git"):
         if f"~/{name}" in filesystem:
-            assert f'install -d -m 700 "$HOME/{name}"' in install, name
+            assert tmp_path / name in made, name

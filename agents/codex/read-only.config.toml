@@ -1,4 +1,4 @@
 # A profile for a Codex that only reads: agent-helper's --read-only codex
-# runs codex exec -p read-only. Linked into ~/.codex by install.sh; the
+# runs codex exec -p read-only. Linked into ~/.codex by bootstrap.py; the
 # profile itself is in config.toml.
 default_permissions = "agents-read-only"

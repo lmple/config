@@ -8,7 +8,8 @@ What you run once per machine, or rarely. The [[file:../README.md][README]] has 
 :CUSTOM_ID: distros
 :END:
 
-- =install.sh= goes before =deps.sh --doom=, which needs =~/.config/doom= linked.
+- =./bootstrap.py= links the configs before it installs Doom, which needs
+  =~/.config/doom= linked.
 - Emacs is the Wayland build (=emacs-wayland= / =emacs-pgtk=); on X11, swap in
   =emacs= / =emacs-gtk= in =deps.sh=.
 - Ubuntu: most packages live in =universe= (enabled by default on desktop).
@@ -20,8 +21,8 @@ What you run once per machine, or rarely. The [[file:../README.md][README]] has 
 :CUSTOM_ID: claude-code
 :END:
 
-1. Run =./install.sh= and check that it got to the end. If Claude Code ran
-   there before, =~/.claude/settings.json= is a plain file and the script
+1. Run =./bootstrap.py --links= and check that it got to the end. If Claude
+   Code ran there before, =~/.claude/settings.json= is a plain file and it
    stops at it: move it away and run it again. Anything in the old file that
    holds a credential (an =env= block with an API key) goes in
    =~/.extra_config=, never in the committed =agents/claude-settings.json=.
@@ -53,8 +54,8 @@ work GitHub Copilot, at home none, so the agent menu offers it at work only.
    =~/.pi/agent/settings.json=), which is what makes the menu offer =pi=.
 
 That file isn't linked: it holds this machine's default model. What every
-machine shares is =pi/settings.json=, which =install.sh= merges into it; re-run
-=install.sh= after changing it.
+machine shares is =pi/settings.json=, which =./bootstrap.py --links= merges into
+it; re-run it after changing that file.
 
 * Codex
 :PROPERTIES:
@@ -64,7 +65,7 @@ machine shares is =pi/settings.json=, which =install.sh= merges into it; re-run
 =deps.sh= installs Codex on every machine; each logs in with its own
 subscription, home or work, never the other's.
 
-1. =./install.sh=, so the shared settings, rules and hook are in =~/.codex=
+1. =./bootstrap.py --links=, so the shared settings, rules and hook are in =~/.codex=
    before the first start.
 2. =codex login= and sign in with this machine's ChatGPT account. The login
    goes to =~/.codex/auth.json=, which makes the agent menu offer =codex=.
@@ -119,7 +120,7 @@ nvidia-smi --query-gpu=memory.used,memory.total --format=csv
 :CUSTOM_ID: second-brain
 :END:
 
-1. Pull, then =./install.sh= (the backup's script and units), =doom sync=, and
+1. Pull, then =./bootstrap.py --links= (the backup's script and units), =doom sync=, and
    restart the Emacs daemon.
 2. Search by meaning needs the embedding server, after the [[#local-llm][Local LLM]] key:
    #+begin_src sh
@@ -145,7 +146,7 @@ nvidia-smi --query-gpu=memory.used,memory.total --format=csv
    in an agent the user services see, or an HTTPS credential helper. The
    encrypted secrets are backed up too: keep an offline copy of your GPG key,
    without which they can't be read.
-5. Capture from Firefox: =./install.sh= makes Emacs the handler of
+5. Capture from Firefox: =./bootstrap.py --links= makes Emacs the handler of
    =org-protocol= links, and =deps.sh= puts the two bookmarks on Firefox's
    toolbar (=/etc/firefox/policies/policies.json=, then restart Firefox;
    =about:policies= lists them). The first time on a site, Firefox asks

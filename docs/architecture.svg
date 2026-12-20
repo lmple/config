@@ -35,7 +35,7 @@
 <!-- setup&#45;&gt;theme -->
 <g id="edge4" class="edge">
 <title>setup&#45;&gt;theme</title>
-<g id="a_edge4"><a xlink:title="calls: builds the theme (install.sh:150)">
+<g id="a_edge4"><a xlink:title="calls: builds the theme (installer/links.py:211)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M735.17,-883.03C727.52,-875.43 719.12,-867 711.5,-859.16 702.74,-850.15 693.33,-840.22 684.83,-831.16"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="686.75,-829.62 680.18,-826.18 683.17,-832.97 686.75,-829.62"/>
 </a>
@@ -58,7 +58,7 @@
 <!-- setup&#45;&gt;desktop -->
 <g id="edge29" class="edge">
 <title>setup&#45;&gt;desktop</title>
-<g id="a_edge29"><a xlink:title="data: user.js in the profile in use (install.sh:75)">
+<g id="a_edge29"><a xlink:title="data: user.js in the profile in use (installer/links.py:154)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M772.92,-883.02C776.23,-875.57 779.32,-867.21 781,-859.16 790.43,-813.87 785.05,-760.46 779.39,-725.58"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="781.87,-725.56 778.28,-719.07 777.04,-726.38 781.87,-725.56"/>
 </a>
@@ -80,7 +80,7 @@
 <!-- setup&#45;&gt;emacs -->
 <g id="edge1" class="edge">
 <title>setup&#45;&gt;emacs</title>
-<g id="a_edge1"><a xlink:title="data: links ~/.config/doom (install.sh:50)">
+<g id="a_edge1"><a xlink:title="data: links ~/.config/doom (installer/links.py:106)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M833.95,-897.3C915.99,-881.68 1044.61,-843.17 1104,-750.89 1166.73,-653.43 980.21,-606.47 863.15,-587.1"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="863.74,-584.72 856.44,-586.01 862.96,-589.55 863.74,-584.72"/>
 </a>
@@ -102,7 +102,7 @@
 <!-- setup&#45;&gt;agents -->
 <g id="edge2" class="edge">
 <title>setup&#45;&gt;agents</title>
-<g id="a_edge2"><a xlink:title="data: links the agents&#39; setup (install.sh:113)">
+<g id="a_edge2"><a xlink:title="data: links the agents&#39; setup (installer/links.py:180)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M685.83,-901.93C525.3,-889.07 160,-853.98 160,-801.15 160,-801.15 160,-801.15 160,-460.84 160,-380.21 239.78,-393.58 323.91,-373.74"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="324.48,-376.13 330.68,-372.05 323.3,-371.37 324.48,-376.13"/>
 </a>
@@ -124,7 +124,7 @@
 <!-- setup&#45;&gt;pi -->
 <g id="edge3" class="edge">
 <title>setup&#45;&gt;pi</title>
-<g id="a_edge3"><a xlink:title="data: links ~/.config/pi (install.sh:82)">
+<g id="a_edge3"><a xlink:title="data: links ~/.config/pi (installer/links.py:165)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M834.23,-906.44C970.56,-902.63 1247,-884.61 1247,-801.15 1247,-801.15 1247,-801.15 1247,-348.07 1247,-296.61 1191.78,-269.56 1142.5,-255.66"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="1143.32,-253.34 1135.93,-253.88 1142.05,-258.07 1143.32,-253.34"/>
 </a>

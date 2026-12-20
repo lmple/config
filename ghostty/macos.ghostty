@@ -1,4 +1,4 @@
-# Ghostty on macOS only: install.sh links it as os.ghostty, which
+# Ghostty on macOS only: bootstrap.py links it as os.ghostty, which
 # config.ghostty reads after itself, so these settings win (README, "macOS").
 
 # Retina: sizes are points there, and 10 is tiny

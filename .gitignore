@@ -10,7 +10,7 @@ __pycache__/
 # Written by theme/build.py from this machine's active palette (README, "Theme")
 theme/theme.local
 ghostty/theme
-# Linked by install.sh to this machine's OS settings (ghostty/macos.ghostty)
+# Linked by bootstrap.py to this machine's OS settings (ghostty/macos.ghostty)
 ghostty/os.ghostty
 waybar/colors.css
 hypr/colors.conf

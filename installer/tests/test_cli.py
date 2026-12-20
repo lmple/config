@@ -17,7 +17,7 @@ def mac(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[list[str]]:
     )
     ran: list[list[str]] = []
 
-    def record(commands: list[plan.Command], repo: Path, dry_run: bool) -> int:
+    def record(commands: list[plan.LinkConfigs | plan.Command], dry_run: bool) -> int:
         ran.append([str(c) for c in commands])
         return 0
 
@@ -34,7 +34,9 @@ def test_list(mac: list[list[str]], capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_flags_run_without_the_menu(mac: list[list[str]]) -> None:
     assert cli.main(["--links", "--doom"], "/repo") == 0
-    assert mac == [["./install.sh", "./deps.sh --skip-base --doom", "./install.sh"]]
+    assert mac == [
+        ["link the configs", "./deps.sh --skip-base --doom", "link the configs"]
+    ]
 
 
 def test_a_step_this_system_lacks(

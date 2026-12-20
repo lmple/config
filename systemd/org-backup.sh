@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Back up the notes: commit what changed in ~/org and push it to the remote
 # this machine set (README, "Second brain"). systemd/org-backup.timer runs it
-# hourly; by hand it's org-backup (linked by install.sh). Without a git
+# hourly; by hand it's org-backup (linked by bootstrap.py). Without a git
 # repository of its own at ~/org it does nothing: a machine opts in with git
 # init and a remote. ORG_BACKUP_DIR names another directory, for the tests.
 set -Eeuo pipefail

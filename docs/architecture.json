@@ -1,7 +1,7 @@
 {
   "project": "config",
   "commit": "37a438c617fc263106e76ea4277d9d6916238552",
-  "summary": "One person's machine, as code: the Hyprland desktop, the terminal (Ghostty, zsh), Doom Emacs as the place where code, notes and coding agents meet, the agents' own setup (Claude Code and pi, cloud or local), and one palette that colours all of it. install.sh links it into ~, deps.sh installs what it needs.",
+  "summary": "One person's machine, as code: the Hyprland desktop, the terminal (Ghostty, zsh), Doom Emacs as the place where code, notes and coding agents meet, the agents' own setup (Claude Code and pi, cloud or local), and one palette that colours all of it. bootstrap.py links it into ~ and installs what it needs.",
   "components": [
     {
       "id": "setup",
@@ -15,9 +15,9 @@
           "role": "The entry point: a menu or flags pick the steps, which installer/ plans and runs"
         },
         {
-          "id": "install",
-          "path": "install.sh",
-          "role": "Links each config into ~ and ~/.config, then builds the theme"
+          "id": "links",
+          "path": "installer/links.py",
+          "role": "Plans each link into ~ and ~/.config, and the merges, then applies them; builds the theme"
         },
         {
           "id": "deps",
@@ -26,7 +26,7 @@
         },
         {
           "id": "merge-toml",
-          "path": "agents/merge_toml.py",
+          "path": "installer/merge_toml.py",
           "role": "Merges shared settings into a TOML config the app writes to as well (Codex's)"
         },
         {
@@ -395,31 +395,31 @@
   ],
   "links": [
     {
-      "from": "setup/install",
+      "from": "setup/links",
       "to": "emacs/config",
       "kind": "data",
-      "evidence": "install.sh:50",
+      "evidence": "installer/links.py:106",
       "label": "links ~/.config/doom"
     },
     {
-      "from": "setup/install",
+      "from": "setup/links",
       "to": "agents/rules",
       "kind": "data",
-      "evidence": "install.sh:113",
+      "evidence": "installer/links.py:180",
       "label": "links the agents' setup"
     },
     {
-      "from": "setup/install",
+      "from": "setup/links",
       "to": "pi",
       "kind": "data",
-      "evidence": "install.sh:82",
+      "evidence": "installer/links.py:165",
       "label": "links ~/.config/pi"
     },
     {
-      "from": "setup/install",
+      "from": "setup/links",
       "to": "theme/build",
       "kind": "calls",
-      "evidence": "install.sh:150",
+      "evidence": "installer/links.py:211",
       "label": "builds the theme"
     },
     {
@@ -626,17 +626,17 @@
       "label": "OSC 7501 status"
     },
     {
-      "from": "setup/install",
+      "from": "setup/links",
       "to": "pi/settings",
       "kind": "data",
-      "evidence": "install.sh:105",
+      "evidence": "installer/links.py:175",
       "label": "merged into each machine's"
     },
     {
-      "from": "setup/install",
+      "from": "setup/links",
       "to": "emacs/backup",
       "kind": "data",
-      "evidence": "install.sh:64",
+      "evidence": "installer/links.py:123",
       "label": "links the script and timer"
     },
     {
@@ -674,17 +674,17 @@
       "label": "pastes the review"
     },
     {
-      "from": "setup/install",
+      "from": "setup/links",
       "to": "setup/merge-toml",
       "kind": "calls",
-      "evidence": "install.sh:96",
+      "evidence": "installer/links.py:222",
       "label": "merge_toml"
     },
     {
-      "from": "setup/install",
+      "from": "setup/links",
       "to": "agents/codex",
       "kind": "data",
-      "evidence": "install.sh:165",
+      "evidence": "installer/links.py:222",
       "label": "merged into ~/.codex/config.toml"
     },
     {
@@ -709,10 +709,10 @@
       "label": "Codex's status (OSC 7501)"
     },
     {
-      "from": "setup/install",
+      "from": "setup/links",
       "to": "desktop/firefox",
       "kind": "data",
-      "evidence": "install.sh:75",
+      "evidence": "installer/links.py:154",
       "label": "user.js in the profile in use"
     },
     {
@@ -723,10 +723,10 @@
       "label": "policies in /etc"
     },
     {
-      "from": "setup/install",
+      "from": "setup/links",
       "to": "emacs/org-protocol",
       "kind": "data",
-      "evidence": "install.sh:69",
+      "evidence": "installer/links.py:129",
       "label": "the org-protocol handler"
     },
     {
@@ -793,16 +793,16 @@
     },
     {
       "from": "setup/bootstrap",
-      "to": "setup/install",
+      "to": "setup/links",
       "kind": "calls",
-      "evidence": "installer/plan.py:34",
+      "evidence": "installer/plan.py:73",
       "label": "before and after deps.sh"
     },
     {
       "from": "setup/bootstrap",
       "to": "setup/deps",
       "kind": "calls",
-      "evidence": "installer/plan.py:36",
+      "evidence": "installer/plan.py:83",
       "label": "with the ticked steps as flags"
     }
   ]

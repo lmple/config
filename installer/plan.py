@@ -1,37 +1,84 @@
-"""The commands a selection of steps runs, and running them.
+"""The work a selection of steps does, and running it.
 
-Stage 1 of the move to one program: install.sh and deps.sh still do the
-work, so the plan is their command lines."""
+Linking is done here (installer/links.py); the packages still come from
+deps.sh, until it moves into installer/ too."""
 
 from __future__ import annotations
 
 import subprocess
-from collections.abc import Callable, Iterable, Sequence
+import sys
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
+
+from installer import firefox, links
+from installer.steps import Probe
+from installer.system import System
 
 # deps.sh's options, in the order it runs them
 DEPS_EXTRAS = ("heavy", "firewall", "clamav", "llama", "hyprland", "greeter", "doom")
 
 
+class Item(Protocol):
+    @property
+    def in_dry_run(self) -> bool: ...
+
+    def execute(self, dry_run: bool) -> int: ...
+
+
 @dataclass(frozen=True)
 class Command:
     argv: tuple[str, ...]
-    # Whether it runs in a dry run: deps.sh prints its commands then, but
-    # install.sh has no dry run of its own
-    in_dry_run: bool = False
+    cwd: Path
+    # deps.sh prints its commands in a dry run
+    in_dry_run: bool = True
 
     def __str__(self) -> str:
         return " ".join(self.argv)
 
+    def execute(self, dry_run: bool) -> int:
+        return subprocess.run(self.argv, cwd=self.cwd, check=False).returncode
 
-def plan(selected: Iterable[str], dry_run: bool = False) -> list[Command]:
+
+@dataclass(frozen=True)
+class LinkConfigs:
+    """Planned when it runs: its second pass sees what deps.sh installed."""
+
+    system: System
+    probe: Probe
+    in_dry_run: bool = True
+
+    def __str__(self) -> str:
+        return "link the configs"
+
+    def execute(self, dry_run: bool) -> int:
+        try:
+            actions = links.plan(self.system, self.probe)
+            if dry_run:
+                print("\n".join(f"would {action}" for action in actions))
+            else:
+                links.apply(actions, self.probe.repo)
+        except (links.LinkError, firefox.FirefoxError) as err:
+            print(f"error: {err}", file=sys.stderr)
+            return 1
+        except subprocess.CalledProcessError as err:
+            print(
+                f"error: {' '.join(err.cmd)} failed ({err.returncode})", file=sys.stderr
+            )
+            return 1
+        return 0
+
+
+def plan(
+    selected: Iterable[str], system: System, probe: Probe, dry_run: bool = False
+) -> list[LinkConfigs | Command]:
     chosen = set(selected)
     flags = [f"--{name}" for name in DEPS_EXTRAS if name in chosen]
     deps = "base" in chosen or bool(flags)
-    commands = []
+    items: list[LinkConfigs | Command] = []
     if "links" in chosen:
-        commands.append(Command(("./install.sh",)))
+        items.append(LinkConfigs(system, probe))
     if deps:
         argv = ["./deps.sh"]
         if "base" not in chosen:
@@ -39,39 +86,30 @@ def plan(selected: Iterable[str], dry_run: bool = False) -> list[Command]:
         argv += flags
         if dry_run:
             argv.append("--dry-run")
-        commands.append(Command(tuple(argv), in_dry_run=True))
-    # Its second run does what needed deps.sh's tools (README, "Setup")
+        items.append(Command(tuple(argv), probe.repo))
+    # The second pass does what needed the base set's tools (README, "Setup")
     if "links" in chosen and deps:
-        commands.append(Command(("./install.sh",)))
-    return commands
-
-
-Execute = Callable[[Sequence[str], Path], int]
-
-
-def _execute(argv: Sequence[str], cwd: Path) -> int:
-    return subprocess.run(argv, cwd=cwd, check=False).returncode
+        items.append(LinkConfigs(system, probe))
+    return items
 
 
 def run(
-    commands: list[Command],
-    repo: Path,
+    items: list[LinkConfigs | Command],
     dry_run: bool = False,
-    execute: Execute = _execute,
     say: Callable[[str], None] = print,
 ) -> int:
-    """Run COMMANDS in REPO, stopping at the first that fails; then a line per
-    command. Returns the failed command's exit code, or 0."""
+    """Run ITEMS, stopping at the first that fails; then a line for each.
+    Returns the failed one's exit code, or 0."""
     results: list[str] = []
     code = 0
-    for command in commands:
+    for item in items:
         if code:
-            results.append(f"skipped  {command}")
-        elif dry_run and not command.in_dry_run:
-            results.append(f"would run  {command}")
+            results.append(f"skipped  {item}")
+        elif dry_run and not item.in_dry_run:
+            results.append(f"would run  {item}")
         else:
-            say(f"\n==> {command}")
-            code = execute(command.argv, repo)
-            results.append(f"{'ok' if code == 0 else f'FAIL ({code})'}  {command}")
+            say(f"\n==> {item}")
+            code = item.execute(dry_run)
+            results.append(f"{'ok' if code == 0 else f'FAIL ({code})'}  {item}")
     say("\n" + "\n".join(results))
     return code

@@ -1,5 +1,5 @@
 // pi extension, loaded by every pi (~/.pi/agent/extensions, linked by
-// install.sh): keeps it out of ~/org/secrets and encrypted files, which are
+// bootstrap.py): keeps it out of ~/org/secrets and encrypted files, which are
 // for the local model through Emacs only (README, "Secrets"), and keeps its
 // file tools out of the credential directories pi/guard.ts lists.
 //

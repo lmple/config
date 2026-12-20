@@ -296,7 +296,7 @@
 <!-- setup&#45;&gt;emacs/config -->
 <g id="edge1" class="edge">
 <title>setup&#45;&gt;emacs/config</title>
-<g id="a_edge1"><a xlink:title="data: links ~/.config/doom (install.sh:50)">
+<g id="a_edge1"><a xlink:title="data: links ~/.config/doom (installer/links.py:106)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M93.79,-428.38C123.5,-485.34 203.23,-625.56 306.6,-707.22 310.11,-710 313.86,-712.6 317.76,-715.04"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="316.44,-717.11 323.72,-718.54 318.92,-712.88 316.44,-717.11"/>
 </a>
@@ -306,7 +306,7 @@
 <!-- setup&#45;&gt;emacs/backup -->
 <g id="edge7" class="edge">
 <title>setup&#45;&gt;emacs/backup</title>
-<g id="a_edge7"><a xlink:title="data: links the script and timer (install.sh:64)">
+<g id="a_edge7"><a xlink:title="data: links the script and timer (installer/links.py:123)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M154.29,-403.22C199.54,-403.22 257.9,-403.22 305.59,-403.22"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="305.4,-405.67 312.4,-403.22 305.4,-400.77 305.4,-405.67"/>
 </a>
@@ -316,7 +316,7 @@
 <!-- setup&#45;&gt;emacs/org&#45;protocol -->
 <g id="edge10" class="edge">
 <title>setup&#45;&gt;emacs/org&#45;protocol</title>
-<g id="a_edge10"><a xlink:title="data: the org&#45;protocol handler (install.sh:69)">
+<g id="a_edge10"><a xlink:title="data: the org&#45;protocol handler (installer/links.py:129)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M120.33,-377.86C165.08,-347.14 238.01,-291.57 283.6,-228.22 299.32,-206.39 287.72,-191.39 306.6,-172.22 309.18,-169.61 311.97,-167.17 314.92,-164.89"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="316.13,-167.03 320.45,-161 313.31,-163.02 316.13,-167.03"/>
 </a>

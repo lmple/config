@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install the system packages and toolchains this config expects.
 # Steps run in a fixed order whatever the flag order, because later steps need
-# earlier ones (npm needs Node from NVM, Doom needs the symlinks from install.sh).
+# earlier ones (npm needs Node from NVM, Doom needs the symlinks from ./bootstrap.py --links).
 
 # SC2016: run_sh snippets are single-quoted on purpose; they expand in the inner shell.
 # shellcheck disable=SC2016
@@ -37,7 +37,7 @@ Quint and SDKMAN.
                 and power tools (Arch only)
   --greeter     Replace SDDM with greetd + tuigreet, a text login screen in
                 the active theme (Arch only; from the next boot)
-  --doom        Also install Doom Emacs (run ./install.sh first)
+  --doom        Also install Doom Emacs (run ./bootstrap.py --links first)
   --skip-base   Skip the base set, e.g. ./deps.sh --skip-base --doom
   --dry-run     Print the commands instead of running them
   -h, --help    Show this help
@@ -261,7 +261,7 @@ pkgs_brew() {
 
 oh_my_zsh() {
   log "oh-my-zsh"
-  # --keep-zshrc: ~/.zshrc is this repo's zshrc (symlinked by install.sh) and
+  # --keep-zshrc: ~/.zshrc is this repo's zshrc (symlinked by bootstrap.py) and
   # already sources oh-my-zsh; --unattended skips chsh, so do it below.
   if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
     # Downloaded first: pipefail can't see a failure inside $(...), and
@@ -649,7 +649,7 @@ greeter() {
 doom() {
   log "Doom Emacs"
   if [[ "$(realpath "$HOME/.config/doom" 2>/dev/null)" != "$REPO_DIR/doom" ]]; then
-    die "$HOME/.config/doom does not point at $REPO_DIR/doom; run ./install.sh first"
+    die "$HOME/.config/doom does not point at $REPO_DIR/doom; run ./bootstrap.py --links first"
   fi
   if [[ ! -d "$HOME/.config/emacs" ]]; then
     run git clone --depth 1 https://github.com/doomemacs/core "$HOME/.config/emacs"
