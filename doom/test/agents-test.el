@@ -1,6 +1,6 @@
 ;;; agents-test.el --- tests for doom/lisp/agents.el -*- lexical-binding: t; -*-
 
-;; Run (no Doom, no daemon, no ghostel or zellij):
+;; Run (no Doom, no daemon, no ghostel):
 ;;   emacs -Q --batch -l doom/test/agents-test.el -f ert-run-tests-batch-and-exit
 ;; The rows come from stub sources, through `my/agents-row-functions'; the
 ;; icons from the nerd-icons Doom installed.
@@ -20,7 +20,6 @@
 ;; Doom's :ui workspaces; bound in the tests, dynamically
 (defvar +workspaces-main)
 ;; From lisp/terminals.el, which needs all of Doom
-(defvar-local my/zellij-session nil)
 (defun my/terminal-role (buffer-name)
   (and (string-match ".* :: \\(.+\\)\\'" buffer-name)
        (match-string 1 buffer-name)))
@@ -68,7 +67,7 @@ evaluated on every render."
                    (list (my/test-row 1 "waiting: permission" "a")
                          (my/test-row 2 "working" "a")
                          (my/test-row 3 "idle" "b")
-                         (my/test-row 4 "running" "b")
+                         (my/test-row 4 "idle" "b")
                          (my/test-row 5 "done" "b")
                          (my/test-row 6 "working" "a" :helper t))))
                  "1 waiting · 1 done · 1 working · 2 idle · 1 helper"))
@@ -191,30 +190,25 @@ tag fits in the narrow column below treemacs, aligned on every line."
        (kill-buffer buffer))))
 
 (ert-deftest my/agents-ghostel-rows ()
-  "Every agent reporting to its terminal is listed, a shell isn't.
-Nor is a terminal backed by zellij, though zellij reports to it: its
-agents come from zellij's rows."
+  "Every agent reporting to its terminal is listed, a shell isn't."
   (my/test-with-terminal "*ghostel*" '(:state done :app "pi")
     (let ((pi buffer))
       (my/test-with-terminal "config :: claude-ide" nil
         (let ((claude buffer))
           (my/test-with-terminal "config :: shell" nil
             (let ((shell buffer))
-              (my/test-with-terminal "org :: term-1" '(:state idle :app "zellij")
-                (with-current-buffer buffer
-                  (setq my/zellij-session "emacs-org-term-1"))
+              (my/test-with-terminal "org :: codex" '(:state working :app "codex")
                 (cl-letf (((symbol-function 'my/agents--terminals)
                            (lambda () (list pi claude shell buffer))))
-              (let ((rows (my/agents--ghostel-rows)))
-                (should (equal (mapcar (lambda (row)
-                                         (list (plist-get row :buffer)
-                                               (plist-get row :agent)
-                                               (plist-get row :state)
-                                               (plist-get row :workspace)))
-                                       rows)
-                                   (list (list pi "pi" "done" nil)
-                                         (list claude "claude-ide" "idle"
-                                               "config"))))))))))))))
+                  (should (equal (mapcar (lambda (row)
+                                           (list (plist-get row :buffer)
+                                                 (plist-get row :agent)
+                                                 (plist-get row :state)
+                                                 (plist-get row :workspace)))
+                                         (my/agents--ghostel-rows))
+                                 (list (list pi "pi" "done" nil)
+                                       (list claude "claude-ide" "idle" "config")
+                                       (list buffer "codex" "working" "org")))))))))))))
 
 (ert-deftest my/agents-tags ()
   "Each state reads as a tag of the same width, what it says beyond that
@@ -225,8 +219,7 @@ as its detail."
                   ("undelivered" "[DONE]" "undelivered")
                   ("error" "[FAIL]" nil)
                   ("working" "[ RUN]" nil)
-                  ("idle" "[IDLE]" nil)
-                  ("running" "[LIVE]" nil)))
+                  ("idle" "[IDLE]" nil)))
     (should (equal (my/agents--tag (nth 0 case)) (nth 1 case)))
     (should (equal (my/agents--detail (nth 0 case)) (nth 2 case))))
   (should (eq (my/agents--face "error") 'my/agents-failed)))
@@ -266,14 +259,6 @@ modes keep theirs."
       (with-current-buffer buffer
         (my/test-as-ghostel)
         (should (string= (funcall icon) (my/agents--logo "pi")))))
-    (my/test-with-terminal "org :: term-1" '(:state idle :app "zellij")
-      (with-current-buffer buffer
-        (my/test-as-ghostel)
-        (setq my/zellij-session "emacs-org-term-1")
-        (should (string= (funcall icon) terminal))
-        (let ((my/agents--zellij
-               '((:session "emacs-org-term-1" :id 0 :cmd "pi" :state "running"))))
-          (should (string= (funcall icon) (my/agents--logo "pi"))))))
     (my/test-with-terminal "config :: shell" nil
       (with-current-buffer buffer
         (my/test-as-ghostel)
@@ -422,10 +407,9 @@ statuses STATUSES, an alist of root to status; no git is run."
 
 (defmacro my/test-with-frame (&rest body)
   "Run BODY in one window on *scratch*, outside main, with no refresh.
-The workspace is \"proj\"; the zellij script and the timer are off."
+The workspace is \"proj\"; the timer is off."
   (declare (indent 0))
-  `(let ((my/agents-script "/nonexistent")
-          (my/agents-row-functions nil)
+  `(let ((my/agents-row-functions nil)
           (+workspaces-main "main")
           (switched nil))
      (cl-letf (((symbol-function '+workspace-current-name) (lambda () "proj"))

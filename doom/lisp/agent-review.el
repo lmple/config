@@ -375,10 +375,7 @@ recent in its state first.  Helpers take no input, so none of them."
 (defun my/agent-review--target (row)
   "Return the agent of agents list ROW as a target of
 `my/agent-helpers-paste'."
-  (if-let* ((session (plist-get row :session)))
-      (list :kind "zellij" :session session
-            :pane (format "%s" (cadr (plist-get row :id))))
-    (list :kind "buffer" :buffer (plist-get row :buffer))))
+  (list :kind "buffer" :buffer (plist-get row :buffer)))
 
 (defun my/agent-review--pick (root)
   "Return the row of the agent to send ROOT's review to, asking which

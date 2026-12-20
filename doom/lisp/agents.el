@@ -1,17 +1,11 @@
 ;;; lisp/agents.el -*- lexical-binding: t; -*-
 
 ;; C-c o a: every coding agent, what it's doing and whether it waits for you,
-;; with RET to jump to it.  Two sources, because the agents report in two
-;; places:
-;; - An agent in a ghostel buffer of its own, Emacs's Claude (claude-code-ide)
-;;   or pi in a plain M-x ghostel, talks straight to it, and ghostel keeps
-;;   the state it reports (OSC 7501) in `ghostel-program-status': working,
-;;   blocked (a permission or a question), done, idle, with what it's doing.
-;; - An agent in zellij (pi-local, pi, codex, in a project's terminal or
-;;   ghostel-new's) reports to zellij, which doesn't pass it on to the
-;;   terminal around it.  doom/agents.sh finds it by its process and reads
-;;   its pane's state from zellij, in the background, since it asks every
-;;   session in turn.
+;; with RET to jump to it.  Every agent runs in a ghostel buffer of its own,
+;; Emacs's Claude (claude-code-ide) or pi and Codex in a terminal, and reports
+;; to it: ghostel keeps the state it reports (OSC 7501) in
+;; `ghostel-program-status': working, blocked (a permission or a question),
+;; done, idle, with what it's doing.
 ;; Helpers (lisp/agent-helpers.el) add theirs through
 ;; `my/agents-row-functions'.  The list counts them all on its first line,
 ;; then groups them by project, with a tag for each state and the time
@@ -29,8 +23,6 @@
 ;; the buffer-local values, not lexical bindings
 (defvar ghostel-program-status)
 (defvar ghostel-title)
-;; From lisp/terminals.el
-(defvar my/zellij-session)
 (declare-function ghostel-buffer-list "ghostel")
 ;; Doom's :ui workspaces
 (declare-function +workspace-list-names "autoload/workspaces")
@@ -38,19 +30,10 @@
 (declare-function +workspace-current-name "autoload/workspaces")
 (defvar +workspaces-main)
 
-(defvar my/agents-script (expand-file-name "agents.sh" doom-user-dir)
-  "The script that lists the agents in zellij as JSON, doom/agents.sh.")
-
 (defvar my/agents-refresh-seconds 3
   "Seconds between refreshes of the agents buffer while it is shown.")
 
 (defconst my/agents-buffer-name "*agents*")
-
-(defvar my/agents--zellij nil
-  "The agents in zellij from the last `my/agents-script' run, as plists.")
-
-(defvar my/agents--process nil
-  "The running `my/agents-script', or nil.")
 
 (defvar my/agents--timer nil
   "The timer refreshing the agents buffer while it exists.")
@@ -103,12 +86,12 @@
   :group 'my/agents)
 
 (defvar my/agents-row-functions
-  (list #'my/agents--ghostel-rows #'my/agents--zellij-rows)
+  (list #'my/agents--ghostel-rows)
   "Functions returning the agents list's rows, each a list of plists.
 A row has :id (the same agent's across refreshes), :state, :workspace
 \(its project), :agent and :task.  Optionally :buffer (where RET goes),
-:session (the zellij session it runs in), :dir (the directory it works
-in, whose repository's status its project's heading shows), :helper
+:dir (the directory it works in, whose repository's status its project's
+heading shows), :helper
 \(non-nil for a helper,
 lisp/agent-helpers.el), :since (when it entered its state, when the source
 knows) and :visit (a function RET calls instead).")
@@ -135,10 +118,8 @@ knows) and :visit (a function RET calls instead).")
 
 (defun my/agents--tag (state)
   "Return STATE as a readout of fixed width: [WAIT], [DONE], [ RUN] or
-[IDLE] for its kind, [FAIL] for an error and [LIVE] for an agent that
-runs but reports nothing (pi in zellij)."
+[IDLE] for its kind, [FAIL] for an error."
   (cond ((equal state "error") "[FAIL]")
-        ((equal state "running") "[LIVE]")
         (t (pcase (my/agents--bucket state)
              ("waiting" "[WAIT]") ("done" "[DONE]") ("working" "[ RUN]")
              (_ "[IDLE]")))))
@@ -243,9 +224,7 @@ rows otherwise keep the order they came in."
   "Return a row for every agent reporting to its own ghostel buffer.
 Every claude-code-ide session, even before its first report, and any
 terminal whose program reports a state, named by the app it reports
-\(pi in a plain \\[ghostel]).  A shell reports nothing, so it isn't listed.
-Nor is a terminal backed by zellij: zellij itself reports to it, as app
-\"zellij\", and its agents are `my/agents--zellij-rows'."
+\(pi, codex).  A shell reports nothing, so it isn't listed."
   (delq nil
         (mapcar
          (lambda (buffer)
@@ -257,7 +236,7 @@ Nor is a terminal backed by zellij: zellij itself reports to it, as app
                                role
                              (plist-get record :app)))
                     (msg (plist-get record :msg)))
-               (when (and agent (not (bound-and-true-p my/zellij-session)))
+               (when agent
                  (list :id buffer
                        :state (my/agents--claude-state record)
                        :workspace (my/agents--project buffer)
@@ -270,34 +249,11 @@ Nor is a terminal backed by zellij: zellij itself reports to it, as app
                        :dir default-directory)))))
          (my/agents--terminals))))
 
-(defun my/agents--zellij-rows ()
-  "Return a row for every agent in zellij, from `my/agents--zellij'."
-  (mapcar
-   (lambda (agent)
-     (let* ((session (plist-get agent :session))
-            (buffer (seq-find (lambda (buffer)
-                                (equal (buffer-local-value 'my/zellij-session
-                                                           buffer)
-                                       session))
-                              (my/agents--terminals)))
-            (text (plist-get agent :text)))
-       (list :id (list session (plist-get agent :id))
-             :state (plist-get agent :state)
-             :workspace (or (and buffer (my/agents--project buffer)) session)
-             :agent (plist-get agent :cmd)
-             :task (if (and text (not (string-empty-p text)))
-                       text
-                     (or (plist-get agent :pane) ""))
-             :buffer buffer
-             :dir (and buffer (buffer-local-value 'default-directory buffer))
-             :session session)))
-   my/agents--zellij))
-
 (defun my/agents--rows (now)
   "Return every agent's row, each with :since, the time in state at NOW.
 Times are tracked here, since no source keeps them: a Claude session's
-from its status changes (`my/agents--status-changed'), an agent in zellij's
-from when this list first saw its state.  Gone agents are forgotten."
+from its status changes (`my/agents--status-changed'), a helper's from
+when this list first saw its state.  Gone agents are forgotten."
   (let* ((rows (apply #'append (mapcar #'funcall my/agents-row-functions)))
          (ids (mapcar (lambda (row) (plist-get row :id)) rows)))
     (maphash (lambda (id _)
@@ -436,20 +392,14 @@ OpenAI's; pi has none in any icon font, so its π.  Nil for anything else.  ARGS
 
 (defun my/agents--terminal-agent ()
   "Return the name of the agent in this terminal buffer, nil for a shell.
-A Claude session by its buffer's name, a zellij-backed terminal by the
-agent `my/agents-script' last found in its session, any other by the app
-reporting to it."
+A Claude session by its buffer's name, any other by the app reporting to
+it."
   (let ((role (my/terminal-role (buffer-name)))
         (app (plist-get (cdr (assoc "" (bound-and-true-p ghostel-program-status)))
                         :app)))
-    (cond ((and role (string-prefix-p "claude-ide" role)) role)
-          ((bound-and-true-p my/zellij-session)
-           (plist-get (seq-find (lambda (agent)
-                                  (equal (plist-get agent :session)
-                                         my/zellij-session))
-                                my/agents--zellij)
-                      :cmd))
-          (t app))))
+    (if (and role (string-prefix-p "claude-ide" role))
+        role
+      app)))
 
 (defun my/agents--terminal-icon (icon-for-mode mode &rest args)
   "Give a terminal the logo of its agent, a shell a terminal's icon.
@@ -581,50 +531,11 @@ agent."
         (pcase-dolist (`(,window . ,id) spots)
           (set-window-point window (or (my/agents--row-position id) (point))))))))
 
-(defun my/agents--fetch ()
-  "Run `my/agents-script' in the background, then redraw.
-Asynchronous, since it asks every zellij session in turn: Emacs never
-waits on it.  A failed run keeps the previous list."
-  (when (and (file-executable-p my/agents-script)
-             (not (process-live-p my/agents--process)))
-    (let ((out (generate-new-buffer " *agents.sh*"))
-          (err (generate-new-buffer " *agents.sh stderr*")))
-      (setq my/agents--process
-            (make-process
-             :name "agents.sh"
-             :buffer out
-             ;; Apart, so a warning can't break the JSON
-             :stderr err
-             :command (list my/agents-script)
-             :connection-type 'pipe
-             :noquery t
-             :sentinel
-             (lambda (process _event)
-               (unless (process-live-p process)
-                 (unwind-protect
-                     (when (zerop (process-exit-status process))
-                       (with-current-buffer out
-                         (goto-char (point-min))
-                         (setq my/agents--zellij
-                               (condition-case nil
-                                   (json-parse-buffer :object-type 'plist
-                                                      :array-type 'list)
-                                 (json-error my/agents--zellij))))
-                       ;; Their agents may have changed
-                       (dolist (terminal (my/agents--terminals))
-                         (with-current-buffer terminal
-                           (when (bound-and-true-p my/zellij-session)
-                             (my/agents--refresh-icon)))))
-                   (kill-buffer out)
-                   (kill-buffer err))
-                 (my/agents--render))))))))
-
 (defun my/agents-refresh ()
-  "Refresh the agents buffer: Emacs's agents now, zellij's and the git
-status of each project when they answer."
+  "Refresh the agents buffer: Emacs's agents now, each project's git status
+when it answers."
   (interactive)
   (my/agents--render)
-  (my/agents--fetch)
   (my/agents--git-fetch (my/agents--roots)))
 
 (defun my/agents--tick ()
@@ -689,15 +600,13 @@ the layout left behind doesn't keep it."
 
 (defun my/agents--visit-row (row)
   "Jump to ROW's agent, in its project's workspace.
-A row with its own way there (a helper's) takes it; an agent with no
-buffer in Emacs only says where it runs."
+A row with its own way there (a helper's) takes it."
   (let ((buffer (plist-get row :buffer)))
     (cond ((plist-get row :visit) (funcall (plist-get row :visit)))
           ((buffer-live-p buffer)
            (my/agents--leave-list)
            (my/agents--go-to buffer))
-          (t (message "This agent runs in zellij session %s, outside Emacs"
-                      (plist-get row :session))))))
+          (t (user-error "This agent's buffer is gone")))))
 
 (defun my/agents-visit ()
   "Jump to the agent on this line, in its project's workspace.
@@ -808,8 +717,8 @@ showing the list in this frame is reused."
 
 (defun my/agents ()
   "Go to the agents list of this workspace.
-Every coding agent, its state and what it's doing: those in ghostel
-buffers of their own (Claude sessions, pi) and the agents in zellij.
+Every coding agent, its state and what it's doing: Claude sessions, pi
+and Codex, each in a ghostel buffer of its own, and the helpers.
 In main the list sits above the ~ shell (`my/show-home-terminal'), and
 comes back there when closed, or in the selected window when the shell
 isn't shown either.  Elsewhere it sits below treemacs
@@ -830,9 +739,8 @@ isn't shown either.  Elsewhere it sits below treemacs
 ;; The mode line counts, everywhere in Emacs, the terminals whose agent waits
 ;; for you, is done or works (ghostel's indicator; hovering names them), so
 ;; the list needn't be open to notice. A click on it, or C-c o n, jumps to
-;; the most urgent; again walks the rest. It counts what reports to ghostel,
-;; Emacs's Claude sessions and pi in a plain ghostel: the agents in zellij
-;; show only in the list above.
+;; the most urgent; again walks the rest. It counts what reports to ghostel:
+;; every agent but the helpers, which show only in the list above.
 (after! ghostel
   (ghostel-status-indicator-mode +1))
 

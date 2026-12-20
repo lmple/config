@@ -1,6 +1,6 @@
 # config
 
-One person's machine as code: Hyprland, the terminal (Ghostty, zellij, zsh),
+One person's machine as code: Hyprland, the terminal (Ghostty, zsh),
 Doom Emacs as the dashboard for coding agents (Claude Code, pi, Codex), and one
 palette for all of it. Written for me. How it fits together:
 [docs/architecture.org](docs/architecture.org); one-time setup:
@@ -54,13 +54,12 @@ WSL2.
 | `C-c o a` | the agents list (also below treemacs in every workspace) |
 | `C-c o n`, or a click on the mode-line count | jump to the next agent that waits for you |
 | `C-c o c` | Claude's claude-code-ide menu; `M-x claude-code-ide` starts another Claude |
-| `C-c o T`, `C-c o z` | a new project terminal; reattach the project's terminals after a crash |
+| `C-c o T` | a new project terminal |
 
 In the agents list: RET jumps to an agent (on a project's heading, opens magit
 there), `n`/`p` move, `g` refreshes, `k` drops an undelivered helper report.
-Tags: `[WAIT]` for you, `[DONE]`, `[FAIL]`, `[ RUN]`, `[IDLE]`, `[LIVE]`
-(pi in zellij, which reports nothing). A project's heading shows what is left
-to review: `CONFIG 3 changed · 2 unpushed`.
+Tags: `[WAIT]` for you, `[DONE]`, `[FAIL]`, `[ RUN]`, `[IDLE]`. A project's
+heading shows what is left to review: `CONFIG 3 changed · 2 unpushed`.
 
 The agent menu is `my/project-agents` (`doom/lisp/terminals.el`); the one
 offered first is `my/project-agent`, per machine in `extra_config.el`.
@@ -84,8 +83,9 @@ and waits while it is busy. Pending comments survive a restart.
 
 `agent-helper start [--read-only] claude|pi|pi-local|codex "TASK"` hands a task to a
 headless helper; its report comes back into the input of the agent that
-started it. The agents know it from `agents/AGENTS.md`. `zellij attach
-agent-helpers` (or RET on its row) watches one run.
+started it. The agents know it from `agents/AGENTS.md`. Emacs runs the
+helpers: RET on a helper's row shows its output, and a helper stops with
+Emacs (`k` then drops it).
 
 ### Emacs tools for the agents
 
@@ -230,26 +230,21 @@ diagrams. It never commits. `C-c o m` shows the map beside the code:
 Its header says how many files changed since the map: time to run the skill
 again.
 
-## Terminals and crashes
+## Terminals and restarts
 
-Every terminal but Emacs's Claude runs in a zellij session, so a crash only
-detaches it: open it again the same way and it reattaches.
+Emacs's terminals, and the agents in them, end with Emacs; the agents pick
+up their conversations again.
 
-| Where | After a crash |
+| Where | After an Emacs restart |
 | --- | --- |
-| A project's agent and shell (`C-c p p`) | `C-c p p` again, same agent: same session |
-| Emacs's Claude | gone; `C-c p p` again continues its latest conversation |
-| `main` and `org` shells, `C-c o T` terminals | reattached at start; `C-c o z` for a project's |
-| Ghostty (`Super Return`) | a new window attaches `main` again |
-| `C-c o s` ssh shells | `C-c o s` again, still logged in |
+| A project's agent and shell (`C-c p p`) | `C-c p p` again; Claude continues its latest conversation, `pi --continue` and `codex resume` pick theirs |
+| `main` and `org` shells | opened again at start |
+| Ghostty (`Super Return`) | unaffected: it runs outside Emacs |
+| `C-c o s` ssh shells | `C-c o s` again, a new login |
 
-- `Ctrl q` (or `zellij kill-session <name>`) ends a session; killing a buffer
-  only detaches. After a reboot, `zellij delete-all-sessions -y` clears the
-  dead ones.
-- A wrapped URL is linked only to the end of its first row: `Alt u` in
-  zellij picks one (`C-c o u` in an Emacs buffer outside zellij).
-- Ghostty keeps only `Ctrl+Shift+C`/`V` and `Ctrl +`/`-`/`0`; zellij gets
-  every other key. Inside Emacs, `C-c`, `C-x` and `C-h` stay with Emacs.
+- `C-c o u` picks a URL in the buffer, a wrapped one whole.
+- Ghostty has its own tabs and splits; run `tmux` by hand for a session that
+  must outlive its window. Inside Emacs, `C-c`, `C-x` and `C-h` stay with Emacs.
 
 ## Firefox
 

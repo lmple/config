@@ -1,17 +1,17 @@
 ;;; lisp/agent-helpers.el -*- lexical-binding: t; -*-
 
 ;; Helpers report back.  An agent hands a task to a helper agent with
-;; `agent-helper start' (agents/agent-helper), which runs it headless in
-;; the zellij session agent-helpers and leaves its report in
-;; `my/agent-helpers-dir'/done/.  This file delivers the report into the
-;; input of the agent that asked, as an <agent from="..."> message:
-;; - Claude in Emacs (claude-code-ide), known by its IDE port: a bracketed
-;;   paste into its ghostel buffer;
-;; - an agent in zellij, known by its pane: zellij's own paste.
-;; A report waits while its agent works or asks you something, and while
-;; you type to it; one whose agent is gone stays, flagged in C-c o a, and
-;; is never dropped unless you say so.  Emacs watches the directory, so
-;; nothing calls into Emacs from outside.
+;; `agent-helper start' (agents/agent-helper), which asks Emacs to run it
+;; headless (`my/agent-helpers-run'), as a process whose output has a
+;; buffer of its own; it leaves its report in `my/agent-helpers-dir'/done/.
+;; A helper stops with Emacs, as the agents do.  This file delivers the
+;; report into the input of the agent that asked, as an <agent from="...">
+;; message, a bracketed paste into its ghostel buffer: Claude in Emacs
+;; (claude-code-ide) is known by its IDE port, any other agent by its
+;; terminal's buffer name.  A report waits while its agent works or asks
+;; you something, and while you type to it; one whose agent is gone stays,
+;; flagged in C-c o a, and is never dropped unless you say so.  Emacs
+;; watches the directory for reports.
 ;; The delivery works for any agent, not only a helper's parent:
 ;; `my/agent-helpers-target-state' and `my/agent-helpers-paste' take a
 ;; target, which is how reviews reach their agent (lisp/agent-review.el).
@@ -23,18 +23,17 @@
 ;; ghostel and claude-code-ide load later, or not in the tests
 (defvar ghostel--last-send-time)
 (defvar claude-code-ide--session)
+(defvar ghostel-program-status)
 (declare-function ghostel-paste-string "ghostel")
 (declare-function ghostel-send-key "ghostel")
 (declare-function claude-code-ide-mcp-session-port "claude-code-ide-mcp")
 ;; lisp/terminals.el and lisp/agents.el, loaded first
-(declare-function my/ghostel-session "terminals")
 (declare-function my/terminal-role "terminals")
 (declare-function my/agents--project "agents")
 (declare-function my/agents--claude-buffer-state "agents")
 (declare-function my/agents--render "agents")
 (defvar my/agents-row-functions)
 (defvar my/agents-buffer-name)
-(defvar my/zellij-session)
 
 (defvar my/agent-helpers-dir
   (expand-file-name "agent-helpers"
@@ -42,9 +41,6 @@
   "Where agents/agent-helper keeps its helpers.
 One directory per helper, in running/ while it works, in done/ once it
 has finished, in delivered/ once its report has gone to its agent.")
-
-(defvar my/agent-helpers-session "agent-helpers"
-  "The zellij session the helpers run in, as in agents/agent-helper.")
 
 (defvar my/agent-helpers-max-chars 8000
   "Longest report pasted into an agent; past it, the message says where
@@ -124,8 +120,7 @@ the whole one is.  A helper that failed adds the end of its ERRORS."
          ;; pi prints nothing when its last turn holds no text, as when the
          ;; local model runs out of context: say so rather than send nothing
          (body (if (string-empty-p body)
-                   (format "[No report: the helper printed nothing. Its session in pi or Claude, or `zellij attach %s` while it is open, may say why.]"
-                           my/agent-helpers-session)
+                   "[No report: the helper printed nothing. Its session in pi or Claude may say why.]"
                  body))
          (whole (expand-file-name
                  "out" (expand-file-name (plist-get helper :id)
@@ -157,28 +152,6 @@ the whole one is.  A helper that failed adds the end of its ERRORS."
                      (equal (claude-code-ide-mcp-session-port session) port))))
             (buffer-list)))
 
-(defun my/agent-helpers--zellij (&rest args)
-  "Run zellij with ARGS and return its output; signal if it fails."
-  (with-temp-buffer
-    (let ((code (apply #'call-process "zellij" nil t nil args)))
-      (unless (zerop code)
-        (error "zellij %s failed (%s): %s"
-               (string-join args " ") code (string-trim (buffer-string))))
-      (buffer-string))))
-
-(defun my/agent-helpers--zellij-pane (session pane)
-  "Return terminal PANE of zellij SESSION as a plist, or nil if it's gone."
-  (when-let* ((json (ignore-errors
-                      ;; A session that is gone fails: so is its pane
-                      (my/agent-helpers--zellij "-s" session "action"
-                                                "list-panes" "--all" "--json"))))
-    (seq-find (lambda (p)
-                (and (equal (format "%s" (plist-get p :id)) pane)
-                     (not (plist-get p :is_plugin))
-                     (not (plist-get p :exited))))
-              (json-parse-string json :object-type 'plist :array-type 'list
-                                 :false-object nil :null-object nil))))
-
 (defun my/agent-helpers--typing-p (buffer)
   "Non-nil if you typed to terminal BUFFER in the last few seconds."
   (when-let* (((local-variable-p 'ghostel--last-send-time buffer))
@@ -196,60 +169,53 @@ the whole one is.  A helper that failed adds the end of its ERRORS."
          (cons 'busy buffer))
         (t (cons 'ready buffer))))
 
+(defun my/agent-helpers--target-buffer (target)
+  "Return the terminal of agent TARGET in Emacs, or nil when it is gone.
+TARGET as for `my/agent-helpers-target-state'."
+  (pcase (plist-get target :kind)
+    ("emacs" (my/agent-helpers--ide-buffer (plist-get target :port)))
+    ;; A buffer, or its name from a helper's meta.json
+    ("buffer" (let ((buffer (get-buffer (plist-get target :buffer))))
+                (and buffer (my/agent-helpers--agent-in-p buffer) buffer)))
+    (kind (error "Unknown kind of agent %S in %S" kind target))))
+
+(defun my/agent-helpers--agent-in-p (buffer)
+  "Non-nil while an agent runs in terminal BUFFER: a Claude session, or
+a program reporting its state there.  Once the agent quits, its terminal
+is a shell, which a report pasted and sent would run as a command."
+  (or (local-variable-p 'claude-code-ide--session buffer)
+      (and (local-variable-p 'ghostel-program-status buffer)
+           (plist-get (cdr (assoc "" (buffer-local-value 'ghostel-program-status
+                                                         buffer)))
+                      :app))))
+
 (defun my/agent-helpers-target-state (target)
   "Return (STATE . BUFFER) for agent TARGET, a plist by :kind:
 \"emacs\", Claude in Emacs by its IDE :port; \"buffer\", any agent in a
-ghostel :buffer of its own; \"zellij\", an agent in zellij by :session and
-:pane.  STATE is `ready' to take a message, `busy' (working, asking you
-something, or you're typing to it) or `gone'.  BUFFER is its terminal in
-Emacs, for the first two kinds."
-  (pcase (plist-get target :kind)
-    ("emacs"
-     (my/agent-helpers--buffer-state
-      (my/agent-helpers--ide-buffer (plist-get target :port))))
-    ("buffer" (my/agent-helpers--buffer-state (plist-get target :buffer)))
-    ("zellij"
-     (let ((pane (my/agent-helpers--zellij-pane (plist-get target :session)
-                                                (plist-get target :pane))))
-       (cond ((not pane) (list 'gone))
-             ;; What Claude Code sets in zellij (doom/agents.sh); pi sets
-             ;; nothing, so it is always ready
-             ((member (plist-get (plist-get pane :attention) :status)
-                      '("Working" "NeedsYou"))
-              (list 'busy))
-             (t (list 'ready)))))
-    (kind (error "Unknown kind of agent %S in %S" kind target))))
+ghostel :buffer of its own, the buffer or its name.  STATE is `ready' to
+take a message, `busy' (working, asking you something, or you're typing
+to it) or `gone'.  BUFFER is its terminal."
+  (my/agent-helpers--buffer-state (my/agent-helpers--target-buffer target)))
 
 (defun my/agent-helpers--parent (helper)
   "Return (STATE . BUFFER) for HELPER's agent, see
 `my/agent-helpers-target-state'."
   (my/agent-helpers-target-state (plist-get helper :parent)))
 
-(defun my/agent-helpers-paste (target buffer text)
-  "Paste TEXT into agent TARGET, in its terminal BUFFER when it is in
-Emacs, and send it.  TARGET as for `my/agent-helpers-target-state'."
-  (pcase (plist-get target :kind)
-    ((or "emacs" "buffer")
-     (with-current-buffer buffer
-       (ghostel-paste-string text))
-     ;; Return a moment later: sent with the paste, it can arrive before
-     ;; the agent has taken the paste in
-     (run-at-time 0.3 nil (lambda ()
-                            (when (buffer-live-p buffer)
-                              (with-current-buffer buffer
-                                (ghostel-send-key "return"))))))
-    ("zellij"
-     (let ((session (plist-get target :session))
-           (pane (plist-get target :pane)))
-       (my/agent-helpers--zellij "-s" session "action" "paste"
-                                 "--pane-id" pane text)
-       (run-at-time 0.3 nil #'my/agent-helpers--zellij
-                    "-s" session "action" "write-chars"
-                    "--pane-id" pane "\r")))
-    (kind (error "Unknown kind of agent %S in %S" kind target))))
+(defun my/agent-helpers-paste (_target buffer text)
+  "Paste TEXT into agent TARGET, in its terminal BUFFER, and send it.
+TARGET as for `my/agent-helpers-target-state'."
+  (with-current-buffer buffer
+    (ghostel-paste-string text))
+  ;; Return a moment later: sent with the paste, it can arrive before the
+  ;; agent has taken the paste in
+  (run-at-time 0.3 nil (lambda ()
+                         (when (buffer-live-p buffer)
+                           (with-current-buffer buffer
+                             (ghostel-send-key "return"))))))
 
 (defun my/agent-helpers--paste (helper buffer text)
-  "Paste TEXT into HELPER's agent, in BUFFER when it is in Emacs, and send it."
+  "Paste TEXT into HELPER's agent, in its terminal BUFFER, and send it."
   (my/agent-helpers-paste (plist-get helper :parent) buffer text))
 
 ;;; Delivering
@@ -330,16 +296,7 @@ busy agent."
 
 (defun my/agent-helpers--parent-buffer (helper)
   "Return the terminal of HELPER's agent in Emacs, or nil."
-  (let ((parent (plist-get helper :parent)))
-    (pcase (plist-get parent :kind)
-      ("emacs" (my/agent-helpers--ide-buffer (plist-get parent :port)))
-      ("zellij"
-       (seq-find (lambda (buffer)
-                   (equal (buffer-local-value 'my/zellij-session buffer)
-                          (plist-get parent :session)))
-                 (seq-filter (lambda (buffer)
-                               (local-variable-p 'my/zellij-session buffer))
-                             (buffer-list)))))))
+  (my/agent-helpers--target-buffer (plist-get helper :parent)))
 
 (defun my/agent-helpers--row (helper state)
   "Return HELPER's row in the agents list, in STATE."
@@ -361,7 +318,7 @@ busy agent."
                             (or (my/terminal-role (buffer-name parent))
                                 (buffer-name parent))
                           (let ((p (plist-get helper :parent)))
-                            (or (plist-get p :session)
+                            (or (plist-get p :buffer)
                                 (format "Claude on port %s" (plist-get p :port))))))
           :since (or (plist-get helper :finished) (plist-get helper :started))
           :visit (lambda () (my/agent-helpers-visit helper))
@@ -369,10 +326,13 @@ busy agent."
 
 (defun my/agent-helpers--rows ()
   "Return the agents list's rows for the helpers: running, then finished.
-A finished one shows done while its report waits for its agent, and
-undelivered once its agent is gone."
+A running one shows working, or failed once its process is gone: it
+stopped with Emacs.  A finished one shows done while its report waits
+for its agent, and undelivered once its agent is gone."
   (append
-   (mapcar (lambda (helper) (my/agent-helpers--row helper "working"))
+   (mapcar (lambda (helper)
+             (my/agent-helpers--row
+              helper (if (my/agent-helpers--live-p helper) "working" "error")))
            (my/agent-helpers-list "running"))
    (mapcar (lambda (helper)
              (my/agent-helpers--row
@@ -382,27 +342,57 @@ undelivered once its agent is gone."
            (my/agent-helpers-list "done"))))
 
 (defun my/agent-helpers-visit (helper)
-  "Show HELPER: its pane in zellij while it runs, else its report."
-  (let ((out (expand-file-name "out" (plist-get helper :dir))))
-    (if (and (not (plist-get helper :status)) (file-directory-p (plist-get helper :dir)))
-        (my/ghostel-session (expand-file-name "~/") "~ :: agent-helpers"
-                            my/agent-helpers-session)
+  "Show HELPER: its output buffer while it runs, else its report."
+  (let ((out (expand-file-name "out" (plist-get helper :dir)))
+        (buffer (get-buffer (my/agent-helpers--output-buffer (plist-get helper :id)))))
+    (if (and (not (plist-get helper :status)) buffer)
+        (pop-to-buffer buffer)
       (unless (file-exists-p out)
         (user-error "Helper #%s's report has moved on: it was delivered"
                     (plist-get helper :id)))
       (find-file-read-only out))))
 
 (defun my/agent-helpers-dismiss (helper)
-  "Drop finished HELPER's report without delivering it, once you confirm."
-  (unless (plist-get helper :status)
-    (user-error "Helper #%s is still running: stop it in zellij session %s"
-                (plist-get helper :id) my/agent-helpers-session))
+  "Drop HELPER's report without delivering it, once you confirm.
+Only once it has finished, or stopped with Emacs."
+  (when (my/agent-helpers--live-p helper)
+    (user-error "Helper #%s is still running: kill its buffer %s to stop it"
+                (plist-get helper :id)
+                (my/agent-helpers--output-buffer (plist-get helper :id))))
   (when (y-or-n-p (format "Drop the report of helper %s #%s undelivered? "
                           (plist-get helper :agent) (plist-get helper :id)))
     (my/agent-helpers--move helper "delivered")
     (setq my/agent-helpers--gone (delete (plist-get helper :id)
                                          my/agent-helpers--gone))
     (my/agents--render)))
+
+;;; Running
+
+(defun my/agent-helpers--output-buffer (id)
+  "Return the name of helper ID's output buffer."
+  (format "*agent-helper #%s*" id))
+
+(defun my/agent-helpers--process-name (id)
+  "Return the name of helper ID's process."
+  (format "agent-helper-%s" id))
+
+(defun my/agent-helpers--live-p (helper)
+  "Non-nil while HELPER's process runs in this Emacs."
+  (process-live-p (get-process (my/agent-helpers--process-name
+                                (plist-get helper :id)))))
+
+(defun my/agent-helpers-run (id script)
+  "Run helper ID with SCRIPT, agents/agent-helper, as an Emacs process.
+Called by `agent-helper start' through emacsclient.  The output goes to
+`my/agent-helpers--output-buffer', which RET on the helper's row in the
+agents list shows.  Returns ID."
+  (make-process :name (my/agent-helpers--process-name id)
+                :buffer (get-buffer-create (my/agent-helpers--output-buffer id))
+                :command (list script "run" id)
+                :connection-type 'pipe
+                ;; It stops with Emacs, as the agents do
+                :noquery t)
+  id)
 
 (add-to-list 'my/agents-row-functions #'my/agent-helpers--rows t)
 

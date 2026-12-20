@@ -1,6 +1,6 @@
 ;;; agent-review-test.el --- tests for doom/lisp/agent-review.el -*- lexical-binding: t; -*-
 
-;; Run (no Doom, no daemon, no ghostel, zellij or agents):
+;; Run (no Doom, no daemon, no ghostel or agents):
 ;;   emacs -Q --batch -l doom/test/agent-review-test.el -f ert-run-tests-batch-and-exit
 ;; Real git and the magit Doom installed, on repositories made here; the
 ;; agents are stub rows, and pasting into them is stubbed.
@@ -20,7 +20,6 @@
 (defun my/terminal-role (buffer-name)
   (and (string-match ".* :: \\(.+\\)\\'" buffer-name)
        (match-string 1 buffer-name)))
-(defvar-local my/zellij-session nil)
 (defvar my/agent-helpers-dir (make-temp-file "agent-helpers" t))
 
 (load (expand-file-name "../lisp/agents.el" my/test-dir) nil t)
@@ -225,8 +224,6 @@ alist of target to state, `ready' when missing."
   (let ((buffer (get-buffer-create " agent")))
     (should (equal (my/agent-review--target (list :id buffer :buffer buffer))
                    (list :kind "buffer" :buffer buffer)))
-    (should (equal (my/agent-review--target (list :id '("s" 7) :session "s"))
-                   '(:kind "zellij" :session "s" :pane "7")))
     (kill-buffer buffer)))
 
 (defun my/test-comment-two ()
@@ -256,8 +253,9 @@ alist of target to state, `ready' when missing."
 (ert-deftest my/agent-review-send-waits-for-a-busy-agent ()
   (my/test-with-repo
     (my/test-comment-two)
-    (let ((target (list :kind "zellij" :session "s" :pane "7")))
-      (my/test-with-agents (list (my/test-agent '("s" 7) "done" root :session "s"))
+    (let* ((buffer (get-buffer-create " agent"))
+           (target (list :kind "buffer" :buffer buffer)))
+      (my/test-with-agents (list (my/test-agent 'a "done" root :buffer buffer))
         (push (cons target 'busy) states)
         (with-current-buffer (magit-diff-unstaged)
           (my/test-commenting ""
@@ -282,8 +280,9 @@ alist of target to state, `ready' when missing."
 (ert-deftest my/agent-review-send-to-a-gone-agent-keeps-the-comments ()
   (my/test-with-repo
     (my/test-comment-two)
-    (let ((target (list :kind "zellij" :session "s" :pane "7")))
-      (my/test-with-agents (list (my/test-agent '("s" 7) "done" root :session "s"))
+    (let* ((buffer (get-buffer-create " agent"))
+           (target (list :kind "buffer" :buffer buffer)))
+      (my/test-with-agents (list (my/test-agent 'a "done" root :buffer buffer))
         (push (cons target 'gone) states)
         (with-current-buffer (magit-diff-unstaged)
           (my/test-commenting ""
@@ -307,8 +306,10 @@ alist of target to state, `ready' when missing."
 (ert-deftest my/agent-review-pick-among-several ()
   (my/test-with-repo
     (my/test-comment-two)
-    (my/test-with-agents (list (my/test-agent '("s" 1) "done" root :session "s")
-                               (my/test-agent '("s" 2) "idle" root :session "s"))
+    (my/test-with-agents (list (my/test-agent 'a "done" root
+                                              :buffer (get-buffer-create " agent 1"))
+                               (my/test-agent 'b "idle" root
+                                              :buffer (get-buffer-create " agent 2")))
       (cl-letf (((symbol-function 'completing-read)
                  (lambda (_prompt collection &rest _)
                    ;; The idle one, listed second
@@ -316,6 +317,7 @@ alist of target to state, `ready' when missing."
         (with-current-buffer (magit-diff-unstaged)
           (my/test-commenting ""
             (my/agent-review-send))))
-      (should (equal (car (car pasted)) '(:kind "zellij" :session "s" :pane "2"))))))
+      (should (equal (car (car pasted))
+                     (list :kind "buffer" :buffer (get-buffer " agent 2")))))))
 
 ;;; agent-review-test.el ends here

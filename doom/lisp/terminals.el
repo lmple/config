@@ -2,13 +2,13 @@
 
 ;; Emacs inherits the environment of whatever shell started it (the `emacs'
 ;; alias starts the daemon there), and passes it on to every terminal.
-;; - From a zellij pane: zshrc took every ghostel shell for one already in
-;;   zellij, and `zellij action' targeted a stale session.
+;; - From one of its own terminals: every M-x ghostel would run that
+;;   terminal's command again (MY_TERMINAL_RUN, below).
 ;; - From inside Claude Code (e.g. `! emacs'): every agent in a terminal took
 ;;   itself for that session's child and turned transcript saving off, and the
 ;;   session's messaging token reached every subprocess.
 ;; Settings like CLAUDE_CODE_DISABLE_* are not markers and stay.
-(dolist (var '("ZELLIJ" "ZELLIJ_SESSION_NAME" "ZELLIJ_PANE_ID"
+(dolist (var '("MY_TERMINAL_RUN" "MY_TERMINAL_BUFFER"
                "CLAUDECODE" "CLAUDE_PID" "CLAUDE_EFFORT"
                "CLAUDE_CODE_CHILD_SESSION" "CLAUDE_CODE_SESSION_ID"
                "CLAUDE_CODE_SESSION_ATTENDED" "CLAUDE_CODE_ENTRYPOINT"
@@ -18,22 +18,18 @@
 
 ;; Always a fresh terminal at the project root, never a switch to an open one:
 ;; the workspace's agent and shell already cover the reusable terminals.
-;; Defined below, with the other terminals backed by zellij sessions.
+;; Defined below, with the other named terminals.
 (map! :leader
       :desc "New project terminal" "o T" #'my/project-ghostel-new)
 
-;; ghostel-new too opens a terminal backed by zellij, named after the current
-;; workspace (`my/workspace-ghostel-new'): an agent typed into it survives an
-;; Emacs crash and shows in the agents list under the workspace.  Only plain
-;; M-x ghostel stays outside zellij.
+;; ghostel-new too opens a named terminal, after the current workspace
+;; (`my/workspace-ghostel-new'): an agent typed into it shows in the agents
+;; list under the workspace.
 (advice-add 'ghostel-new :override #'my/workspace-ghostel-new)
 
 ;; ghostel's own URL detection stops at newlines, including the ones it inserts
 ;; for soft wraps (marked `ghostel-wrap'), so a long URL opens truncated.
-;; Dropping those newlines first rejoins it. Inside zellij, where project
-;; terminals run, this can't help: zellij draws finished rows
-;; (zellij-org/zellij#3436), use its Alt u picker. It still works in plain
-;; ghostel terminals (M-x ghostel), which skip zellij.
+;; Dropping those newlines first rejoins it.
 (defun my/buffer-urls ()
   "Return the URLs in the current buffer, newest first, soft wraps undone."
   (let ((text (buffer-string))
@@ -73,65 +69,27 @@
 (defvar ghostel-buffer-name)
 (defvar ghostel-environment)
 
-(defun my/zellij-safe-name (string)
-  "Return STRING with what zellij session names can't hold replaced by -."
-  (replace-regexp-in-string "[^A-Za-z0-9_-]" "-" string))
+(defun my/project-terminal-name (name)
+  "Return \"<project> :: NAME\", project terminal NAME's buffer, for the
+project at `default-directory'."
+  (format "%s :: %s" (project-name (project-current t)) name))
 
-(defun my/project-zellij-affixes ()
-  "Return (PREFIX . SUFFIX) around NAME in the project's zellij sessions.
-Sessions are emacs-<project>-NAME-<hash>, for the project at
-`default-directory'."
-  (let ((project (project-current t)))
-    ;; The hash keeps projects with the same directory name apart, the emacs-
-    ;; prefix keeps zshrc's reattach of crashed terminals off them, and the
-    ;; truncation keeps zellij's socket path under its limit.
-    (cons (my/zellij-safe-name
-           (format "emacs-%s-" (truncate-string-to-width
-                                (project-name project) 32)))
-          (concat "-" (substring (md5 (expand-file-name
-                                       (project-root project)))
-                                 0 6)))))
-
-(defun my/project-terminal-names (name)
-  "Return (BUFFER . SESSION) for project terminal NAME at `default-directory'.
-BUFFER is \"<project> :: NAME\" and SESSION names its zellij session."
-  (pcase-let ((`(,prefix . ,suffix) (my/project-zellij-affixes)))
-    (cons (format "%s :: %s" (project-name (project-current t)) name)
-          (concat prefix
-                  (my/zellij-safe-name (truncate-string-to-width name 16))
-                  suffix))))
-
-(defun my/workspace-terminal-names (name)
-  "Return (BUFFER . SESSION) for terminal NAME of the current workspace.
-In a project's workspace these are the project's
-`my/project-terminal-names', so \\[my/project-reattach-terminals] brings
-the terminal back after a crash.  In any other, such as main or org,
-BUFFER is \"<workspace> :: NAME\" and SESSION emacs-<workspace>-NAME,
-with no project hash, as emacs-org-shell has none."
+(defun my/workspace-terminal-name (name)
+  "Return the buffer name of terminal NAME of the current workspace.
+In a project's workspace that is the project's
+`my/project-terminal-name', so the terminal is the project's.  In any
+other, such as main or org, \"<workspace> :: NAME\"."
   (let ((workspace (+workspace-current-name))
         (project (project-current)))
     (if (and project (equal (project-name project) workspace))
-        (my/project-terminal-names name)
-      (cons (format "%s :: %s" workspace name)
-            (my/zellij-safe-name
-             (format "emacs-%s-%s"
-                     (truncate-string-to-width workspace 32)
-                     (truncate-string-to-width name 16)))))))
+        (my/project-terminal-name name)
+      (format "%s :: %s" workspace name))))
 
 (defun my/terminal-role (buffer-name)
   "Return NAME from a \"<project> :: NAME\" BUFFER-NAME, or nil."
   ;; Greedy .* so a project name holding \" :: \" still yields the last part
   (and (string-match ".* :: \\(.+\\)\\'" buffer-name)
        (match-string 1 buffer-name)))
-
-(defun my/terminal-task (title)
-  "Return the task part of terminal TITLE, or nil.
-Terminals run in zellij, which titles them \"<session> | <pane title>\";
-the pane title is what the program set, e.g. a Claude Code session's name.
-A shell sets none, which leaves just \"<session>\"."
-  (and title
-       (string-match " | \\(.+\\)\\'" title)
-       (match-string 1 title)))
 
 (defun my/ibuffer-format-with-term (format)
   "Return ibuffer FORMAT with term and title columns after its name column.
@@ -162,126 +120,70 @@ this file doesn't add a second."
         ""))
   (define-ibuffer-column title (:name "Title")
     (or (and (derived-mode-p 'ghostel-mode)
-             (my/terminal-task (bound-and-true-p ghostel-title)))
+             (bound-and-true-p ghostel-title))
         ""))
   (setq ibuffer-formats
         (mapcar #'my/ibuffer-format-with-term ibuffer-formats)))
 
-(defun my/zellij-live-sessions ()
-  "Return the names of the zellij sessions that are running, not exited."
-  (delq nil
-        (mapcar (lambda (line)
-                  (and (not (string-search "EXITED" line))
-                       (car (split-string line))))
-                ;; zellij exits non-zero when there is no session at all
-                (ignore-errors
-                  (process-lines "zellij" "list-sessions" "--no-formatting")))))
-
-(defvar-local my/zellij-session nil
-  "Name of the zellij session this terminal buffer shows, or nil.
-Set by `my/ghostel-session', so the agents view (lisp/agents.el) finds the
-buffer of an agent that zellij reports.")
-
-(defun my/ghostel-session (dir buffer session &optional command)
+(defun my/ghostel-terminal (dir buffer &optional command)
   "Switch to ghostel terminal BUFFER, creating it in DIR if needed.
-The terminal runs in zellij session SESSION, which outlives Emacs, so after
-a crash this reattaches to it.  COMMAND, if non-nil, runs in the session
-when it is created, not on a reattach.  Returns the buffer, with
-`my/zellij-session' set to SESSION."
+COMMAND, if non-nil, is typed into a new terminal's zsh (zshrc's
+MY_TERMINAL_RUN), so quitting it leaves a shell; an existing BUFFER is
+only shown.  The terminal ends with Emacs, the agents in it too: they
+resume their conversations when started again.  Returns the buffer."
   ;; Not `ghostel-project': it keys a terminal by project root alone, so a
   ;; second call returns the first terminal whatever `ghostel-buffer-name'
   ;; says.  Plain `ghostel' keys it by buffer name, one slot per BUFFER.
   (let* ((default-directory dir)
          (ghostel-buffer-name buffer)
-         ;; Read by zshrc's zellij auto-start
+         ;; MY_TERMINAL_BUFFER tells agent-helper where its agent is
          (ghostel-environment
-          (append (list (concat "MY_ZELLIJ_SESSION=" session))
-                  (and command (list (concat "MY_ZELLIJ_RUN=" command)))
+          (append (list (concat "MY_TERMINAL_BUFFER=" buffer))
+                  (and command (list (concat "MY_TERMINAL_RUN=" command)))
                   (bound-and-true-p ghostel-environment))))
-    (let ((terminal (ghostel)))
-      ;; Survives the mode's kill-all-local-variables: ghostel-mode has
-      ;; already run when `ghostel' returns
-      (with-current-buffer terminal
-        (setq my/zellij-session session))
-      terminal)))
+    (ghostel)))
 
 (defun my/project-ghostel (name &optional command)
   "Switch to the project's ghostel terminal NAME, creating it if needed.
 The terminal starts in the root of the project at `default-directory', in
-buffer \"<project> :: NAME\", with its own zellij session and COMMAND as
-in `my/ghostel-session'.  Returns the buffer."
+buffer \"<project> :: NAME\", with COMMAND as in `my/ghostel-terminal'.
+Returns the buffer."
   (let ((default-directory (project-root (project-current t))))
-    (pcase-let ((`(,buffer . ,session) (my/project-terminal-names name)))
-      (my/ghostel-session default-directory buffer session command))))
+    (my/ghostel-terminal default-directory (my/project-terminal-name name) command)))
 
-(defun my/free-terminal-names (names-function live)
-  "Return (BUFFER . SESSION) of the lowest free term-N.
-NAMES-FUNCTION maps a name to (BUFFER . SESSION); free means neither the
-buffer nor the session is in use, LIVE being the live sessions.  So a
-session that survived a crash is left for \\[my/project-reattach-terminals]."
+(defun my/free-terminal-name (name-function)
+  "Return the buffer name of the lowest term-N no buffer holds.
+NAME-FUNCTION maps a name to its buffer name."
   (named-let next ((n 1))
-    (let ((names (funcall names-function (format "term-%d" n))))
-      (if (or (get-buffer (car names)) (member (cdr names) live))
+    (let ((buffer (funcall name-function (format "term-%d" n))))
+      (if (get-buffer buffer)
           (next (1+ n))
-        names))))
+        buffer))))
 
 (defun my/project-ghostel-new ()
-  "Open a new project terminal, \"<project> :: term-N\", in its own session.
+  "Open a new project terminal, \"<project> :: term-N\".
 It starts at the project root; N is the lowest free number
-\(`my/free-terminal-names')."
+(`my/free-terminal-name')."
   (interactive)
   (let ((default-directory (project-root (project-current t))))
-    (pcase-let ((`(,buffer . ,session)
-                 (my/free-terminal-names #'my/project-terminal-names
-                                         (my/zellij-live-sessions))))
-      (my/ghostel-session default-directory buffer session))))
+    (my/ghostel-terminal default-directory
+                         (my/free-terminal-name #'my/project-terminal-name))))
 
 (defun my/workspace-ghostel-new ()
-  "Open a new terminal here, \"<workspace> :: term-N\", in its own session.
+  "Open a new terminal here, \"<workspace> :: term-N\".
 It starts in `default-directory', named after the current workspace
-\(`my/workspace-terminal-names'); N is the lowest free number
-\(`my/free-terminal-names').  Replaces `ghostel-new'.  Returns the buffer."
+(`my/workspace-terminal-name'); N is the lowest free number
+(`my/free-terminal-name').  Replaces `ghostel-new'.  Returns the buffer."
   (interactive)
-  (pcase-let ((`(,buffer . ,session)
-               (my/free-terminal-names #'my/workspace-terminal-names
-                                       (my/zellij-live-sessions))))
-    (my/ghostel-session default-directory buffer session)))
-
-(defun my/project-reattach-terminals ()
-  "Reattach the project's live zellij sessions that have no buffer.
-After an Emacs crash, this brings back every project terminal that is
-still running, each in its \"<project> :: NAME\" buffer, without
-changing the windows.  Agents are not started again: they are still
-running in their sessions."
-  (interactive)
-  (pcase-let* ((`(,prefix . ,suffix) (my/project-zellij-affixes))
-               (names (delq nil
-                            (mapcar (lambda (session)
-                                      (and (string-prefix-p prefix session)
-                                           (string-suffix-p suffix session)
-                                           (> (length session)
-                                              (+ (length prefix) (length suffix)))
-                                           (substring session (length prefix)
-                                                      (- (length suffix)))))
-                                    (my/zellij-live-sessions))))
-               (detached (seq-remove
-                          (lambda (name)
-                            (get-buffer (car (my/project-terminal-names name))))
-                          names)))
-    (save-window-excursion (mapc #'my/project-ghostel detached))
-    (message (if detached
-                 (format "Reattached %s" (string-join detached ", "))
-               "No detached terminals in this project"))))
-
-(map! :leader
-      :desc "Reattach project terminals" "o z" #'my/project-reattach-terminals)
+  (my/ghostel-terminal default-directory
+                       (my/free-terminal-name #'my/workspace-terminal-name)))
 
 (defvar my/project-agent "claude"
   "Command of the agent `my/project-terminals' offers first, e.g. \"pi\".
 \"claude\" runs as a claude-code-ide session (`my/project-claude-ide').
-Any other agent runs in a zellij terminal, and the command also names its
-buffer, \"<project> :: <command>\", and its zellij session, so neither is
-reused for another agent.  Set it per machine in extra_config.el.")
+Any other agent runs in a terminal, and the command also names its buffer,
+\"<project> :: <command>\", so it isn't reused for another agent.  Set it
+per machine in extra_config.el.")
 
 (defvar my/project-agents '("claude" "pi-local" "pi" "codex")
   "Agent commands `my/project-terminals' lets you pick from.
@@ -344,9 +246,8 @@ Asks nothing when `my/project-agents' holds no other agent."
   "Return \"<project> :: claude-ide\" for DIRECTORY, \":INSTANCE\" appended.
 A `claude-code-ide-buffer-name-function', in the same \"<project> :: NAME\"
 form as the other project terminals, so the ibuffer Term column shows it."
-  ;; Not ":: claude": that is the zellij agent's buffer, which
-  ;; `my/project-reattach-terminals' can still bring back, and claude-code-ide
-  ;; kills any buffer already holding the name it starts in.
+  ;; Not ":: claude": claude-code-ide kills any buffer already holding the
+  ;; name it starts in, and a terminal may hold that one.
   (format "%s :: claude-ide%s"
           (file-name-nondirectory (directory-file-name directory))
           (if instance (concat ":" instance) "")))
@@ -440,11 +341,10 @@ every workspace goes below treemacs.  Cancelling the
 picker with \\[keyboard-quit] skips the file and puts the agent and the
 shell side by side.  Either way the agent gets `my/project-agent-share' of
 the space it shares with the shell.
-The shell runs in a zellij session that outlives Emacs: switching back to
-a project, even after an Emacs crash, reattaches it.  So does an agent
-other than claude.  Claude runs in claude-code-ide instead, which ties it
-to Emacs: switching back shows the running session, and after a crash it
-starts again on the project's latest conversation (`my/project-claude-ide')."
+Every terminal ends with Emacs.  Claude runs in claude-code-ide: switching
+back shows the running session, and after a restart it starts again on the
+project's latest conversation (`my/project-claude-ide').  The other agents
+are typed into a terminal, where they are resumed by hand."
   (interactive)
   (let* ((default-directory (or dir default-directory))
          (file (progn
@@ -484,11 +384,9 @@ after."
 (defun my/project-show-agent (agent)
   "Show AGENT in the selected window: a buffer, or the name of an agent.
 \"claude\" is its claude-code-ide session (`my/project-claude-ide'); any
-other name, a zellij terminal running it."
+other name, a terminal running it."
   (cond ((bufferp agent) (switch-to-buffer agent nil t))
         ((equal agent "claude") (my/project-claude-ide))
-        ;; Run by the session's shell rather than exec'd, so quitting the
-        ;; agent leaves a usable shell instead of ending the session.
         (t (my/project-ghostel agent agent))))
 
 (defun my/project-layout (file agent)
@@ -537,8 +435,7 @@ That is its claude-code-ide session, any instance, or the terminal of one
 of `my/project-agents'."
   (let ((claude (my/claude-ide-buffer-name
                  (project-root (project-current t))))
-        (terminals (mapcar (lambda (agent) (car (my/project-terminal-names agent)))
-                           my/project-agents)))
+        (terminals (mapcar #'my/project-terminal-name my/project-agents)))
     (seq-find (lambda (buffer)
                 (let ((name (buffer-name buffer)))
                   (or (member name terminals)
@@ -549,7 +446,7 @@ of `my/project-agents'."
 (defun my/project-reset-layout (root)
   "Lay out the project at ROOT again, as `my/project-terminals' does.
 The file is `my/project-layout-file''s; the agent the one still open, used
-last, or else one asked for and started; the shell reattaches its session."
+last, or else one asked for and started; the shell, a new one if it is gone."
   (let* ((default-directory root)
          (file (my/project-layout-file
                 (window-buffer)
@@ -594,13 +491,11 @@ so binding it here is enough."
 
 (defun my/org-layout ()
   "Lay out workspace \"org\": Dired of `org-directory' beside a shell there.
-The shell, buffer \"org :: shell\", runs in zellij session emacs-org-shell,
-which has no project hash, so `my/project-reattach-terminals' never takes
-it."
+The shell's buffer is \"org :: shell\"."
   (let ((dir (expand-file-name org-directory)))
     (my/layout-beside (dired-noselect dir)
                       (lambda ()
-                        (my/ghostel-session dir "org :: shell" "emacs-org-shell")))))
+                        (my/ghostel-terminal dir "org :: shell")))))
 
 (defun my/open-org-workspace ()
   "Open workspace \"org\", laid out by `my/org-layout'.
@@ -619,13 +514,10 @@ back to the workspace it started from."
 (defun my/home-layout ()
   "Lay out workspace main: *scratch*, then the ~ terminal on the right.
 The agents list goes above the terminal, in the same column.  The
-terminal, buffer \"~ :: shell\", runs in zellij session emacs-home-shell,
-which has no project hash, so `my/project-reattach-terminals' never takes
-it."
+terminal's buffer is \"~ :: shell\"."
   (my/layout-beside (doom-fallback-buffer)
                     (lambda ()
-                      (my/ghostel-session (expand-file-name "~/") "~ :: shell"
-                                          "emacs-home-shell")
+                      (my/ghostel-terminal (expand-file-name "~/") "~ :: shell")
                       ;; The agents list (lisp/agents.el) on top of the column
                       (my/agents-show-above (selected-window)))))
 
@@ -671,8 +563,8 @@ Doom records it when \\[projectile-switch-project] opens the workspace."
 A project's gets its file, agent, shell and treemacs back
 (`my/project-reset-layout'); main, org and an ssh host's theirs
 (`my/home-layout', `my/org-layout', `my/ssh-layout').  The other windows
-close, but their buffers stay open, and a terminal that is gone reattaches
-its zellij session.  \\[winner-undo] brings the previous layout back."
+close, but their buffers stay open, and a terminal that is gone starts
+again.  \\[winner-undo] brings the previous layout back."
   (interactive)
   (let ((workspace (+workspace-current-name))
         (root (my/workspace-project-root)))

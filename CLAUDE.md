@@ -11,7 +11,7 @@ re-run `install.sh` after changing those.
 # Checks
 - Emacs, one test file per run:
   `/usr/bin/emacs -Q --batch -l doom/test/<name>-test.el -f ert-run-tests-batch-and-exit`
-- Shell tests: `bash doom/test/agents-sh-test.sh`, `bash agents/test/agent-helper-test.sh`,
+- Shell tests: `bash agents/test/agent-helper-test.sh`,
   `bash agents/test/push-guard-test.sh`, `bash agents/test/secrets-guard-test.sh`,
   `bash agents/test/codex-status-test.sh`, `bash firefox/test/profile-test.sh`,
   `bash firefox/test/policies-test.sh`,

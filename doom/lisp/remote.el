@@ -27,17 +27,11 @@ in with Include are not read.  Return nil when FILE can't be read."
 
 (defun my/ssh-terminal (host)
   "Switch to a local terminal logged in to HOST over ssh, creating it if needed.
-The buffer is \"HOST :: ssh\", in zellij session emacs-ssh-<host>, which
-outlives Emacs, so after a crash this reattaches to the same login.  The
-session has no project hash, so `my/project-reattach-terminals' never
-takes it.  Returns the buffer."
-  ;; ssh is typed into the session's zsh rather than exec'd, so logging out
-  ;; leaves a local shell in the pane instead of ending the session.
-  (my/ghostel-session (expand-file-name "~/")
-                      (format "%s :: ssh" host)
-                      (my/zellij-safe-name
-                       (concat "emacs-ssh-" (truncate-string-to-width host 32)))
-                      (concat "ssh " (shell-quote-argument host))))
+The buffer is \"HOST :: ssh\".  ssh is typed into its zsh, so logging out
+leaves a local shell.  Returns the buffer."
+  (my/ghostel-terminal (expand-file-name "~/")
+                       (format "%s :: ssh" host)
+                       (concat "ssh " (shell-quote-argument host))))
 
 (defun my/ssh-layout (host)
   "Lay out workspace HOST: Dired in HOST's home on the left, ssh on the right.

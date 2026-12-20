@@ -1,9 +1,9 @@
 ;;; terminals-test.el --- tests for doom/lisp/terminals.el -*- lexical-binding: t; -*-
 
-;; Run (no Doom, no daemon, no ghostel or zellij):
+;; Run (no Doom, no daemon, no ghostel):
 ;;   emacs -Q --batch -l doom/test/terminals-test.el -f ert-run-tests-batch-and-exit
 ;; Covers how a new terminal is named after its workspace; Doom's workspaces
-;; and the zellij sessions are stubbed.
+;; are stubbed.
 
 (require 'ert)
 (require 'cl-lib)
@@ -38,63 +38,73 @@
                 ,@body)
        (delete-directory ,var t))))
 
-(ert-deftest my/workspace-terminal-names-outside-a-project ()
+(ert-deftest my/workspace-terminal-name-outside-a-project ()
   "A workspace with no project of its own names the terminal after itself."
   (let ((dir (file-name-as-directory (make-temp-file "plain" t))))
     (unwind-protect
         (my/test-in-workspace "main" dir
-          (should (equal (my/workspace-terminal-names "term-1")
-                         '("main :: term-1" . "emacs-main-term-1"))))
+          (should (equal (my/workspace-terminal-name "term-1") "main :: term-1")))
       (delete-directory dir t))))
 
-(ert-deftest my/workspace-terminal-names-in-its-project ()
-  "In a project's workspace, the names are the project's, as C-c o T's."
+(ert-deftest my/workspace-terminal-name-in-its-project ()
+  "In a project's workspace, the name is the project's, as C-c o T's."
   (my/test-with-project root
     (let ((project (file-name-nondirectory (directory-file-name root))))
       (my/test-in-workspace project (expand-file-name "sub/" root)
-        (should (equal (my/workspace-terminal-names "term-1")
-                       (my/project-terminal-names "term-1")))
-        (should (equal (car (my/workspace-terminal-names "term-1"))
+        (should (equal (my/workspace-terminal-name "term-1")
+                       (my/project-terminal-name "term-1")))
+        (should (equal (my/workspace-terminal-name "term-1")
                        (format "%s :: term-1" project)))))))
 
-(ert-deftest my/workspace-terminal-names-follow-the-workspace ()
+(ert-deftest my/workspace-terminal-name-follows-the-workspace ()
   "A project's file opened from another workspace gives that workspace's."
   (my/test-with-project root
     (my/test-in-workspace "main" root
-      (should (equal (my/workspace-terminal-names "term-1")
-                     '("main :: term-1" . "emacs-main-term-1"))))))
+      (should (equal (my/workspace-terminal-name "term-1") "main :: term-1")))))
 
-(ert-deftest my/free-terminal-names-skips-taken ()
-  "Neither an open buffer nor a live session's name is taken again."
-  (let ((names (lambda (name) (cons (concat "ws :: " name)
-                                    (concat "emacs-ws-" name))))
+(ert-deftest my/free-terminal-name-skips-taken ()
+  "An open buffer's name is not taken again."
+  (let ((name (lambda (name) (concat "ws :: " name)))
         (buffer (get-buffer-create "ws :: term-1")))
     (unwind-protect
         (progn
-          (should (equal (my/free-terminal-names names '("emacs-ws-term-2"))
-                         '("ws :: term-3" . "emacs-ws-term-3")))
+          (should (equal (my/free-terminal-name name) "ws :: term-2"))
           (kill-buffer buffer)
-          (should (equal (my/free-terminal-names names nil)
-                         '("ws :: term-1" . "emacs-ws-term-1"))))
+          (should (equal (my/free-terminal-name name) "ws :: term-1")))
       (when (buffer-live-p buffer) (kill-buffer buffer)))))
 
 (ert-deftest my/ghostel-new-opens-a-workspace-terminal ()
-  "ghostel-new starts here, in a zellij session of the current workspace."
+  "ghostel-new starts here, a terminal named after the current workspace."
   (let ((dir (file-name-as-directory (make-temp-file "plain" t)))
+        (taken (get-buffer-create "org :: term-1"))
         opened)
     (unwind-protect
         (my/test-in-workspace "org" dir
-          (cl-letf (((symbol-function 'my/zellij-live-sessions)
-                     (lambda () '("emacs-org-term-1")))
-                    ((symbol-function 'my/ghostel-session)
+          (cl-letf (((symbol-function 'my/ghostel-terminal)
                      (lambda (&rest args) (setq opened args) 'terminal))
                     ;; ghostel isn't loaded: only the advice runs
                     ((symbol-function 'ghostel-new) #'ignore))
             (advice-add 'ghostel-new :override #'my/workspace-ghostel-new)
             (should (eq (ghostel-new) 'terminal))
-            (should (equal opened
-                           (list dir "org :: term-2" "emacs-org-term-2")))))
+            (should (equal opened (list dir "org :: term-2")))))
+      (kill-buffer taken)
       (delete-directory dir t))))
+
+(ert-deftest my/ghostel-terminal-passes-its-buffer-and-command ()
+  "zshrc types COMMAND in; agent-helper finds its agent by the buffer."
+  (let (environment name)
+    (cl-letf (((symbol-function 'ghostel)
+               (lambda ()
+                 (setq environment ghostel-environment
+                       name ghostel-buffer-name)
+                 'terminal)))
+      (should (eq (my/ghostel-terminal "/tmp/" "p :: pi" "pi") 'terminal))
+      (should (equal name "p :: pi"))
+      (should (member "MY_TERMINAL_BUFFER=p :: pi" environment))
+      (should (member "MY_TERMINAL_RUN=pi" environment))
+      (my/ghostel-terminal "/tmp/" "p :: shell")
+      (should-not (seq-some (lambda (var) (string-prefix-p "MY_TERMINAL_RUN=" var))
+                            environment)))))
 
 ;;; The agents offered
 
@@ -129,7 +139,7 @@
 
 (defmacro my/test-with-layout (&rest body)
   "Run BODY in one window on *scratch*, terminals and treemacs stubbed.
-`opened' collects (BUFFER SESSION COMMAND) of each terminal shown,
+`opened' collects (BUFFER COMMAND) of each terminal shown,
 `treemacs' turns non-nil once treemacs and the agents list are shown.
 Buffers BODY creates are killed after it."
   (declare (indent 0))
@@ -138,9 +148,9 @@ Buffers BODY creates are killed after it."
          (before (buffer-list))
          (+workspaces-main "main")
          (my/project-agents '("claude" "pi-local" "pi")))
-     (cl-letf (((symbol-function 'my/ghostel-session)
-                (lambda (_dir buffer session &optional command)
-                  (push (list buffer session command) opened)
+     (cl-letf (((symbol-function 'my/ghostel-terminal)
+                (lambda (_dir buffer &optional command)
+                  (push (list buffer command) opened)
                   (switch-to-buffer (get-buffer-create buffer) nil t)))
                ((symbol-function 'my/project-show-treemacs)
                 (lambda () (setq treemacs t)))
@@ -230,10 +240,7 @@ Buffers BODY creates are killed after it."
             (should treemacs)
             (should (buffer-live-p extra))
             (should (equal (car opened)
-                           (list (format "%s :: shell" project)
-                                 (let ((default-directory root))
-                                   (cdr (my/project-terminal-names "shell")))
-                                 nil)))))))))
+                           (list (format "%s :: shell" project) nil)))))))))
 
 (ert-deftest my/workspace-reset-layout-project-asks-for-a-gone-agent ()
   "With no agent left, the reset asks for one and starts it; no file gives Dired."
@@ -251,7 +258,7 @@ Buffers BODY creates are killed after it."
             (should (equal (cdr (my/test-windows))
                            (list (format "%s :: pi-local" project)
                                  (format "%s :: shell" project))))
-            (should (equal (nth 2 (assoc (format "%s :: pi-local" project) opened))
+            (should (equal (nth 1 (assoc (format "%s :: pi-local" project) opened))
                            "pi-local"))))))))
 
 (ert-deftest my/project-terminals-lays-out-as-the-reset ()
@@ -284,7 +291,7 @@ Buffers BODY creates are killed after it."
         (my/workspace-reset-layout)
         (should (equal (my/test-windows) '("*scratch*" "*agents*" "~ :: shell")))
         (should (equal (buffer-name (window-buffer)) "*scratch*"))
-        (should (equal (cdar opened) '("emacs-home-shell" nil)))))))
+        (should (equal (car opened) '("~ :: shell" nil)))))))
 
 (ert-deftest my/workspace-reset-layout-org ()
   "org gets Dired of the org directory back, beside its shell."
@@ -299,7 +306,7 @@ Buffers BODY creates are killed after it."
               (should (file-equal-p
                        (buffer-local-value 'default-directory (window-buffer))
                        org-directory))
-              (should (equal (cdar opened) '("emacs-org-shell" nil))))))
+              (should (equal (car opened) '("org :: shell" nil))))))
       (delete-directory org-directory t))))
 
 (ert-deftest my/workspace-reset-layout-ssh ()
@@ -314,7 +321,7 @@ Buffers BODY creates are killed after it."
           (my/workspace-reset-layout)
           (should (equal (my/test-windows) '("box-dired" "box :: ssh")))
           (should (equal dired-dirs '("/ssh:box:~/")))
-          (should (equal (nth 2 (car opened)) "ssh box")))))))
+          (should (equal (nth 1 (car opened)) "ssh box")))))))
 
 (ert-deftest my/workspace-reset-layout-unknown ()
   "A workspace with no layout of its own is left alone, and says so."
