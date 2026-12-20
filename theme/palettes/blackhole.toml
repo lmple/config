@@ -15,8 +15,7 @@
 
 description = "Copper, gold and ash greys on a deep metallic black"
 # The hue that marks the active workspace and window, the lock screen ring,
-# zellij's selected tab and pane, notification borders and Emacs's mode
-# line bar
+# notification borders and Emacs's mode line bar
 accent = "orange"
 
 # Ash greys, a trace of steel in the darkest, from the background up to

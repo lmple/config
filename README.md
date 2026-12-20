@@ -278,7 +278,7 @@ A session beside Plasma, picked at the login screen.
 
 ## Theme
 
-One palette colours Emacs, Ghostty, zellij, starship, zsh, Waybar, Hyprland,
+One palette colours Emacs, Ghostty, starship, zsh, Waybar, Hyprland,
 hyprlock and mako:
 
 | Palette | Look |

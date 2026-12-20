@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Codex hook on each event that changes what Codex is doing: reports it to
 # Codex's terminal with OSC 7501, as Claude Code does itself and
-# pi/extensions/status.ts does for pi. zellij reads it (doom/agents.sh, so
-# Emacs's agents list), and so does ghostel: Codex shows as working, waiting
-# for your approval, or done.
+# pi/extensions/status.ts does for pi. ghostel reads it (Emacs's agents
+# list): Codex shows as working, waiting for your approval, or done.
 #
 # Codex runs each hook in a session of its own, with no terminal, so
 # /dev/tty won't do: the sequence goes to the terminal of the nearest

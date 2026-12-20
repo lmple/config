@@ -202,7 +202,6 @@ def test_the_palette_accent_reaches_the_apps() -> None:
     t = theme(PALETTE.replace('accent = "red"', 'accent = "orange"'))
     assert "@define-color accent #eb883b;" in build.waybar(t)
     assert '"rgba(eb883bff)"' in build.hyprland(t)
-    assert "background 235 136 59" in build.zellij(t)
 
 
 def test_the_active_palette_drives_the_apps_and_every_palette_gets_an_emacs_theme(

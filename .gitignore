@@ -10,7 +10,6 @@ __pycache__/
 # Written by theme/build.py from this machine's active palette (README, "Theme")
 theme/theme.local
 ghostty/theme
-zellij/themes/active.kdl
 waybar/colors.css
 hypr/colors.conf
 hypr/colors.lua

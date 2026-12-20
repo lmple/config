@@ -44,7 +44,6 @@ merge_json() {
 
 link zshrc "$HOME/.zshrc"
 link starship.toml "$HOME/.config/starship.toml"
-link zellij "$HOME/.config/zellij"
 # The whole directory: Ghostty reads config.ghostty and the generated theme
 # next to it
 link ghostty "$HOME/.config/ghostty"

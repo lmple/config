@@ -110,14 +110,15 @@ pkgs_arch() {
   # Base tooling (base-devel builds pdf-tools, tree-sitter grammars and AUR
   # packages; SDKMAN's installer refuses to run without zip and unzip)
   pacman_install git base-devel curl wget zip unzip
-  # xdg-open: links from Ghostty, Emacs and zellij's URL picker (Alt u)
+  # xdg-open: links from Ghostty and Emacs
   pacman_install xdg-utils
   # Shell: zshrc loads starship, pyenv and direnv; fzf/ripgrep/fd back fuzzy search in Emacs;
-  # jq parses zellij's pane list for zellij/url-picker.sh
+  # jq reads JSON for agent-helper and the agents' hooks
   pacman_install zsh starship pyenv direnv fzf ripgrep fd jq
-  # Terminal: zshrc auto-starts zellij; Ghostty and Doom use JetBrainsMono
-  # Nerd Font, as Waybar, mako and hyprlock do (--hyprland)
-  pacman_install ghostty ttf-jetbrains-mono-nerd zellij wl-clipboard xclip
+  # Terminal: Ghostty and Doom use JetBrainsMono Nerd Font, as Waybar, mako
+  # and hyprlock do (--hyprland); tmux, by hand, for a session that must
+  # outlive its window
+  pacman_install ghostty ttf-jetbrains-mono-nerd tmux wl-clipboard xclip
   # Doom's other fonts: nerd-icons draws its icons with Symbols Nerd Font
   # Mono, and (emoji +unicode) needs a colour emoji font
   pacman_install ttf-nerd-fonts-symbols-mono noto-fonts-emoji
@@ -168,7 +169,7 @@ pkgs_apt() {
   # you (ghostty.org/docs/install/binary). It and Doom use JetBrainsMono
   # Nerd Font, which is not packaged either, so it's installed per user
   warn "install Ghostty by hand (ghostty.org/docs/install/binary); Super+Return and Waybar's pills run it"
-  apt_install wl-clipboard xclip
+  apt_install tmux wl-clipboard xclip
   nerd_font JetBrainsMono JetBrainsMonoNerd
   # Doom's other fonts: nerd-icons draws its icons with Symbols Nerd Font
   # Mono (not packaged either), and (emoji +unicode) needs a colour emoji font
@@ -184,11 +185,10 @@ pkgs_apt() {
   else
     apt_install firefox
   fi
-  # Languages and LSP servers; zellij is not packaged, so build it with cargo
+  # Languages and LSP servers
   apt_install pipx rustup shellcheck shfmt clang clangd
   run rustup default stable
   run rustup component add rust-analyzer
-  run cargo install --locked zellij
   # Doom modules: spell (English + French dictionaries), pass, graphviz, org +pandoc/+gnuplot
   apt_install aspell aspell-en aspell-fr pass graphviz pandoc gnuplot
   # Doom web: tidy formats HTML (stylelint and js-beautify come from npm)

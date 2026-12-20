@@ -283,11 +283,6 @@ def mix(a: str, b: str, t: float) -> str:
     return "#" + "".join(f"{c:02x}" for c in channels)
 
 
-def rgb(colour: str) -> str:
-    """A #rrggbb colour as "r g b" decimals, zellij's form."""
-    return " ".join(str(int(colour[i : i + 2], 16)) for i in (1, 3, 5))
-
-
 def bare(colour: str) -> str:
     """A #rrggbb colour without its #, Hyprland's form."""
     return colour[1:]
@@ -351,68 +346,6 @@ search-foreground = {n["bg"]}
 search-selected-background = {search}
 search-selected-foreground = {n["bg"]}
 {palette}
-"""
-
-
-def zellij(theme: Theme) -> str:
-    n, h, b, t16 = theme.n, theme.palette.hue, theme.palette.bright, theme.terminal16()
-
-    def component(
-        name: str, base: str, background: str | None, emphasis: tuple[str, ...]
-    ) -> str:
-        bg_line = f"background {rgb(background)}" if background else "background 0"
-        lines = [f"base {rgb(base)}", bg_line] + [
-            f"emphasis_{i} {rgb(c)}" for i, c in enumerate(emphasis)
-        ]
-        body = "\n".join(f"            {line}" for line in lines)
-        return f"        {name} {{\n{body}\n        }}"
-
-    emph = (h["orange"], h["cyan"], h["green"], h["magenta"])
-    emph_bright = (b["orange"], b["cyan"], b["green"], b["magenta"])
-    on_colour = (n["bg"],) * 4
-    components = [
-        component("text_unselected", n["fg"], n["bg_alt"], emph),
-        component("text_selected", n["fg"], n["surface"], emph_bright),
-        component("ribbon_selected", n["bg"], theme.accent, on_colour),
-        component("ribbon_unselected", n["fg"], n["surface"], emph),
-        component("ribbon_hover", n["fg"], n["border"], emph_bright),
-        component("table_title", theme.accent, n["bg_alt"], emph),
-        component("table_cell_selected", n["fg"], n["surface"], emph_bright),
-        component("table_cell_unselected", n["fg"], n["bg_alt"], emph),
-        component("list_selected", n["fg"], n["surface"], emph_bright),
-        component("list_unselected", n["fg"], n["bg_alt"], emph),
-        component("frame_selected", theme.accent, None, emph),
-        component("frame_highlight", h["magenta"], None, (h["magenta"],) * 4),
-        component(
-            "exit_code_success",
-            h["green"],
-            None,
-            (h["cyan"], n["bg"], h["magenta"], h["blue"]),
-        ),
-        component(
-            "exit_code_error",
-            h["red"],
-            None,
-            (h["yellow"], h["orange"], h["magenta"], h["cyan"]),
-        ),
-    ]
-    players = list(h.values()) + list(b.values())[:3]
-    player_lines = "\n".join(
-        f"            player_{i} {rgb(c)}" for i, c in enumerate(players, 1)
-    )
-    term_lines = "\n".join(f"            {k} {rgb(v)}" for k, v in t16.items())
-    return f"""// {theme.generated}.
-themes {{
-    active {{
-{chr(10).join(components)}
-        multiplayer_user_colors {{
-{player_lines}
-        }}
-        terminal_colors {{
-{term_lines}
-        }}
-    }}
-}}
 """
 
 
@@ -704,7 +637,6 @@ WHOLE = {
     "ghostty/theme": ghostty,
     "console/vtrgb": vtrgb,
     "greetd/config.toml": greetd,
-    "zellij/themes/active.kdl": zellij,
     "waybar/colors.css": waybar,
     "hypr/colors.conf": hyprlock,
     "hypr/colors.lua": hyprland,

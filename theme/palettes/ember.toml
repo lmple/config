@@ -9,8 +9,7 @@
 
 description = "Near-black with slightly cool greys and clear colour"
 # The hue that marks the active workspace and window, the lock screen ring,
-# zellij's selected tab and pane, notification borders and Emacs's mode
-# line bar
+# notification borders and Emacs's mode line bar
 accent = "red"
 
 # Greys, slightly cool, from the background up to the text
