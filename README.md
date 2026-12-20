@@ -68,6 +68,7 @@ skip with a warning.
 | `C-c o n`, or a click on the mode-line count | the next agent waiting for you |
 | `C-c o c` | Claude's menu; `M-x claude-code-ide` starts another Claude |
 | `C-c o T` | a new project terminal |
+| `C-c o h` | hand a task to a helper (`C-u`: read-only); a popup when it's done |
 | `C-c w R` | the workspace's windows as they were (`C-c w u` undoes) |
 | `C-c w k` | kill a workspace, with its terminals and helpers |
 | `C-c w l` | the workspaces of the last exit, terminals running again |
@@ -104,6 +105,8 @@ agent working in that repository:
 `agent-helper start [--read-only] claude|pi|pi-local|codex "TASK"` hands a
 task to a headless helper; its report comes back into the input of the agent
 that asked. Emacs runs the helpers: `RET` on a helper's row shows its output.
+One you start with `C-c o h` reports to you: `RET` on its row opens the
+report and takes it off the list.
 
 ### Emacs tools for the agents
 

@@ -204,7 +204,7 @@
         {
           "id": "helpers",
           "path": "doom/lisp/agent-helpers.el",
-          "role": "Runs the helpers, stopped with their workspace; delivers their reports, and reviews, into an agent's input"
+          "role": "Runs the helpers, stopped with their workspace; delivers their reports, and reviews, into an agent's input; C-c o h starts one for you"
         },
         {
           "id": "review",
@@ -536,28 +536,28 @@
       "from": "agents/helper",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "agents/agent-helper:101",
+      "evidence": "agents/agent-helper:107",
       "label": "runs headless"
     },
     {
       "from": "agents/helper",
       "to": "emacs-agents/helpers",
       "kind": "calls",
-      "evidence": "agents/agent-helper:84",
+      "evidence": "agents/agent-helper:90",
       "label": "asks Emacs to run it"
     },
     {
       "from": "emacs-agents/helpers",
       "to": "agents/helper",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-helpers.el:389",
+      "evidence": "doom/lisp/agent-helpers.el:436",
       "label": "runs it as a process"
     },
     {
       "from": "agents/helper",
       "to": "emacs-agents/helpers",
       "kind": "data",
-      "evidence": "agents/agent-helper:154",
+      "evidence": "agents/agent-helper:160",
       "label": "reports in done/"
     },
     {

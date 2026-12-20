@@ -62,6 +62,13 @@ so it doesn't land in the middle of what you're writing.")
 (defvar my/agent-helpers--gone nil
   "IDs of the reports whose agent is gone, already told about.")
 
+(defvar my/agent-helpers--told nil
+  "IDs of your own helpers' reports, already announced.")
+
+(defvar my/agent-helpers-script
+  (expand-file-name "../agents/agent-helper" (file-truename doom-user-dir))
+  "agents/agent-helper, which C-c o h runs.")
+
 ;;; Reading the helpers
 
 (defun my/agent-helpers--file (dir name)
@@ -177,6 +184,8 @@ TARGET as for `my/agent-helpers-target-state'."
     ;; A buffer, or its name from a helper's meta.json
     ("buffer" (let ((buffer (get-buffer (plist-get target :buffer))))
                 (and buffer (my/agent-helpers--agent-in-p buffer) buffer)))
+    ;; You, from C-c o h: no terminal to paste into
+    ("you" nil)
     (kind (error "Unknown kind of agent %S in %S" kind target))))
 
 (defun my/agent-helpers--agent-in-p (buffer)
@@ -227,10 +236,34 @@ TARGET as for `my/agent-helpers-target-state'."
     (rename-file (directory-file-name (plist-get helper :dir))
                  (expand-file-name (plist-get helper :id) to))))
 
+(defun my/agent-helpers--for-you-p (helper)
+  "Non-nil when you started HELPER yourself (C-c o h)."
+  (equal (plist-get (plist-get helper :parent) :kind) "you"))
+
+(defun my/agent-helpers--tell (helper)
+  "Announce your finished HELPER, once; its report stays for you to read.
+Return `kept'."
+  (let ((id (plist-get helper :id)))
+    (unless (member id my/agent-helpers--told)
+      (push id my/agent-helpers--told)
+      (alert (format "%s #%s %s: RET on its row in C-c o a opens the report"
+                     (plist-get helper :agent) id
+                     (if (eql (plist-get helper :status) 0)
+                         "finished"
+                       (format "failed (exit %s)" (plist-get helper :status))))
+             :title "Helper done")))
+  'kept)
+
 (defun my/agent-helpers--deliver (helper)
   "Deliver finished HELPER's report if its agent is ready.
-Return `delivered', `busy' or `gone'.  The first time its agent is found
-gone, says so."
+Return `delivered', `busy' or `gone', or `kept' for yours.  The first
+time its agent is found gone, says so."
+  (if (my/agent-helpers--for-you-p helper)
+      (my/agent-helpers--tell helper)
+    (my/agent-helpers--deliver-to-agent helper)))
+
+(defun my/agent-helpers--deliver-to-agent (helper)
+  "Deliver finished HELPER's report to its agent, see `my/agent-helpers--deliver'."
   (pcase-let* ((`(,state . ,buffer) (my/agent-helpers--parent helper))
                (id (plist-get helper :id)))
     (pcase state
@@ -318,8 +351,10 @@ busy agent."
                             (or (my/terminal-role (buffer-name parent))
                                 (buffer-name parent))
                           (let ((p (plist-get helper :parent)))
-                            (or (plist-get p :buffer)
-                                (format "Claude on port %s" (plist-get p :port))))))
+                            (pcase (plist-get p :kind)
+                              ("you" "you")
+                              ("buffer" (plist-get p :buffer))
+                              (_ (format "Claude on port %s" (plist-get p :port)))))))
           :since (or (plist-get helper :finished) (plist-get helper :started))
           :visit (lambda () (my/agent-helpers-visit helper))
           :dismiss (lambda () (my/agent-helpers-dismiss helper)))))
@@ -342,15 +377,27 @@ for its agent, and undelivered once its agent is gone."
            (my/agent-helpers-list "done"))))
 
 (defun my/agent-helpers-visit (helper)
-  "Show HELPER: its output buffer while it runs, else its report."
+  "Show HELPER: its output buffer while it runs, else its report.
+Your own helper's report, once shown, is read: it leaves the list."
   (let ((out (expand-file-name "out" (plist-get helper :dir)))
         (buffer (get-buffer (my/agent-helpers--output-buffer (plist-get helper :id)))))
-    (if (and (not (plist-get helper :status)) buffer)
-        (pop-to-buffer buffer)
+    (cond
+     ((and (not (plist-get helper :status)) buffer)
+      (pop-to-buffer buffer))
+     ((and (plist-get helper :status) (my/agent-helpers--for-you-p helper))
+      (let ((id (plist-get helper :id)))
+        (my/agent-helpers--move helper "delivered")
+        (setq my/agent-helpers--told (delete id my/agent-helpers--told))
+        (find-file-read-only (expand-file-name
+                              "out" (expand-file-name id (expand-file-name
+                                                          "delivered" my/agent-helpers-dir))))
+        (when (get-buffer my/agents-buffer-name)
+          (my/agents--render))))
+     (t
       (unless (file-exists-p out)
         (user-error "Helper #%s's report has moved on: it was delivered"
                     (plist-get helper :id)))
-      (find-file-read-only out))))
+      (find-file-read-only out)))))
 
 (defun my/agent-helpers-dismiss (helper)
   "Drop HELPER's report without delivering it, once you confirm.
@@ -393,6 +440,44 @@ agents list shows.  Returns ID."
                 ;; It stops with Emacs, as the agents do
                 :noquery t)
   id)
+
+;;; Starting one yourself
+
+(declare-function alert "alert")
+(declare-function my/available-project-agents "terminals")
+
+(defun my/agent-helpers-start (agent task read-only dir)
+  "Start helper AGENT on TASK in DIR, its report for you; return its id.
+READ-ONLY as agent-helper's --read-only.  agent-helper records it and
+leaves the running to Emacs: it can't ask Emacs, which waits for it."
+  (let ((default-directory (file-name-as-directory dir))
+        (process-environment (cons "AGENT_HELPER_FOR_YOU=1" process-environment)))
+    (with-temp-buffer
+      (let ((code (apply #'call-process my/agent-helpers-script nil t nil "start"
+                         (append (and read-only '("--read-only")) (list agent task))))
+            (out (string-trim (buffer-string))))
+        (unless (eql code 0)
+          (user-error "%s" out))
+        (my/agent-helpers-run out my/agent-helpers-script)
+        (when (get-buffer my/agents-buffer-name)
+          (my/agents--render))
+        out))))
+
+(defun my/agent-helpers-start-for-you (agent task &optional read-only)
+  "Hand TASK to a helper AGENT in this project; its report comes to you.
+With a prefix argument, READ-ONLY.  A popup says when it's done; RET on
+its row in the agents list opens the report."
+  (interactive (list (completing-read "Helper: " (my/available-project-agents) nil t)
+                     (read-string "Task: ")
+                     current-prefix-arg))
+  (let* ((project (project-current))
+         (id (my/agent-helpers-start agent task read-only
+                                     (if project (project-root project) default-directory))))
+    (message "Helper %s #%s started%s: C-c o a shows it" agent id
+             (if read-only ", read-only" ""))))
+
+(map! :leader
+      :desc "Hand a task to a helper" "o h" #'my/agent-helpers-start-for-you)
 
 ;;; Ending with their workspace
 

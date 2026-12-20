@@ -142,6 +142,15 @@ else
 fi
 check "nothing left in running/" test -z "$(ls -A "$WORK/state/running")"
 
+# Started by you, from Emacs (C-c o h): the report is yours, and Emacs runs
+# the helper itself, so it isn't asked to, even from inside an agent
+calls_before="$(wc -l <"$WORK/emacsclient.log")"
+id="$(helper "${emacs_parent[@]}" AGENT_HELPER_FOR_YOU=1 "$HELPER" start --read-only pi-local "survey the tests")"
+check "for you: the report is yours" \
+  test "$(jq -c .parent "$WORK/state/running/$id/meta.json")" = '{"kind":"you"}'
+check "for you: read-only" test "$(jq .read_only "$WORK/state/running/$id/meta.json")" = true
+check "for you: Emacs isn't asked to run it" test "$(wc -l <"$WORK/emacsclient.log")" -eq "$calls_before"
+
 if ((failures)); then
   printf '%d failed\n' "$failures"
   exit 1

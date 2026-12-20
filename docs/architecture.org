@@ -176,10 +176,14 @@ Where the coding agents live inside Emacs.
   that asked, when it appears in =done/=. The delivery takes any agent as a
   target, not only a helper's parent: it waits while the agent works or you
   type to it, then pastes. It also runs the helpers, each as a process of
-  its own ([[file:../doom/lisp/agent-helpers.el::389][agent-helpers.el:389]]), so a helper stops with Emacs.
+  its own ([[file:../doom/lisp/agent-helpers.el::436][agent-helpers.el:436]]), so a helper stops with Emacs.
   *Invariant*: a report goes to a terminal only while an agent runs there
-  ([[file:../doom/lisp/agent-helpers.el::182][agent-helpers.el:182]]), never into the shell left after it quits.
-  A killed workspace stops its helpers ([[file:../doom/lisp/agent-helpers.el::401][agent-helpers.el:401]]): each runs in a
+  ([[file:../doom/lisp/agent-helpers.el::191][agent-helpers.el:191]]), never into the shell left after it quits.
+  =C-c o h= starts one for you: =agent-helper= records it with you as its
+  parent and leaves the running to Emacs, which is waiting for the script
+  and couldn't answer its =emacsclient=; the report stays in the list, with
+  one popup, until you read it.
+  A killed workspace stops its helpers ([[file:../doom/lisp/agent-helpers.el::486][agent-helpers.el:486]]): each runs in a
   process group of its own, so the agent under =agent-helper= stops too.
 - =agent-review.el= turns comments on magit diff lines into one =<review>=
   message to an agent working in the repository, picked from the agents list

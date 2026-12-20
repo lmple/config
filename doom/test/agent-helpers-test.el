@@ -50,6 +50,7 @@ FIELDS: :parent (a JSON string), :task, :out, :err, :status, :cwd,
   "Run BODY with an empty helpers directory and nothing told yet."
   `(let ((my/agent-helpers-dir (make-temp-file "helpers" t))
          (my/agent-helpers--gone nil)
+         (my/agent-helpers--told nil)
          (my/agent-helpers--timer nil))
      (unwind-protect (progn ,@body)
        (when (timerp my/agent-helpers--timer)
@@ -204,6 +205,67 @@ reports in it, gone once it quits and leaves a shell."
       (when (get-buffer "*agent-helper #aa1111*")
         (kill-buffer "*agent-helper #aa1111*"))
       (delete-file script))))
+
+;;; Helpers you start yourself
+
+(defconst my/test-for-you "{\"kind\":\"you\"}")
+
+(ert-deftest my/agent-helpers-start-for-you ()
+  "C-c o h: agent-helper records the helper as yours, and Emacs runs it."
+  (my/test-with-helpers
+   (let ((process-environment (cons (concat "AGENT_HELPERS_DIR=" my/agent-helpers-dir)
+                                    process-environment))
+         (ran nil))
+     (cl-letf (((symbol-function 'my/agent-helpers-run)
+                (lambda (id script) (push (list id script) ran) id)))
+       (let* ((id (my/agent-helpers-start "pi-local" "survey the tests" t
+                                          temporary-file-directory))
+              (helper (car (my/agent-helpers-list "running"))))
+         (should (equal ran (list (list id my/agent-helpers-script))))
+         (should (equal (plist-get helper :id) id))
+         (should (equal (plist-get helper :parent) '(:kind "you")))
+         (should (equal (plist-get helper :task) "survey the tests"))
+         (should (eq (plist-get helper :read_only) t))
+         (should (equal (file-truename (file-name-as-directory (plist-get helper :cwd)))
+                        (file-truename temporary-file-directory)))))
+       ;; agent-helper's refusal reaches you
+       (should-error (my/agent-helpers-start "gpt" "task" nil temporary-file-directory)
+                     :type 'user-error))))
+
+(ert-deftest my/agent-helpers-your-report-stays-and-tells-once ()
+  "Nothing to paste it into: it stays in done/, and a popup says so once."
+  (my/test-with-helpers
+   (my/test-helper "done" "aa1111" :out "found 2\n" :status "0\n" :parent my/test-for-you)
+   (let (said pasted)
+     (cl-letf (((symbol-function 'alert) (lambda (message &rest _) (push message said)))
+               ((symbol-function 'my/agent-helpers--paste)
+                (lambda (&rest args) (push args pasted))))
+       (my/agent-helpers-deliver)
+       (my/agent-helpers-deliver)
+       (should-not pasted)
+       (should (equal said '("pi-local #aa1111 finished: RET on its row in C-c o a opens the report")))
+       (should (= (length (my/agent-helpers-list "done")) 1))))))
+
+(ert-deftest my/agent-helpers-your-row ()
+  (my/test-with-helpers
+   (my/test-helper "done" "aa1111" :status "0\n" :parent my/test-for-you :task "survey")
+   (let ((row (car (my/agent-helpers--rows))))
+     (should (equal (plist-get row :state) "done"))
+     (should (equal (plist-get row :task) "survey  (for you)")))))
+
+(ert-deftest my/agent-helpers-reading-your-report-marks-it-read ()
+  (my/test-with-helpers
+   (my/test-helper "done" "aa1111" :out "found 2\n" :status "0\n" :parent my/test-for-you)
+   (let ((helper (car (my/agent-helpers-list "done"))))
+     (save-window-excursion
+       (my/agent-helpers-visit helper)
+       (unwind-protect
+           (progn
+             (should (equal (buffer-string) "found 2\n"))
+             (should-not (my/agent-helpers-list "done"))
+             (should (file-exists-p (expand-file-name "delivered/aa1111/out"
+                                                      my/agent-helpers-dir))))
+         (kill-buffer))))))
 
 ;;; Delivering
 

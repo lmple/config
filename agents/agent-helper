@@ -12,6 +12,8 @@
 # Emacs (doom/lisp/agent-helpers.el) runs the helper headless, as a process
 # whose output has a buffer of its own, and pastes the report into the agent
 # that started it. A helper stops with Emacs. Helpers can't start helpers.
+# Emacs's C-c o h starts one for you, with AGENT_HELPER_FOR_YOU=1: its report
+# stays in the agents list for you to read.
 set -euo pipefail
 
 readonly STATE="${AGENT_HELPERS_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/agent-helpers}"
@@ -37,7 +39,9 @@ usage() {
 # marks its own shells (CLAUDECODE), and only the IDE gives it a port:
 # TERM_PROGRAM can't tell, ghostel sets it to ghostty.
 parent() {
-  if [[ "${CLAUDECODE:-}" == 1 && -n "${CLAUDE_CODE_SSE_PORT:-}" ]]; then
+  if [[ "${AGENT_HELPER_FOR_YOU:-}" == 1 ]]; then
+    jq -nc '{kind: "you"}'
+  elif [[ "${CLAUDECODE:-}" == 1 && -n "${CLAUDE_CODE_SSE_PORT:-}" ]]; then
     jq -nc --arg port "$CLAUDE_CODE_SSE_PORT" '{kind: "emacs", port: ($port | tonumber)}'
   elif [[ -n "${MY_TERMINAL_BUFFER:-}" ]]; then
     jq -nc --arg buffer "$MY_TERMINAL_BUFFER" '{kind: "buffer", buffer: $buffer}'
@@ -80,8 +84,10 @@ start() {
     '{id: $id, agent: $agent, task: $task, read_only: $read_only,
       cwd: $cwd, started: $started, parent: $parent}' >"$dir/meta.json"
 
-  # Emacs runs it. One Emacs couldn't start leaves nothing behind.
-  if ! emacsclient --eval \
+  # Emacs runs it. One Emacs couldn't start leaves nothing behind. Started
+  # for you, Emacs is the caller, waiting for this script: it can't answer
+  # emacsclient then, and runs the helper itself once given the id.
+  if [[ "${AGENT_HELPER_FOR_YOU:-}" != 1 ]] && ! emacsclient --eval \
     "(my/agent-helpers-run $(elisp_string "$id") $(elisp_string "$SELF"))" >/dev/null; then
     rm -rf "$dir"
     die "Emacs didn't start the helper: is its daemon running?"
