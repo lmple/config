@@ -689,8 +689,8 @@ def greetd(theme: Theme) -> str:
     theme_arg = ";".join(f"{k}={v}" for k, v in colours.items())
     return f"""# {theme.generated}.
 # greetd's config, installed to /etc/greetd/config.toml by
-# `./deps.sh --greeter` (README, "Login screen"): the greeter user can't read
-# this repo, so it gets a copy. Rerun that after switching themes.
+# `./deps.sh --greeter` (docs/setup.org, "Login screen"): the greeter user
+# can't read this repo, so it gets a copy. Rerun that after switching themes.
 [terminal]
 vt = 1
 

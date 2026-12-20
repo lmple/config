@@ -69,19 +69,19 @@ link systemd/org-backup.timer "$HOME/.config/systemd/user/org-backup.timer"
 # directory, linked as a file since ~/.pi/agent also holds pi's logins
 link pi "$HOME/.config/pi"
 link pi/models.json "$HOME/.pi/agent/models.json"
-# What brings pi close to Claude Code (README, "pi on a cloud model"): the
+# What brings pi close to Claude Code (README, "pi"): the
 # extensions every pi loads, the subagents' definitions and their workflows.
 # Whole directories: pi keeps nothing else in them.
 link pi/extensions "$HOME/.pi/agent/extensions"
 link pi/agents "$HOME/.pi/agent/agents"
 link pi/prompts "$HOME/.pi/agent/prompts"
 # Shift+Tab switches plan and work mode, as in Claude Code: thinking-level
-# cycling, which pi binds to it, moves to Alt+T (README, "pi on a cloud model")
+# cycling, which pi binds to it, moves to Alt+T (README, "pi")
 link pi/keybindings.json "$HOME/.pi/agent/keybindings.json"
 # The orchestrator's rules for handing tasks to the worker subagent
 link pi/APPEND_SYSTEM.md "$HOME/.pi/agent/APPEND_SYSTEM.md"
 # pi's settings.json also holds what each machine sets for itself: the
-# default provider and model (README, "pi on a cloud model"), deps.sh's
+# default provider and model (docs/setup.org, "pi on a cloud model"), deps.sh's
 # packages and pi's changelog markers. So it isn't linked: pi/settings.json
 # holds only what every machine shares, merged over the local file. A key
 # taken out of pi/settings.json stays in the local file until removed there.

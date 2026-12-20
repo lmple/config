@@ -41,7 +41,7 @@ Read from the repo that this config directory links into."
 (setq font-lock-maximum-decoration t)
 (setq org-directory "~/org/")
 
-;; WSL2 (README, "WSL2"): links open in Windows' browser, through wslu's
+;; WSL2 (docs/setup.org, "WSL2"): links open in Windows' browser, through wslu's
 ;; wslview, as the shell's do (zshrc's BROWSER)
 (when (and (file-readable-p "/proc/sys/kernel/osrelease")
            (string-match-p "[Mm]icrosoft"

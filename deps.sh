@@ -244,7 +244,7 @@ agents() {
   # (agents/claude-settings.json), so without it each one reports a hook
   # error. Its installer puts one static binary in ~/.local/bin, checks its
   # SHA-256 first, and edits no shell file. ~/.claude/RTK.md comes from
-  # `rtk init -g --no-patch` (README, "Set up a machine").
+  # `rtk init -g --no-patch` (docs/setup.org, "Claude Code").
   if [[ ! -x "$HOME/.local/bin/rtk" ]]; then
     run_sh 'curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh'
   fi
@@ -255,7 +255,7 @@ agents() {
   if [[ ! -x "$HOME/.pi/agent/bin/pi" ]]; then
     with_nvm 'curl -fsSL https://pi.dev/install.sh | setsid -w sh'
   fi
-  # pi's web search and page fetching (README, "pi on a cloud model"), pinned:
+  # pi's web search and page fetching (README, "pi"), pinned:
   # third-party code that runs inside pi, reviewed at this version. Bump the
   # version only after reading what changed.
   with_nvm '"$HOME/.pi/agent/bin/pi" install npm:pi-web-access@0.48.0'
@@ -363,7 +363,7 @@ windows_profile() {
   wslpath "$("$cmd" /c 'echo %UserProfile%' 2>/dev/null | tr -d '\r')"
 }
 
-# WSL2 (README, "WSL2"): its defaults made the shell and Emacs slow. WSL
+# WSL2 (docs/setup.org, "WSL2"): its defaults made the shell and Emacs slow. WSL
 # reads both files at its next start, so it ends with the steps only Windows
 # can do.
 wsl_setup() {
@@ -497,7 +497,7 @@ hyprland() {
   run sudo systemctl enable --now power-profiles-daemon
 }
 
-# The login screen (README, "Login screen"): greetd + tuigreet, in the active
+# The login screen (docs/setup.org, "Login screen"): greetd + tuigreet, in the active
 # theme, instead of SDDM. The greeter user can't read ~ (mode 700), so it
 # gets copies in /etc. Takes effect at the next boot: switching display
 # managers now would end this session. Rerun after switching themes to

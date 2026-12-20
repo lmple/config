@@ -48,7 +48,10 @@ TLA+, TypeScript.
 
 ## Documentation
 - Update the README in the same commit as the change: new commands, flags,
-  keybindings, setup steps, changed behaviour
+  keybindings, setup steps, changed behaviour. Only what the user types or
+  sees, in a table or a line, never why: the why goes in code comments,
+  how the parts fit in the project's docs (`docs/architecture.org` where
+  there is one), one-time setup in `docs/setup.org` where there is one
 - Python: docstrings on public functions
 
 ## Helpers

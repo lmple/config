@@ -1,4 +1,4 @@
-# WSL2 (README, "WSL2"): Windows Alacritty starting wsl.exe sets TERM on the
+# WSL2 (docs/setup.org, "WSL2"): Windows Alacritty starting wsl.exe sets TERM on the
 # Windows side only (WSLENV doesn't carry it), so zsh started with none, or
 # "dumb", and everything after fell back to a dumb terminal. First, before
 # oh-my-zsh, starship and zellij read it. Emacs's own shells and TRAMP set
@@ -143,7 +143,7 @@ export PATH="$HOME/.config/emacs/bin:$PATH"
 export PATH="$HOME/.pi/agent/bin:$PATH"
 export PATH="$HOME/.cargo/bin:$PATH"
 
-# WSL2 (README, "WSL2"): wsl/wsl.conf leaves the Windows PATH out, since
+# WSL2 (docs/setup.org, "WSL2"): wsl/wsl.conf leaves the Windows PATH out, since
 # searching its /mnt/c directories made every command and prompt slow. The
 # few Windows tools wanted are named here instead, by their full paths, and
 # links open in Windows' browser through wslu's wslview.
