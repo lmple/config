@@ -15,7 +15,8 @@ reporting a task done. While working, run the narrowest one:
   `/usr/bin/emacs -Q --batch -l doom/test/<name>-test.el -f ert-run-tests-batch-and-exit`
 - Shell tests: `bash agents/test/agent-helper-test.sh`,
   `bash agents/test/push-guard-test.sh`, `bash agents/test/secrets-guard-test.sh`,
-  `bash agents/test/codex-status-test.sh`, `bash firefox/test/profile-test.sh`,
+  `bash agents/test/codex-status-test.sh`, `bash agents/test/statusline-test.sh`,
+  `bash firefox/test/profile-test.sh`,
   `bash firefox/test/policies-test.sh`,
   `bash systemd/test/org-backup-test.sh`
 - Shell lint: `git ls-files '*.sh' agents/agent-helper | xargs shellcheck`
