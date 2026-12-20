@@ -20,7 +20,7 @@ participant Emacs
 Desktop -> Theme: theme/build.py (on every reload)
 Theme -> Theme: check the palette's contrast
 Theme -> Desktop: hypr/colors.lua, waybar/colors.css, mako/config
-Theme -> Terminal: ghostty/theme, zellij theme, prompt
+Theme -> Terminal: ghostty/theme, prompt
 Theme -> Emacs: doom/themes/<palette>-theme.el
 Desktop -> Desktop: reload Waybar and mako
 Desktop -> Terminal: Ghostty rereads its config (SIGUSR2)
@@ -42,14 +42,11 @@ skinparam ParticipantBackgroundColor transparent
 actor You
 participant "Emacs × agents" as EA
 participant Terminal
-participant zellij
 participant "Claude Code, pi & Codex" as CLI
 You -> EA: C-c o T
-EA -> Terminal: ghostel runs zsh with MY_ZELLIJ_SESSION
-Terminal -> zellij: zellij attach --create <session>
-You -> CLI: pi, in the pane
-CLI -> zellij: status (OSC 7501)
-EA -> zellij: agents.sh: list-panes, per session
+EA -> Terminal: ghostel runs zsh with MY_TERMINAL_BUFFER
+You -> CLI: pi, in the terminal
+CLI -> EA: status (OSC 7501), into the buffer's ghostel-program-status
 EA -> You: C-c o a lists pi under its project
 #+end_src
 
@@ -67,11 +64,11 @@ skinparam ParticipantBorderColor #8b949e
 skinparam ParticipantBackgroundColor transparent
 participant "Claude Code, pi & Codex" as CLI
 participant "Agent setup" as AS
-participant zellij
 participant "Emacs × agents" as EA
 CLI -> AS: agent-helper start claude TASK
-AS -> zellij: a pane in session agent-helpers
-zellij -> CLI: claude -p TASK, headless
+AS -> EA: emacsclient: my/agent-helpers-run
+EA -> AS: agent-helper run, a process of Emacs
+AS -> CLI: claude -p TASK, headless
 CLI -> AS: report written
 AS -> EA: mv to done/ (atomic)
 EA -> CLI: the report, as an <agent> message in its input

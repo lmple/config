@@ -1,7 +1,7 @@
 #+title: config: architecture
 
 One person's machine, as code: the Hyprland desktop, the terminal (Ghostty,
-zellij, zsh), Doom Emacs as the place where code, notes and coding agents
+zsh), Doom Emacs as the place where code, notes and coding agents
 meet, the agents' own setup (Claude Code, pi cloud or local, and Codex), and one
 palette that colours all of it. The [[file:../README.md][README]] is the user's guide; this is the
 map of how the parts hold together.
@@ -9,10 +9,10 @@ map of how the parts hold together.
 A fresh machine runs [[file:../install.sh][install.sh]], which links each directory into
 =~= and =~/.config=, then =deps.sh=, which installs what they need. From then
 on the repo /is/ the live config: editing a file here changes the machine.
-Hyprland starts the session, Waybar, mako and the Emacs daemon; Ghostty opens
-into zellij; Emacs runs project terminals and agents, each in a zellij
-session of its own so it outlives Emacs; and a reload of Hyprland rebuilds
-every app's colours from the active palette.
+Hyprland starts the session, Waybar, mako and the Emacs daemon; Emacs runs
+project terminals and agents, which end with it while the agents can resume
+their conversations; and a reload of Hyprland rebuilds every app's colours
+from the active palette.
 
 [[file:architecture.svg]]
 
@@ -28,7 +28,7 @@ Gets a machine from nothing to this config, safely re-runnable.
 
 - =install.sh= only links: its =link= function replaces a symlink but stops
   on a real file or directory ([[file:../install.sh::14][install.sh:14]]), so a re-run never
-  destroys anything. It ends by building the theme ([[file:../install.sh::151][install.sh:151]]),
+  destroys anything. It ends by building the theme ([[file:../install.sh::150][install.sh:150]]),
   because every generated colour file is gitignored: a fresh clone has none.
 - =deps.sh= detects the distro and installs per flag (=--doom=, =--llama=,
   =--hyprland=...); it also registers Emacs's MCP server with Claude Code and
@@ -36,7 +36,7 @@ Gets a machine from nothing to this config, safely re-runnable.
 - A config the app also writes to (Codex's =config.toml=, pi's
   =settings.json=) is merged, never linked: the repo's keys win, the app's
   own (trusted projects, hook trust) stay. =merge_toml.py= checks the file
-  reads back the same before it replaces it ([[file:../install.sh::97][install.sh:97]]).
+  reads back the same before it replaces it ([[file:../install.sh::96][install.sh:96]]).
 - Order matters: =install.sh= first, since =deps.sh --doom= needs
   =~/.config/doom= linked.
 
@@ -47,14 +47,14 @@ Gets a machine from nothing to this config, safely re-runnable.
 [[file:architecture-theme.svg]]
 
 One palette (=theme/palettes/*.toml=) is the only source of colour;
-[[file:../theme/build.py::705][build.py]] is the only thing that turns it into app config.
+[[file:../theme/build.py::638][build.py]] is the only thing that turns it into app config.
 
 - *Invariant*: a palette that misses a contrast target, or is malformed,
   writes nothing, so the last good build stays in place.
 - =theme/theme= names the committed default; a machine overrides it in the
   gitignored =theme/theme.local=, so switching leaves =git status= clean.
 - The apps' files are generated and gitignored, except Emacs's: a theme per
-  palette is committed in =doom/themes/= ([[file:../theme/build.py::759][build.py:759]]), so
+  palette is committed in =doom/themes/= ([[file:../theme/build.py::691][build.py:691]]), so
   =M-x load-theme= can compare them all.
 - An optional =[style]= gives syntax roles weight and slant and picks the
   cursor and search hues; a palette without one generates exactly what it
@@ -77,7 +77,7 @@ on every reload rebuilds the theme and tells Waybar and mako to reload
 - Firefox is configured from the repo without touching its profile's own
   files: =user.js= (telemetry, Pocket, sponsored content off) is linked into
   the profile it opens, which =firefox/profile.sh= finds from =profiles.ini=
-  ([[file:../install.sh::74][install.sh:74]]): an install's =Default= wins over the profile manager's.
+  ([[file:../install.sh::73][install.sh:73]]): an install's =Default= wins over the profile manager's.
   The capture bookmarks come from =policies.json=, which Firefox reads only
   from =/etc=, so =deps.sh= installs it and stops at one already there.
   *Pitfall*: the protocol policy takes no wildcard origin, so Firefox still
@@ -90,13 +90,13 @@ on every reload rebuilds the theme and tells Waybar and mako to reload
 :END:
 [[file:architecture-terminal.svg]]
 
-Ghostty is only a window: =zshrc= attaches zellij's =main= session in it
-([[file:../zshrc::203][zshrc:203]]), so tabs, splits and crash survival are zellij's.
+Ghostty is a plain terminal with its own tabs and splits; nothing in it
+outlives its window unless =tmux= is started by hand.
 
-- An Emacs terminal reaches zellij the same way: Emacs sets
-  =MY_ZELLIJ_SESSION= and =zshrc= attaches that session instead
-  ([[file:../zshrc::196][zshrc:196]]). One mechanism, two front ends.
-- Ghostty, zellij and the prompt take their colours from the theme build.
+- An Emacs terminal is a ghostel buffer running the same =zshrc=. Emacs can
+  hand it a command in =MY_TERMINAL_RUN=, which =zshrc= types at the first
+  prompt ([[file:../zshrc::192][zshrc:192]]): it lands in history, and quitting it leaves a shell.
+- Ghostty and the prompt take their colours from the theme build.
 
 * Emacs
 :PROPERTIES:
@@ -117,7 +117,7 @@ one file per topic from =doom/lisp/= with =my/load!=.
 - =notes.el= is the second brain: org-roam notes under =~/org/roam=, a daily
   note per day, capture templates and one agenda over the notes' TODOs. The
   notes stay on their machine; only the code is shared. =org-backup.sh=,
-  run hourly by a systemd timer ([[file:../install.sh::65][install.sh:65]] links it), commits
+  run hourly by a systemd timer ([[file:../install.sh::64][install.sh:64]] links it), commits
   =~/org= and pushes it to its own remote. *Invariant*: it only ever
   touches =~/org='s own repository, never one around it, and a failure
   reaches the desktop, since a silent backup failure is the one that loses
@@ -138,26 +138,29 @@ one file per topic from =doom/lisp/= with =my/load!=.
 Where the coding agents live inside Emacs.
 
 - =terminals.el=: each project terminal is a ghostel buffer =<project> ::
-  NAME= backed by its own zellij session, so it survives Emacs
-  ([[file:../doom/lisp/terminals.el::198][terminals.el:198]]); =M-x ghostel-new= is redirected there too.
+  NAME=. It ends with Emacs; the agents in it resume their conversations
+  when started again. Emacs passes the buffer's name in
+  =MY_TERMINAL_BUFFER=, so a helper started there knows where to report
+  ([[file:../doom/lisp/terminals.el::141][terminals.el:141]]); =M-x ghostel-new= is redirected there too.
   Claude runs as a claude-code-ide session in a buffer, wired to Emacs over
-  MCP ([[file:../doom/lisp/terminals.el::411][terminals.el:411]]).
-- =agents.el= (=C-c o a=) lists every agent from two sources, because they
-  report in two places: a ghostel buffer's own status (OSC 7501) and, for
-  agents in zellij, =agents.sh=, which finds them by process
-  ([[file:../doom/agents.sh::50][agents.sh:50]]). *Pitfall*: zellij itself reports to the ghostel
-  around it, so a zellij-backed buffer is skipped, or its agent shows twice.
+  MCP ([[file:../doom/lisp/terminals.el::312][terminals.el:312]]).
+- =agents.el= (=C-c o a=) lists the agents in terminals from their buffer's
+  own status (OSC 7501), which Claude, pi's extension and Codex's hook all
+  send ([[file:../doom/lisp/agents.el::223][agents.el:223]]), and the helpers beside them.
   Each project's heading also shows its repository's git status, read in
-  the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::395][agents.el:395]]) so a
+  the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::351][agents.el:351]]) so a
   refresh every 3 s never takes the index lock from an agent's own git.
 - =agent-helpers.el= delivers a helper's report into the input of the agent
   that asked, when it appears in =done/=. The delivery takes any agent as a
   target, not only a helper's parent: it waits while the agent works or you
-  type to it, then pastes.
+  type to it, then pastes. It also runs the helpers, each as a process of
+  its own ([[file:../doom/lisp/agent-helpers.el::389][agent-helpers.el:389]]), so a helper stops with Emacs.
+  *Invariant*: a report goes to a terminal only while an agent runs there
+  ([[file:../doom/lisp/agent-helpers.el::182][agent-helpers.el:182]]), never into the shell left after it quits.
 - =agent-review.el= turns comments on magit diff lines into one =<review>=
   message to an agent working in the repository, picked from the agents list
   ([[file:../doom/lisp/agent-review.el::367][agent-review.el:367]]) and reached through the helpers' delivery
-  ([[file:../doom/lisp/agent-review.el::423][agent-review.el:423]]). Pending comments live in the repository's git
+  ([[file:../doom/lisp/agent-review.el::420][agent-review.el:420]]). Pending comments live in the repository's git
   directory, so a crash keeps them and the repo's changes never include
   them; a comment shows only while its line still says the same.
 - =project-map.el= (=C-c o m=) draws this map with the skill's renderer.
@@ -202,11 +205,12 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 - The hooks keep Claude out of =~/org/secrets= ([[file:../agents/claude-settings.json::37][claude-settings.json:37]]),
   ask before any =git push=, Code Mode's included
   ([[file:../agents/claude-settings.json::27][claude-settings.json:27]]), and run rtk's command rewrite.
-- =agent-helper= hands side work to a headless helper in the zellij session
-  =agent-helpers= ([[file:../agents/agent-helper::87][agent-helper:87]]); its report lands in =done/=
-  atomically, for Emacs to deliver ([[file:../agents/agent-helper::190][agent-helper:190]]).
+- =agent-helper= hands side work to a headless helper: it records the task
+  and asks Emacs to run it, failing loudly when no daemon answers
+  ([[file:../agents/agent-helper::84][agent-helper:84]]); its report lands in =done/=
+  atomically, for Emacs to deliver ([[file:../agents/agent-helper::154][agent-helper:154]]).
 - =codex/= sets Codex up like Claude Code, merged into
-  =~/.codex/config.toml= ([[file:../install.sh::166][install.sh:166]]). Its sandbox denies the same
+  =~/.codex/config.toml= ([[file:../install.sh::165][install.sh:165]]). Its sandbox denies the same
   credential paths Claude's Read rules do, and a test keeps the two lists
   equal; paths only, because a pattern makes Codex scan the workspace at
   start and fail on any unreadable directory. The patterns (encrypted files,
@@ -215,7 +219,7 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
   and asks again whenever it changes.
 - =hooks/codex-status.sh= gives Codex the status Claude Code and pi report
   themselves (OSC 7501). Codex runs hooks with no terminal, so it writes to
-  the nearest ancestor's, the TUI's pane ([[file:../agents/hooks/codex-status.sh::50][codex-status.sh:50]]).
+  the nearest ancestor's, the TUI's pane ([[file:../agents/hooks/codex-status.sh::49][codex-status.sh:49]]).
 - A Codex helper runs =codex exec=, whose stdout is only its final message;
   read-only is a permission profile with the same denies
   (=codex/read-only.config.toml=), since =-s read-only= clashes with the
@@ -240,7 +244,7 @@ pi's own setup, on a cloud model or the local one.
   local model is easier to mislead; it shares gptel's memory file.
 - =settings.json= holds what every machine shares, today the compaction
   for the local models' small windows. =install.sh= merges it into each
-  machine's own settings rather than linking it ([[file:../install.sh::106][install.sh:106]]), since
+  machine's own settings rather than linking it ([[file:../install.sh::105][install.sh:105]]), since
   that file also holds the machine's default model and pi's markers.
   *Why the numbers*: pi caps an answer at the context left after a fixed
   4096-token margin, and by default compacts only within 16k tokens of the

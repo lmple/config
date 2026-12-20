@@ -44,7 +44,7 @@
 <!-- setup/install&#45;&gt;setup/merge&#45;toml -->
 <g id="edge6" class="edge">
 <title>setup/install&#45;&gt;setup/merge&#45;toml</title>
-<g id="a_edge6"><a xlink:title="calls: merge_toml (install.sh:97)">
+<g id="a_edge6"><a xlink:title="calls: merge_toml (install.sh:96)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M164,-539.64C211.83,-538.91 274.7,-537.96 326.02,-537.17"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="325.88,-539.63 332.84,-537.07 325.81,-534.73 325.88,-539.63"/>
 </a>
@@ -66,7 +66,7 @@
 <!-- setup/install&#45;&gt;theme -->
 <g id="edge4" class="edge">
 <title>setup/install&#45;&gt;theme</title>
-<g id="a_edge4"><a xlink:title="calls: builds the theme (install.sh:151)">
+<g id="a_edge4"><a xlink:title="calls: builds the theme (install.sh:150)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M152,-516.19C156.43,-512.57 160.4,-508.44 163.6,-503.76 196.03,-456.22 152.52,-290.84 188.6,-246.01 222.87,-203.43 281.81,-184.95 331.47,-177.08"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="331.79,-179.51 338.36,-176.06 331.08,-174.66 331.79,-179.51"/>
 </a>
@@ -89,7 +89,7 @@
 <!-- setup/install&#45;&gt;desktop -->
 <g id="edge7" class="edge">
 <title>setup/install&#45;&gt;desktop</title>
-<g id="a_edge7"><a xlink:title="data: user.js in the profile in use (install.sh:76)">
+<g id="a_edge7"><a xlink:title="data: user.js in the profile in use (install.sh:75)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M152.11,-516.27C156.52,-512.63 160.46,-508.48 163.6,-503.76 205.3,-441.11 141.85,-224.99 188.6,-166.01 206.7,-143.18 273.09,-123.83 329.95,-110.92"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="330.41,-113.32 336.7,-109.41 329.34,-108.54 330.41,-113.32"/>
 </a>
@@ -111,7 +111,7 @@
 <!-- setup/install&#45;&gt;emacs -->
 <g id="edge1" class="edge">
 <title>setup/install&#45;&gt;emacs</title>
-<g id="a_edge1"><a xlink:title="data: links ~/.config/doom (install.sh:51)">
+<g id="a_edge1"><a xlink:title="data: links ~/.config/doom (install.sh:50)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M139.54,-516.08C195.94,-487.68 286.4,-442.65 333.57,-422.52"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="334.25,-424.89 339.77,-419.93 332.36,-420.37 334.25,-424.89"/>
 </a>
@@ -133,7 +133,7 @@
 <!-- setup/install&#45;&gt;agents -->
 <g id="edge2" class="edge">
 <title>setup/install&#45;&gt;agents</title>
-<g id="a_edge2"><a xlink:title="data: links the agents&#39; setup (install.sh:114)">
+<g id="a_edge2"><a xlink:title="data: links the agents&#39; setup (install.sh:113)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M150.41,-516.04C155.3,-512.43 159.81,-508.35 163.6,-503.76 189.16,-472.83 161.97,-447.02 188.6,-417.01 226.37,-374.45 285.86,-349.97 334.89,-336.22"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="335.28,-338.66 341.4,-334.46 334,-333.93 335.28,-338.66"/>
 </a>
@@ -155,7 +155,7 @@
 <!-- setup/install&#45;&gt;pi -->
 <g id="edge3" class="edge">
 <title>setup/install&#45;&gt;pi</title>
-<g id="a_edge3"><a xlink:title="data: links ~/.config/pi (install.sh:83)">
+<g id="a_edge3"><a xlink:title="data: links ~/.config/pi (install.sh:82)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M151.77,-516.04C156.25,-512.44 160.3,-508.37 163.6,-503.76 209.27,-439.97 139.09,-389.87 188.6,-329.01 226.37,-282.58 292.26,-262.04 343.89,-252.96"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="344.25,-255.38 350.76,-251.81 343.45,-250.55 344.25,-255.38"/>
 </a>
