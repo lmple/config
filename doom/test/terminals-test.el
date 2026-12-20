@@ -96,6 +96,28 @@
                            (list dir "org :: term-2" "emacs-org-term-2")))))
       (delete-directory dir t))))
 
+;;; The agents offered
+
+(ert-deftest my/available-project-agents-need-a-login ()
+  "pi is offered with a cloud provider, codex with a login, the others always."
+  (let ((my/project-agents '("claude" "pi-local" "pi" "codex")))
+    (cl-letf (((symbol-function 'my/pi-cloud-p) (lambda () nil))
+              ((symbol-function 'my/codex-login-p) (lambda () nil)))
+      (should (equal (my/available-project-agents) '("claude" "pi-local"))))
+    (cl-letf (((symbol-function 'my/pi-cloud-p) (lambda () t))
+              ((symbol-function 'my/codex-login-p) (lambda () t)))
+      (should (equal (my/available-project-agents) my/project-agents)))))
+
+(ert-deftest my/codex-login-is-its-auth-file ()
+  (let* ((dir (make-temp-file "codex" t))
+         (my/codex-auth-file (expand-file-name "auth.json" dir)))
+    (unwind-protect
+        (progn
+          (should-not (my/codex-login-p))
+          (write-region "{}" nil my/codex-auth-file nil 'silent)
+          (should (my/codex-login-p)))
+      (delete-directory dir t))))
+
 ;;; terminals-test.el ends here
 
 ;;; Resetting a workspace's layout (C-c w R)

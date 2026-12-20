@@ -9,13 +9,14 @@
 # pane's ZELLIJ_SESSION_NAME and ZELLIJ_PANE_ID from that shell.
 # Its state comes from zellij 0.46, which tracks each pane's
 # (`list-panes --json` .attention), set by Claude Code itself: Working while
-# it runs, NeedsYou when it asks. pi sets nothing, so it shows as running.
+# it runs, NeedsYou when it asks. An agent that sets nothing (pi) shows as
+# running.
 #
 #   agents.sh   print the agents as one JSON array, waiting first
 set -euo pipefail
 
 # Process names that count as agents, as pgrep matches them
-readonly AGENTS='claude|pi'
+readonly AGENTS='claude|pi|codex'
 # The helpers' session (agents/agent-helper): its agents are listed by
 # lisp/agent-helpers.el, as helpers
 readonly HELPERS_SESSION=agent-helpers

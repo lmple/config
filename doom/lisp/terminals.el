@@ -283,12 +283,13 @@ Any other agent runs in a zellij terminal, and the command also names its
 buffer, \"<project> :: <command>\", and its zellij session, so neither is
 reused for another agent.  Set it per machine in extra_config.el.")
 
-(defvar my/project-agents '("claude" "pi-local" "pi")
+(defvar my/project-agents '("claude" "pi-local" "pi" "codex")
   "Agent commands `my/project-terminals' lets you pick from.
 Each runs as `my/project-agent' describes.  \"pi-local\" is zshrc's alias
 for pi on the local llama-server: it works because the terminal's zsh
 types the command in.  \"pi\" is pi on its cloud provider, offered only
-where it has one (`my/pi-cloud-p').")
+where it has one (`my/pi-cloud-p'); \"codex\" only where Codex has a
+login (`my/codex-login-p').")
 
 (defvar my/pi-settings-file "~/.pi/agent/settings.json"
   "pi's own settings, per machine: its default provider is set there.")
@@ -305,11 +306,23 @@ pi, at work `/login github-copilot' and `/model' set it."
                                  (json-parse-buffer)))))
         (and (stringp provider) (not (equal provider "llama.cpp")))))))
 
+(defvar my/codex-auth-file "~/.codex/auth.json"
+  "Where `codex login' keeps Codex's login, per machine.")
+
+(defun my/codex-login-p ()
+  "Non-nil when Codex has a login on this machine.
+Each machine logs in with its own subscription, home or work, never the
+other's: without a login, Codex would only ask for one."
+  (file-exists-p (expand-file-name my/codex-auth-file)))
+
 (defun my/available-project-agents ()
-  "`my/project-agents', without \"pi\" where it has no cloud provider."
-  (if (my/pi-cloud-p)
-      my/project-agents
-    (remove "pi" my/project-agents)))
+  "`my/project-agents', without the cloud agents this machine has no login
+for: \"pi\" without a cloud provider, \"codex\" without a login."
+  (seq-remove (lambda (agent)
+                (pcase agent
+                  ("pi" (not (my/pi-cloud-p)))
+                  ("codex" (not (my/codex-login-p)))))
+              my/project-agents))
 
 (defun my/read-project-agent ()
   "Ask which agent to start, `my/project-agent' offered first.

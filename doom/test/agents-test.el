@@ -239,6 +239,7 @@ as its detail."
                   (ensure-list (plist-get (get-text-property 0 'face claude)
                                           :inherit)))))
   (should (string= (my/agents--logo "pi-local #ab12") (nerd-icons-mdicon "nf-md-pi")))
+  (should (string= (my/agents--logo "codex") (nerd-icons-codicon "nf-cod-openai")))
   (should-not (my/agents--logo "zsh")))
 
 (unless (fboundp 'ghostel-mode)

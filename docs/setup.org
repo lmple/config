@@ -67,7 +67,7 @@ subscription, home or work, never the other's.
 1. =./install.sh=, so the shared settings, rules and hook are in =~/.codex=
    before the first start.
 2. =codex login= and sign in with this machine's ChatGPT account. The login
-   goes to =~/.codex/auth.json=.
+   goes to =~/.codex/auth.json=, which makes the agent menu offer =codex=.
 3. Start =codex= in a project: it says a hook needs review. Trust the
    secrets hook in its hooks list; it asks again whenever the hook changes.
 

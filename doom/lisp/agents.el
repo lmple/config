@@ -7,7 +7,7 @@
 ;;   or pi in a plain M-x ghostel, talks straight to it, and ghostel keeps
 ;;   the state it reports (OSC 7501) in `ghostel-program-status': working,
 ;;   blocked (a permission or a question), done, idle, with what it's doing.
-;; - An agent in zellij (pi-local, pi, in a project's terminal or
+;; - An agent in zellij (pi-local, pi, codex, in a project's terminal or
 ;;   ghostel-new's) reports to zellij, which doesn't pass it on to the
 ;;   terminal around it.  doom/agents.sh finds it by its process and reads
 ;;   its pane's state from zellij, in the background, since it asks every
@@ -418,13 +418,15 @@ few seconds never takes the index lock from an agent's own git."
 
 (defun my/agents--logo (agent &rest args)
   "Return the logo of AGENT, named as \"claude-ide\" or \"pi-local #ab12\".
-Claude's real one, in its coral (Nerd Fonts' nf-cod-claude); pi has none
-in any icon font, so its π.  Nil for anything else.  ARGS are nerd-icons'
+Claude's real one, in its coral (Nerd Fonts' nf-cod-claude); Codex's,
+OpenAI's; pi has none in any icon font, so its π.  Nil for anything else.  ARGS are nerd-icons'
 :height, :v-adjust and :face, taking precedence."
   (require 'nerd-icons)
   (cond ((string-prefix-p "claude" agent)
          (apply #'nerd-icons-codicon "nf-cod-claude"
                 (append args '(:face my/agents-claude))))
+        ((string-prefix-p "codex" agent)
+         (apply #'nerd-icons-codicon "nf-cod-openai" args))
         ((string-prefix-p "pi" agent)
          (apply #'nerd-icons-mdicon "nf-md-pi" args))))
 

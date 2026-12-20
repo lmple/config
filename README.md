@@ -48,7 +48,7 @@ WSL2.
 
 | Key | Does |
 | --- | --- |
-| `C-c p p` | open a project: file picker, then the agent to start (RET: claude; or pi-local, pi), a shell, treemacs and the agents list |
+| `C-c p p` | open a project: file picker, then the agent to start (RET: claude; or pi-local, pi, codex: those two where they have a login), a shell, treemacs and the agents list |
 | `C-c p P` | the same without the agent and the shell |
 | `C-c w R` | put the workspace's windows back as they were (`C-c w u` undoes) |
 | `C-c o a` | the agents list (also below treemacs in every workspace) |
