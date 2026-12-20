@@ -158,8 +158,11 @@ link agents/skills/document-project "$HOME/.agents/skills/document-project"
 # read, and link's mkdir -p would make it 0755.
 install -d -m 700 "$HOME/.gnupg" "$HOME/org/secrets"
 link gnupg/gpg-agent.conf "$HOME/.gnupg/gpg-agent.conf"
-# A running agent rereads its cache times; with none running, this is a no-op
-gpgconf --reload gpg-agent
+# A running agent rereads its cache times; with none running, this is a no-op.
+# Not installed yet (a fresh Mac, before deps.sh), no agent runs either.
+if command -v gpgconf >/dev/null; then
+  gpgconf --reload gpg-agent
+fi
 
 # Every app's colours from the active theme (theme/theme, or this machine's
 # theme/theme.local): they are gitignored, so a new clone has none until
