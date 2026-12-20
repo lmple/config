@@ -116,6 +116,10 @@ def test_codex_sends_no_telemetry() -> None:
     }
 
 
+def test_codex_reads_claude_md() -> None:
+    assert CODEX["project_doc_fallback_filenames"] == ["CLAUDE.md"]
+
+
 def test_codex_denies_what_claude_code_denies() -> None:
     """Every Read deny rule in claude-settings.json on a path has its sandbox
     rule; those on a pattern (encrypted files, .env) are left to the hook."""

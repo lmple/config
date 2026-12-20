@@ -17,6 +17,10 @@
 # and .env files are left to the hook, as they are to Claude's.
 default_permissions = "agents"
 
+# A project's instructions in CLAUDE.md too, as Claude Code and pi read them,
+# when it has no AGENTS.md
+project_doc_fallback_filenames = ["CLAUDE.md"]
+
 [permissions.agents]
 extends = ":workspace"
 
