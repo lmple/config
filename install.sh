@@ -77,7 +77,13 @@ if [[ "$(uname -s)" != Darwin ]]; then
   # org-protocol links (Firefox's capture bookmarks, README "Second brain") go
   # to the Emacs daemon; xdg-mime records the choice in ~/.config/mimeapps.list
   link doom/org-protocol.desktop "$HOME/.local/share/applications/org-protocol.desktop"
-  xdg-mime default org-protocol.desktop x-scheme-handler/org-protocol
+  # deps.sh installs xdg-utils: on a fresh system, install.sh's second run
+  # does this (README, "Setup")
+  if command -v xdg-mime >/dev/null; then
+    xdg-mime default org-protocol.desktop x-scheme-handler/org-protocol
+  else
+    echo "xdg-mime isn't installed yet: re-run install.sh after deps.sh for org-protocol links"
+  fi
 fi
 # Firefox's preferences (README, "Firefox"), in the profile it opens. Firefox
 # makes its profile on first start, so a fresh machine links it on a re-run.

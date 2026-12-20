@@ -7,6 +7,15 @@ fits together: [docs/architecture.org](docs/architecture.org); one-time setup:
 
 ## Setup
 
+Everything, on a new machine with git and Python 3.11+ (`deps.sh` asks for
+sudo; the second `install.sh` finishes what needed its tools):
+
+```sh
+git clone https://github.com/lmple/config ~/sources/config && cd ~/sources/config && ./install.sh && ./deps.sh --doom && ./install.sh
+```
+
+Step by step:
+
 ```sh
 ./install.sh                  # symlink the configs into ~ and ~/.config
 ./deps.sh                     # packages, Node, coding agents, Lean, Quint, ... (WSL settings on WSL2)
