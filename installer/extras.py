@@ -161,7 +161,8 @@ def hyprland(system: System, probe: Probe) -> list[Action]:
     inside Plasma) with the notify-send that the battery alerts use
     (libnotify), and btop, which a click on the bar's CPU module opens.
     Fonts: JetBrainsMono Nerd Font for Waybar, mako and hyprlock (in the base
-    set too), and Noto Sans as Waybar's fallback. Arch only: Debian and
+    set too), and Noto Sans as Waybar's fallback. lua-language-server: Emacs's
+    completion and checks in hyprland.lua (doom/lisp/lang-lua.el). Arch only: Debian and
     Ubuntu package Hyprland late or not at all, and hypr/hyprland.lua needs
     0.57+ (the Lua config)."""
     return [
@@ -185,6 +186,7 @@ def hyprland(system: System, probe: Probe) -> list[Action]:
             "btop",
             "ttf-jetbrains-mono-nerd",
             "noto-fonts",
+            "lua-language-server",
         ),
         Cmd(("sudo", "systemctl", "enable", "--now", "power-profiles-daemon")),
     ]

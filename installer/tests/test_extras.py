@@ -80,6 +80,8 @@ def test_llama_warns_about_a_distro_build(tmp_path: Path) -> None:
 def test_hyprland(tmp_path: Path) -> None:
     plan = text(extras.hyprland(System("arch", False), machine(tmp_path)))
     assert "pacman -S --needed hyprland hyprlock" in plan
+    # Emacs's checks in hyprland.lua
+    assert "lua-language-server" in plan
     assert plan.endswith("enable --now power-profiles-daemon")
 
 

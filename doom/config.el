@@ -159,6 +159,7 @@ still resolves FILE against this file's directory."
 (my/load! "lisp/notes")
 (my/load! "lisp/lang-python")
 (my/load! "lisp/lang-js")
+(my/load! "lisp/lang-lua")
 (my/load! "lisp/llm")
 (my/load! "lisp/llm-tools")
 ;; Memory across chats and searching the notes by meaning (after

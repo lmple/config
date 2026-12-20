@@ -80,6 +80,7 @@
  (json +tree-sitter)
  (javascript +lsp +tree-sitter)
  latex
+ (lua +lsp)
  markdown
  (org +dragndrop +gnuplot +noter +pandoc +present +pretty +roam)
  plantuml
