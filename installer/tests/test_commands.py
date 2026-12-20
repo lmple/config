@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 
 import pytest
 
@@ -74,6 +75,33 @@ def test_use_path_reaches_the_commands_after_it() -> None:
     assert [path for _, path in runner.ran] == [
         "/usr/bin",
         "/opt/homebrew/bin:/usr/bin",
+    ]
+
+
+def test_the_order_holds_in_a_piped_log() -> None:
+    """Each line is out before the next command or warning: its output
+    doesn't go through Python's buffer."""
+    import subprocess
+    import sys
+
+    script = (
+        "from installer.commands import Cmd, Warn, apply\n"
+        "apply([Cmd(('echo', 'out')), Warn('w'), Cmd(('echo', 'after'))])\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=Path(__file__).resolve().parents[2],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        check=True,
+    )
+    assert done.stdout.splitlines() == [
+        "+ echo out",
+        "out",
+        "warning: w",
+        "+ echo after",
+        "after",
     ]
 
 

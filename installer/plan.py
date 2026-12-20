@@ -142,6 +142,8 @@ def run(
             results.append(f"would run  {item}")
         else:
             say(f"\n==> {item}")
+            # Before deps.sh's output, which doesn't go through this buffer
+            sys.stdout.flush()
             code = item.execute(dry_run)
             results.append(f"{'ok' if code == 0 else f'FAIL ({code})'}  {item}")
     say("\n" + "\n".join(results))

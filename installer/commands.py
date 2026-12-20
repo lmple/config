@@ -96,10 +96,14 @@ def apply(
     fails raises CommandFailed and stops the rest."""
     environ = dict(os.environ if env is None else env)
     for action in actions:
+        # Flushed first: the warnings and the commands' own output don't go
+        # through this buffer, so a piped log would show them out of order
+        sys.stdout.flush()
         if isinstance(action, Warn):
             print(action, file=sys.stderr)
             continue
         say(str(action))
+        sys.stdout.flush()
         if isinstance(action, UsePath):
             environ["PATH"] = os.pathsep.join((*action.dirs, environ.get("PATH", "")))
         elif isinstance(action, Cmd | Sh) and not dry_run:
