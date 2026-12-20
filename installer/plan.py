@@ -17,7 +17,7 @@ from installer.steps import Probe
 from installer.system import System
 
 # deps.sh's options, in the order it runs them, after the base set
-DEPS_EXTRAS = ("greeter", "doom")
+DEPS_EXTRAS = ("doom",)
 
 
 @dataclass(frozen=True)
@@ -74,6 +74,7 @@ PORTED: dict[str, Planner] = {
     "clamav": extras.clamav,
     "llama": extras.llama,
     "hyprland": extras.hyprland,
+    "greeter": extras.greeter,
 }
 
 

@@ -1,5 +1,5 @@
 #%PAM-1.0
-# greetd's login, installed to /etc/pam.d/greetd by `./deps.sh --greeter`
+# greetd's login, installed to /etc/pam.d/greetd by `./bootstrap.py --greeter`
 # (docs/setup.org, "Login screen"). greetd's own rules, plus the keyring lines SDDM's
 # had: the login password also unlocks the GNOME keyring and KWallet, as it
 # did with SDDM. The leading "-" skips a module that isn't installed.

@@ -79,3 +79,22 @@ def test_hyprland(tmp_path: Path) -> None:
     plan = text(extras.hyprland(System("arch", False), machine(tmp_path)))
     assert "pacman -S --needed hyprland hyprlock" in plan
     assert plan.endswith("enable --now power-profiles-daemon")
+
+
+def test_greeter_replaces_sddm(tmp_path: Path) -> None:
+    sddm = ("systemctl", "is-enabled", "--quiet", "sddm")
+    with_sddm = Probe(
+        repo=REPO,
+        home=Path("/home/me"),
+        root=tmp_path,
+        check=lambda argv: tuple(argv) == sddm,
+    )
+    actions = extras.greeter(System("arch", False), with_sddm)
+    plan = text(actions)
+    assert f"+ {REPO}/theme/build.py" in plan
+    assert f"sudo install -Dm644 {REPO}/greetd/pam /etc/pam.d/greetd" in plan
+    assert plan.index("disable sddm") < plan.index("enable greetd.service")
+    assert (
+        "sddm"
+        not in text(extras.greeter(System("arch", False), machine(tmp_path)))[:-120]
+    )

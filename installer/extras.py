@@ -188,3 +188,59 @@ def hyprland(system: System, probe: Probe) -> list[Action]:
         ),
         Cmd(("sudo", "systemctl", "enable", "--now", "power-profiles-daemon")),
     ]
+
+
+def greeter(system: System, probe: Probe) -> list[Action]:
+    """The login screen (docs/setup.org, "Login screen"): greetd + tuigreet,
+    in the active theme, instead of SDDM. The greeter user can't read ~
+    (mode 700), so it gets copies in /etc. Takes effect at the next boot:
+    switching display managers now would end this session. Rerun after
+    switching themes to recolour it."""
+    repo = probe.repo
+
+    def install(src: str, dest: str) -> Cmd:
+        return Cmd(("sudo", "install", "-Dm644", str(repo / src), dest))
+
+    actions: list[Action] = [
+        # kbd: setvtrgb, which sets the console's colours
+        _pacman("greetd", "greetd-tuigreet", "kbd"),
+        # console/vtrgb and greetd/config.toml, from the active palette
+        Cmd((str(repo / "theme/build.py"),)),
+        install("greetd/config.toml", "/etc/greetd/config.toml"),
+        install("greetd/pam", "/etc/pam.d/greetd"),
+        install("console/vtrgb", "/etc/vtrgb"),
+        install("systemd/setvtrgb.service", "/etc/systemd/system/setvtrgb.service"),
+        # greetd waits for the boot to finish and has VT1 to itself: no lag,
+        # no boot lines over the login screen
+        install(
+            "systemd/greetd-tty.conf", "/etc/systemd/system/greetd.service.d/tty.conf"
+        ),
+        # --remember's cache, which tuigreet writes as the greeter user
+        Cmd(
+            (
+                "sudo",
+                "install",
+                "-d",
+                "-m",
+                "755",
+                "-o",
+                "greeter",
+                "-g",
+                "greeter",
+                "/var/cache/tuigreet",
+            )
+        ),
+        Cmd(("sudo", "systemctl", "daemon-reload")),
+        Cmd(("sudo", "systemctl", "enable", "setvtrgb.service")),
+    ]
+    # One display manager: display-manager.service can point at only one
+    if probe.check(("systemctl", "is-enabled", "--quiet", "sddm")):
+        actions.append(Cmd(("sudo", "systemctl", "disable", "sddm")))
+    return [
+        *actions,
+        Cmd(("sudo", "systemctl", "enable", "greetd.service")),
+        Warn(
+            "the login screen changes at the next boot; to go back:"
+            " sudo systemctl disable greetd && sudo systemctl enable sddm"
+        ),
+    ]

@@ -23,7 +23,8 @@ def test_everything() -> None:
         "link the configs",
         "install: Base set",
         "install: Heavy extras",
-        "./deps.sh --greeter --doom",
+        "install: Login screen",
+        "./deps.sh --doom",
         "link the configs",
     ]
 
