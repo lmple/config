@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from installer.plan import Command, InstallBase, Item, LinkConfigs, plan, run
+from installer.plan import Command, Install, Item, LinkConfigs, plan, run
 from installer.steps import Probe
 from installer.system import System
 
@@ -21,8 +21,9 @@ def test_everything() -> None:
     items = plan({"links", "base", "doom", "heavy", "greeter"}, ARCH, PROBE)
     assert names(items) == [
         "link the configs",
-        "install the base set",
-        "./deps.sh --heavy --greeter --doom",
+        "install: Base set",
+        "install: Heavy extras",
+        "./deps.sh --greeter --doom",
         "link the configs",
     ]
 
@@ -40,7 +41,7 @@ def test_nothing() -> None:
 
 
 def test_the_base_set_alone() -> None:
-    assert names(plan({"base"}, ARCH, PROBE)) == ["install the base set"]
+    assert names(plan({"base"}, ARCH, PROBE)) == ["install: Base set"]
 
 
 def test_deps_sh_runs_in_the_repo() -> None:
@@ -107,7 +108,9 @@ def test_the_base_set_stops_on_a_planning_error(
     policies.parent.mkdir(parents=True)
     policies.write_text("{}")
     repo = Path(__file__).resolve().parents[2]
-    item = InstallBase(ARCH, Probe(repo=repo, home=tmp_path / "home", root=tmp_path))
+    item = Install(
+        "base", ARCH, Probe(repo=repo, home=tmp_path / "home", root=tmp_path)
+    )
     assert item.execute(dry_run=True) == 1
     captured = capsys.readouterr()
     assert "has other settings" in captured.err

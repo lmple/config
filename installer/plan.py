@@ -1,8 +1,8 @@
 """The work a selection of steps does, and running it.
 
-The links (installer/links.py) and the base set (installer/base.py) are done
-here; the other steps still come from deps.sh, until they move into
-installer/ too."""
+The links (installer/links.py), the base set (installer/base.py) and the
+extras in installer/extras.py are done here; the other steps still come
+from deps.sh, until they move into installer/ too."""
 
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from installer import base, commands, firefox, links
+from installer import base, commands, extras, firefox, links, steps
 from installer.steps import Probe
 from installer.system import System
 
 # deps.sh's options, in the order it runs them, after the base set
-DEPS_EXTRAS = ("heavy", "firewall", "clamav", "llama", "hyprland", "greeter", "doom")
+DEPS_EXTRAS = ("firewall", "clamav", "llama", "hyprland", "greeter", "doom")
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ class Command:
 
 @dataclass(frozen=True)
 class LinkConfigs:
-    """Planned when it runs: its second pass sees what deps.sh installed."""
+    """Planned when it runs: its second pass sees what the packages installed."""
 
     system: System
     probe: Probe
@@ -63,20 +63,33 @@ class LinkConfigs:
         return 0
 
 
-@dataclass(frozen=True)
-class InstallBase:
-    """Planned when it runs, so it sees what the links before it did."""
+Planner = Callable[[System, Probe], list[commands.Action]]
 
+# The steps installer/ does itself, in the order they run, all before
+# deps.sh's: base.py's first, then extras.py's in deps.sh's order
+PORTED: dict[str, Planner] = {
+    "base": base.plan,
+    "heavy": extras.heavy,
+}
+
+
+@dataclass(frozen=True)
+class Install:
+    """A step installer/ does itself, planned when it runs, so it sees what
+    the steps before it did."""
+
+    step: str
     system: System
     probe: Probe
     in_dry_run: bool = True
 
     def __str__(self) -> str:
-        return "install the base set"
+        return f"install: {steps.BY_NAME[self.step].label}"
 
     def execute(self, dry_run: bool) -> int:
         try:
-            commands.apply(base.plan(self.system, self.probe), dry_run)
+            actions = PORTED[self.step](self.system, self.probe)
+            commands.apply(actions, dry_run)
         except commands.PlanError as err:
             print(f"error: {err}", file=sys.stderr)
             return 1
@@ -86,7 +99,7 @@ class InstallBase:
         return 0
 
 
-Item = LinkConfigs | InstallBase | Command
+Item = LinkConfigs | Install | Command
 
 
 def plan(
@@ -97,15 +110,14 @@ def plan(
     items: list[Item] = []
     if "links" in chosen:
         items.append(LinkConfigs(system, probe))
-    if "base" in chosen:
-        items.append(InstallBase(system, probe))
+    items += [Install(name, system, probe) for name in PORTED if name in chosen]
     if flags:
         argv = ["./deps.sh", *flags]
         if dry_run:
             argv.append("--dry-run")
         items.append(Command(tuple(argv), probe.repo))
     # The second pass does what needed the base set's tools (README, "Setup")
-    if "links" in chosen and ("base" in chosen or flags):
+    if "links" in chosen and len(items) > 1:
         items.append(LinkConfigs(system, probe))
     return items
 

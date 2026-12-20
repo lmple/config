@@ -17,7 +17,6 @@ Usage: ./deps.sh [options]
 
 Run by ./bootstrap.py, which installs the base set itself.
 
-  --heavy       Also install TeX Live, LanguageTool, PlantUML (several GB)
   --firewall    Also install and configure ufw (deny inbound, allow outbound;
                 Linux only)
   --clamav      Also install ClamAV and enable its signature updater and
@@ -85,38 +84,6 @@ brew_install() { run brew install "$@"; }
 brew_cask() { run brew install --cask "$@"; }
 
 # ---------------------------------------------------------------- extras
-
-heavy() {
-  local distro=$1
-  log "Heavy extras"
-  if [[ "$distro" == arch ]]; then
-    # LaTeX (Doom latex): the texlive group is the full TeX Live minus languages,
-    # so add French. It brings latexmk and chktex (Doom's checker) via
-    # texlive-binextra. biber backs biblatex, and the perl
-    # modules let texlab format with latexindent.
-    pacman_install texlive texlive-langfrench biber texlab \
-      perl-yaml-tiny perl-file-homedir
-    # Grammar checking, PlantUML
-    pacman_install languagetool plantuml
-  elif [[ "$distro" == macos ]]; then
-    # MacTeX without its GUI apps: the full TeX Live, latexmk, chktex and
-    # biber included
-    brew_cask mactex-no-gui
-    brew_install texlab languagetool plantuml
-  else
-    # texlive-full is the full TeX Live, every language included, and already
-    # pulls in latexmk, chktex and biber
-    apt_install texlive-full
-    # Debian 13 does not package texlab; Doom's latex module is enabled
-    # without +lsp, so it works without it
-    if [[ "$distro" == ubuntu ]]; then
-      apt_install texlab
-    fi
-    # PlantUML; LanguageTool is not packaged on Debian or Ubuntu, Doom's
-    # grammar module just warns without it
-    apt_install plantuml
-  fi
-}
 
 firewall() {
   local distro=$1
@@ -272,11 +239,10 @@ doom() {
 # ---------------------------------------------------------------- main
 
 main() {
-  local want_heavy=false want_firewall=false want_clamav=false want_llama=false want_hyprland=false want_greeter=false want_doom=false
+  local want_firewall=false want_clamav=false want_llama=false want_hyprland=false want_greeter=false want_doom=false
   local arg
   for arg in "$@"; do
     case "$arg" in
-      --heavy) want_heavy=true ;;
       --firewall) want_firewall=true ;;
       --clamav) want_clamav=true ;;
       --llama) want_llama=true ;;
@@ -302,7 +268,6 @@ main() {
   log "Distro: $distro$("$DRY_RUN" && printf ' (dry run)')"
 
   # if, not `&&`: bash disables `set -e` inside a function called from a && list
-  if "$want_heavy"; then heavy "$distro"; fi
   if "$want_firewall"; then firewall "$distro"; fi
   if "$want_clamav"; then clamav "$distro"; fi
   if "$want_llama"; then llama "$distro"; fi
