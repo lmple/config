@@ -131,6 +131,16 @@ def test_codex_denies_what_claude_code_denies() -> None:
             assert filesystem.get(path.removesuffix("/**")) == "deny", rule
 
 
+def test_codex_read_only_denies_the_same() -> None:
+    """agent-helper's read-only codex: the read-only profile its config
+    selects only reads, and denies what the default one does."""
+    read_only = tomllib.loads((HERE / "codex" / "read-only.config.toml").read_text())
+    profiles = CODEX["permissions"]
+    profile = profiles[read_only["default_permissions"]]
+    assert profile["extends"] == ":read-only"
+    assert profile["filesystem"] == profiles[CODEX["default_permissions"]]["filesystem"]
+
+
 def test_codex_denies_no_pattern() -> None:
     """Codex expands a pattern by scanning the workspace when its sandbox
     starts, and fails to start on a directory it can't read."""

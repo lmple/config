@@ -82,7 +82,7 @@ and waits while it is busy. Pending comments survive a restart.
 
 ### Helpers that report back
 
-`agent-helper start [--read-only] claude|pi|pi-local "TASK"` hands a task to a
+`agent-helper start [--read-only] claude|pi|pi-local|codex "TASK"` hands a task to a
 headless helper; its report comes back into the input of the agent that
 started it. The agents know it from `agents/AGENTS.md`. `zellij attach
 agent-helpers` (or RET on its row) watches one run.

@@ -56,6 +56,7 @@ EOF
 chmod +x "$WORK/bin/zellij" "$WORK/bin/agent-stub"
 ln -s agent-stub "$WORK/bin/claude"
 ln -s agent-stub "$WORK/bin/pi"
+ln -s agent-stub "$WORK/bin/codex"
 ln -s "$WORK/bin/agent-stub" "$WORK/home/.config/pi/local.sh"
 
 # Run agent-helper in a clean environment: PATH with the stubs, and only the
@@ -135,6 +136,20 @@ id="$(helper "${zellij_parent[@]}" CLAUDE_CODE_SSE_PORT=4242 \
   "$HELPER" start pi "look")"
 check "leaked port: parent is the pane" \
   test "$(jq -r .parent.kind "$WORK/state/done/$id/meta.json")" = zellij
+
+# Codex: its final message is the report; the helper's prompt opens the task,
+# exec having no system prompt to add to
+id="$(helper "${zellij_parent[@]}" ZELLIJ_SESSIONS=$'agent-helpers [Created 1m ago]\n' \
+  "$HELPER" start codex "fix the test")"
+check "codex: report saved" grep -qx "report from codex" "$WORK/state/done/$id/out"
+check "codex: headless" test "$(head -n 1 "$WORK/args")" = exec
+check "codex: outside a repository too" grep -qx -- --skip-git-repo-check "$WORK/args"
+check "codex: not read-only" bash -c '! grep -qx -- --profile "$1"' _ "$WORK/args"
+check "codex: helper prompt first" grep -q "^You are a helper" "$WORK/args"
+check "codex: task last" test "$(tail -n 1 "$WORK/args")" = "fix the test"
+id="$(helper "${zellij_parent[@]}" ZELLIJ_SESSIONS=$'agent-helpers [Created 1m ago]\n' \
+  "$HELPER" start --read-only codex "review")"
+check "codex read-only: its profile" bash -c 'grep -x -A1 -- --profile "$1" | tail -n 1 | grep -qx read-only' _ "$WORK/args"
 
 # A session lost to a reboot is deleted, not resurrected
 : >"$WORK/zellij.log"

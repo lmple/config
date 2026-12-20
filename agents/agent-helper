@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Hand a task to a helper agent; its report comes back into your own input,
 # as an <agent from="..."> message, once it is done (README, "Helpers that
-# report back"). Run by an agent (Claude in Emacs, pi or pi-local in zellij)
-# from its shell.
+# report back"). Run by an agent (Claude in Emacs, pi, pi-local or codex in
+# zellij) from its shell.
 #
-#   agent-helper start [--read-only] claude|pi|pi-local TASK
+#   agent-helper start [--read-only] claude|pi|pi-local|codex TASK
 #       start a helper on TASK and print its id; returns at once
 #   agent-helper run ID
 #       what the helper's zellij pane runs (not for you)
@@ -103,8 +103,8 @@ start() {
   (($# == 2)) || usage
   local agent="$1" task="$2"
   case "$agent" in
-    claude | pi | pi-local) ;;
-    *) die "unknown agent '$agent': claude, pi or pi-local" ;;
+    claude | pi | pi-local | codex) ;;
+    *) die "unknown agent '$agent': claude, pi, pi-local or codex" ;;
   esac
   [[ -n "${task//[[:space:]]/}" ]] || die "empty task"
 
@@ -147,6 +147,17 @@ command_for() {
       # pi-local is a shell alias: its script, here
       if [[ "$agent" == pi ]]; then cmd+=(pi); else cmd+=("$HOME/.config/pi/local.sh"); fi
       cmd+=(-p --append-system-prompt "$HELPER_PROMPT")
+      ;;
+    codex)
+      # codex exec prints only its final message on stdout: the report. It
+      # has no system prompt to add to, so the helper's goes first in the
+      # task. Read-only through a profile with the same deny rules
+      # (agents/codex/read-only.config.toml): -s read-only clashes with the
+      # config's default_permissions. Outside a git repository too, where the
+      # other helpers run as well.
+      cmd=(codex exec --skip-git-repo-check)
+      [[ "$read_only" == true ]] && cmd+=(--profile read-only)
+      task="$HELPER_PROMPT"$'\n\n'"$task"
       ;;
     *) die "unknown agent '$agent' in $meta" ;;
   esac

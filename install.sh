@@ -149,6 +149,8 @@ link agents/codex/hooks.json "$HOME/.codex/hooks.json"
 link agents/hooks/secrets-guard.sh "$HOME/.codex/hooks/secrets-guard.sh"
 # Tells the agents list what Codex is doing, as pi's status extension does
 link agents/hooks/codex-status.sh "$HOME/.codex/hooks/codex-status.sh"
+# agent-helper's read-only codex (codex exec -p read-only)
+link agents/codex/read-only.config.toml "$HOME/.codex/read-only.config.toml"
 merge_toml agents/codex/config.toml "$HOME/.codex/config.toml"
 # Codex's sandbox already guards ~/.aws when it runs in ~, with a folder of its
 # own there; the deny rule on a missing ~/.aws asks for a file in the same

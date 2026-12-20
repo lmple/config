@@ -36,6 +36,24 @@ extends = ":workspace"
 "~/.authinfo" = "deny"
 "~/.netrc" = "deny"
 
+# The same, read-only: for agent-helper's --read-only codex, through
+# read-only.config.toml (codex exec -p read-only). -s read-only won't do: Codex
+# refuses it along with default_permissions
+[permissions.agents-read-only]
+extends = ":read-only"
+
+[permissions.agents-read-only.filesystem]
+"~/org/secrets" = "deny"
+"~/.ssh" = "deny"
+"~/.gnupg" = "deny"
+"~/.password-store" = "deny"
+"~/.aws" = "deny"
+"~/.config/llama-server" = "deny"
+"~/.local/share/keyrings" = "deny"
+"~/.extra_config" = "deny"
+"~/.authinfo" = "deny"
+"~/.netrc" = "deny"
+
 # No telemetry: Statsig usage metrics, OpenTelemetry export, /feedback
 # uploads
 [analytics]
