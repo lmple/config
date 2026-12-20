@@ -32,3 +32,22 @@ def test_heavy_per_distro(tmp_path: Path) -> None:
     assert "apt install texlive-full" in debian
     # Debian doesn't package texlab
     assert "texlab" in ubuntu and "texlab" not in debian
+
+
+def test_firewall_turns_firewalld_off_first(tmp_path: Path) -> None:
+    unit = ("systemctl", "list-unit-files", "firewalld.service")
+    with_firewalld = Probe(
+        repo=REPO,
+        home=Path("/home/me"),
+        root=tmp_path,
+        check=lambda argv: tuple(argv) == unit,
+    )
+    actions = extras.firewall(System("arch", False), with_firewalld)
+    plan = text(actions)
+    assert plan.index("disable --now firewalld") < plan.index("enable --now ufw")
+    assert "firewalld" not in text(
+        extras.firewall(System("arch", False), machine(tmp_path))
+    )
+    debian = text(extras.firewall(System("debian", False), machine(tmp_path)))
+    assert "apt install ufw" in debian and "systemctl" not in debian
+    assert debian.endswith("+ sudo ufw status verbose")

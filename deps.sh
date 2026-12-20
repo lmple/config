@@ -17,8 +17,6 @@ Usage: ./deps.sh [options]
 
 Run by ./bootstrap.py, which installs the base set itself.
 
-  --firewall    Also install and configure ufw (deny inbound, allow outbound;
-                Linux only)
   --clamav      Also install ClamAV and enable its signature updater and
                 scanning daemon (clamd, about 1 GB of RAM); scans are manual
                 (Linux only)
@@ -84,35 +82,6 @@ brew_install() { run brew install "$@"; }
 brew_cask() { run brew install --cask "$@"; }
 
 # ---------------------------------------------------------------- extras
-
-firewall() {
-  local distro=$1
-  log "Firewall (ufw)"
-  if [[ "$distro" == macos ]]; then
-    warn "--firewall is Linux only; macOS has its own (System Settings, Network, Firewall); skipping"
-    return 0
-  fi
-  if [[ "$distro" == arch ]]; then
-    pacman_install ufw
-    # EndeavourOS enables firewalld out of the box; two firewalls rewriting the
-    # same nftables rules conflict, so turn it off first
-    if systemctl list-unit-files firewalld.service >/dev/null 2>&1; then
-      run sudo systemctl disable --now firewalld
-    fi
-    run sudo systemctl enable --now ufw # loads the rules at boot
-  else
-    # Ubuntu ships ufw installed but inactive, Debian does not install it
-    apt_install ufw
-  fi
-  run sudo ufw default deny incoming
-  run sudo ufw default allow outgoing
-  # No KDE Connect ports (1714-1764): the desktop is mostly Hyprland, which
-  # doesn't start kdeconnectd, so they would be open with nothing behind them
-  # Only if this machine runs an SSH server: rate-limit repeated login attempts
-  # run sudo ufw limit ssh
-  run sudo ufw enable
-  run sudo ufw status verbose
-}
 
 clamav() {
   local distro=$1
@@ -239,11 +208,10 @@ doom() {
 # ---------------------------------------------------------------- main
 
 main() {
-  local want_firewall=false want_clamav=false want_llama=false want_hyprland=false want_greeter=false want_doom=false
+  local want_clamav=false want_llama=false want_hyprland=false want_greeter=false want_doom=false
   local arg
   for arg in "$@"; do
     case "$arg" in
-      --firewall) want_firewall=true ;;
       --clamav) want_clamav=true ;;
       --llama) want_llama=true ;;
       --hyprland) want_hyprland=true ;;
@@ -268,7 +236,6 @@ main() {
   log "Distro: $distro$("$DRY_RUN" && printf ' (dry run)')"
 
   # if, not `&&`: bash disables `set -e` inside a function called from a && list
-  if "$want_firewall"; then firewall "$distro"; fi
   if "$want_clamav"; then clamav "$distro"; fi
   if "$want_llama"; then llama "$distro"; fi
   if "$want_hyprland"; then hyprland "$distro"; fi

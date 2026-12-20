@@ -61,3 +61,29 @@ def heavy(system: System, probe: Probe) -> list[Action]:
                 # Doom's grammar module just warns without it
                 _apt("plantuml"),
             ]
+
+
+def firewall(system: System, probe: Probe) -> list[Action]:
+    """ufw: deny inbound, allow outbound."""
+    if system.distro == "arch":
+        actions: list[Action] = [_pacman("ufw")]
+        # EndeavourOS enables firewalld out of the box; two firewalls
+        # rewriting the same nftables rules conflict, so turn it off first
+        if probe.check(("systemctl", "list-unit-files", "firewalld.service")):
+            actions.append(Cmd(("sudo", "systemctl", "disable", "--now", "firewalld")))
+        # Loads the rules at boot
+        actions.append(Cmd(("sudo", "systemctl", "enable", "--now", "ufw")))
+    else:
+        # Ubuntu ships ufw installed but inactive, Debian does not install it
+        actions = [_apt("ufw")]
+    # No KDE Connect ports (1714-1764): the desktop is mostly Hyprland, which
+    # doesn't start kdeconnectd, so they would be open with nothing behind
+    # them. A machine running an SSH server would add `ufw limit ssh`, to
+    # rate-limit repeated login attempts.
+    return [
+        *actions,
+        Cmd(("sudo", "ufw", "default", "deny", "incoming")),
+        Cmd(("sudo", "ufw", "default", "allow", "outgoing")),
+        Cmd(("sudo", "ufw", "enable")),
+        Cmd(("sudo", "ufw", "status", "verbose")),
+    ]
