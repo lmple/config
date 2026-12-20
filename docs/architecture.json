@@ -25,9 +25,9 @@
           "role": "Plans the base set per system: packages, the agents, toolchains; registers the MCP servers"
         },
         {
-          "id": "deps",
-          "path": "deps.sh",
-          "role": "Installs the extras not ported yet (TeX, the firewall, llama.cpp, Hyprland, the greeter, Doom) per distro"
+          "id": "extras",
+          "path": "installer/extras.py",
+          "role": "Plans the optional steps: TeX, the firewall, ClamAV, llama.cpp, Hyprland, the login screen, Doom"
         },
         {
           "id": "merge-toml",
@@ -805,10 +805,10 @@
     },
     {
       "from": "setup/bootstrap",
-      "to": "setup/deps",
+      "to": "setup/extras",
       "kind": "calls",
-      "evidence": "installer/plan.py:103",
-      "label": "with the ticked extras as flags"
+      "evidence": "installer/plan.py:49",
+      "label": "the ticked extras, after the base set"
     },
     {
       "from": "setup/bootstrap",

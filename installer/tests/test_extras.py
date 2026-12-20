@@ -5,7 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from installer import extras
-from installer.commands import Action
+import pytest
+
+from installer.commands import Action, PlanError
 from installer.steps import Probe
 from installer.system import System
 
@@ -98,3 +100,20 @@ def test_greeter_replaces_sddm(tmp_path: Path) -> None:
         "sddm"
         not in text(extras.greeter(System("arch", False), machine(tmp_path)))[:-120]
     )
+
+
+def test_doom_needs_the_link(tmp_path: Path) -> None:
+    with pytest.raises(PlanError, match="run ./bootstrap.py --links first"):
+        extras.doom(System("arch", False), machine(tmp_path))
+
+
+def test_doom_clones_once(tmp_path: Path) -> None:
+    config = tmp_path / "home/me/.config"
+    config.mkdir(parents=True)
+    (config / "doom").symlink_to(REPO / "doom")
+    first = text(extras.doom(System("macos", False), machine(tmp_path)))
+    assert "git clone --depth 1 https://github.com/doomemacs/core" in first
+    assert first.endswith("+ /home/me/.config/emacs/bin/doom install")
+    (config / "emacs").mkdir()
+    again = text(extras.doom(System("macos", False), machine(tmp_path)))
+    assert again == "+ /home/me/.config/emacs/bin/doom install"

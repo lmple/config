@@ -34,7 +34,7 @@ def test_an_unknown_distro_is_refused() -> None:
         detect("Linux", "ID=fedora\n", None)
 
 
-def test_deps_sh_overrides_still_apply(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_overrides_apply(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DEPS_DISTRO", "debian")
     monkeypatch.setenv("DEPS_WSL", "1")
     assert system.here() == System("debian", wsl=True)

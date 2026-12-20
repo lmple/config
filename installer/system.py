@@ -64,7 +64,8 @@ def _read(path: str) -> str | None:
 
 
 def here() -> System:
-    """This machine; DEPS_DISTRO and DEPS_WSL=1/0 override, as for deps.sh."""
+    """This machine; DEPS_DISTRO and DEPS_WSL=1/0 override it, to plan for
+    another system with --dry-run."""
     forced = os.environ.get("DEPS_DISTRO")
     if forced is not None and forced not in DISTROS:
         raise UnsupportedSystem(f"DEPS_DISTRO must be one of {', '.join(DISTROS)}")

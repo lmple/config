@@ -29,8 +29,8 @@ Gets a machine from nothing to this config, safely re-runnable.
 - =bootstrap.py= is the one entry point: a curses menu of the steps this
   system offers, or flags. The work is planned as data first
   ([[file:../installer/links.py::89][links.py:89]]), printed by a dry run and checked per system by
-  the tests. The base set is planned the same way; the other steps still
-  come from =deps.sh=, until they move into =installer/= too.
+  the tests. Every step that installs is planned the same way, when it
+  runs, so it sees what the steps before it did.
   It runs on a fresh Mac's Python 3.9 just long enough to install
   Homebrew's and start again under it ([[file:../bootstrap.py::52][bootstrap.py:52]]).
 - =installer/links.py= only links: a link replaces a symlink but stops on a
@@ -43,13 +43,13 @@ Gets a machine from nothing to this config, safely re-runnable.
   already there, so a dry run shows only what would still run; it also
   registers Emacs's MCP server with Claude Code and pi
   ([[file:../installer/base.py::408][base.py:408]]). A policies file with other settings stops it while
-  planning, before anything runs. =deps.sh= installs the extras still
-  per flag (=--doom=, =--llama=, =--hyprland=...).
+  planning, before anything runs. =installer/extras.py= plans the optional
+  steps (=--doom=, =--llama=, =--hyprland=...) the same way.
 - A config the app also writes to (Codex's =config.toml=, pi's
   =settings.json=) is merged, never linked: the repo's keys win, the app's
   own (trusted projects, hook trust) stay. =merge_toml.py= checks the file
   reads back the same before it replaces it ([[file:../installer/merge_toml.py::131][merge_toml.py:131]]).
-- Order matters: the links first, since =deps.sh --doom= needs
+- Order matters: the links first, since Doom needs
   =~/.config/doom= linked.
 - =check.sh= runs every check at once. It finds the tests by name, those not
   committed yet included, so a new test runs without being listed anywhere.

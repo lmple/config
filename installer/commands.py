@@ -1,7 +1,7 @@
 """Commands as data, and the one runner that carries them out.
 
 A plan is a list of these, made before anything runs: a dry run prints it,
-the tests check it per system. Each is printed as it runs, as deps.sh did."""
+the tests check it per system. Each is printed as it runs, then run."""
 
 from __future__ import annotations
 

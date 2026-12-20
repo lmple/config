@@ -34,7 +34,7 @@ def test_list(mac: list[list[str]], capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_flags_run_without_the_menu(mac: list[list[str]]) -> None:
     assert cli.main(["--links", "--doom"], "/repo") == 0
-    assert mac == [["link the configs", "./deps.sh --doom", "link the configs"]]
+    assert mac == [["link the configs", "install: Doom Emacs", "link the configs"]]
 
 
 def test_a_step_this_system_lacks(

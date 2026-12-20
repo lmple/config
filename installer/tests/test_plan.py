@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from installer.plan import Command, Install, Item, LinkConfigs, plan, run
+from installer.plan import Install, Item, LinkConfigs, plan, run
 from installer.steps import Probe
 from installer.system import System
 
@@ -24,13 +24,13 @@ def test_everything() -> None:
         "install: Base set",
         "install: Heavy extras",
         "install: Login screen",
-        "./deps.sh --doom",
+        "install: Doom Emacs",
         "link the configs",
     ]
 
 
 def test_without_the_base_set() -> None:
-    assert names(plan({"doom"}, ARCH, PROBE)) == ["./deps.sh --doom"]
+    assert names(plan({"doom"}, ARCH, PROBE)) == ["install: Doom Emacs"]
 
 
 def test_the_configs_alone_link_once() -> None:
@@ -45,16 +45,10 @@ def test_the_base_set_alone() -> None:
     assert names(plan({"base"}, ARCH, PROBE)) == ["install: Base set"]
 
 
-def test_deps_sh_runs_in_the_repo() -> None:
-    items = plan({"doom"}, ARCH, PROBE, dry_run=True)
-    assert items == [Command(("./deps.sh", "--doom", "--dry-run"), Path("/repo"))]
-
-
 @dataclass(frozen=True)
 class Fake:
     name: str
     code: int = 0
-    in_dry_run: bool = True
 
     def __str__(self) -> str:
         return self.name
@@ -76,13 +70,12 @@ def test_run_stops_at_the_first_failure() -> None:
     assert said[-1].split("\n")[1:] == ["ok  a", "FAIL (3)  b", "skipped  c"]
 
 
-def test_a_dry_run_shows_what_it_skips() -> None:
+def test_a_dry_run_is_passed_on() -> None:
     ran.clear()
     said: list[str] = []
-    items = [Fake("a", in_dry_run=False), Fake("b")]
-    assert run(items, True, said.append) == 0  # type: ignore[arg-type]
-    assert ran == [("b", True)]
-    assert said[-1].split("\n")[1:] == ["would run  a", "ok  b"]
+    assert run([Fake("a"), Fake("b")], True, said.append) == 0  # type: ignore[list-item]
+    assert ran == [("a", True), ("b", True)]
+    assert said[-1].split("\n")[1:] == ["ok  a", "ok  b"]
 
 
 def test_a_dry_run_of_the_links_prints_them(

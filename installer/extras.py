@@ -5,7 +5,7 @@ the system again beyond picking its packages."""
 
 from __future__ import annotations
 
-from installer.commands import Action, Cmd, Sh, Warn
+from installer.commands import Action, Cmd, PlanError, Sh, Warn
 from installer.steps import Probe
 from installer.system import System
 
@@ -243,4 +243,32 @@ def greeter(system: System, probe: Probe) -> list[Action]:
             "the login screen changes at the next boot; to go back:"
             " sudo systemctl disable greetd && sudo systemctl enable sddm"
         ),
+    ]
+
+
+def doom(system: System, probe: Probe) -> list[Action]:
+    """Doom's core into ~/.config/emacs, then `doom install` against this
+    repo's config, which must be linked first: without it Doom would write a
+    default config of its own into ~/.config/doom."""
+    home = probe.home
+    config = probe.under_root(str(home / ".config/doom"))
+    if config.resolve() != (probe.repo / "doom").resolve():
+        raise PlanError(
+            f"{home}/.config/doom does not point at {probe.repo}/doom;"
+            " run ./bootstrap.py --links first"
+        )
+    emacs = home / ".config/emacs"
+    clone = Cmd(
+        (
+            "git",
+            "clone",
+            "--depth",
+            "1",
+            "https://github.com/doomemacs/core",
+            str(emacs),
+        )
+    )
+    return [
+        *([] if probe.under_root(str(emacs)).is_dir() else [clone]),
+        Cmd((str(emacs / "bin/doom"), "install")),
     ]

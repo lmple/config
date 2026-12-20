@@ -1,8 +1,6 @@
-"""The work a selection of steps does, and running it.
-
-The links (installer/links.py), the base set (installer/base.py) and the
-extras in installer/extras.py are done here; the other steps still come
-from deps.sh, until they move into installer/ too."""
+"""The work a selection of steps does, and running it: the links
+(installer/links.py), then each step that installs (installer/base.py,
+installer/extras.py), then the links again."""
 
 from __future__ import annotations
 
@@ -10,28 +8,10 @@ import subprocess
 import sys
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from pathlib import Path
 
 from installer import base, commands, extras, firefox, links, steps
 from installer.steps import Probe
 from installer.system import System
-
-# deps.sh's options, in the order it runs them, after the base set
-DEPS_EXTRAS = ("doom",)
-
-
-@dataclass(frozen=True)
-class Command:
-    argv: tuple[str, ...]
-    cwd: Path
-    # deps.sh prints its commands in a dry run
-    in_dry_run: bool = True
-
-    def __str__(self) -> str:
-        return " ".join(self.argv)
-
-    def execute(self, dry_run: bool) -> int:
-        return subprocess.run(self.argv, cwd=self.cwd, check=False).returncode
 
 
 @dataclass(frozen=True)
@@ -40,7 +20,6 @@ class LinkConfigs:
 
     system: System
     probe: Probe
-    in_dry_run: bool = True
 
     def __str__(self) -> str:
         return "link the configs"
@@ -65,9 +44,9 @@ class LinkConfigs:
 
 Planner = Callable[[System, Probe], list[commands.Action]]
 
-# The steps installer/ does itself, in the order they run, all before
-# deps.sh's: base.py's first, then extras.py's in deps.sh's order
-PORTED: dict[str, Planner] = {
+# The steps that install, in the order they run: later ones need earlier
+# ones (npm needs Node from the base set, Doom needs the links)
+INSTALLERS: dict[str, Planner] = {
     "base": base.plan,
     "heavy": extras.heavy,
     "firewall": extras.firewall,
@@ -75,25 +54,25 @@ PORTED: dict[str, Planner] = {
     "llama": extras.llama,
     "hyprland": extras.hyprland,
     "greeter": extras.greeter,
+    "doom": extras.doom,
 }
 
 
 @dataclass(frozen=True)
 class Install:
-    """A step installer/ does itself, planned when it runs, so it sees what
-    the steps before it did."""
+    """A step that installs, planned when it runs, so it sees what the steps
+    before it did."""
 
     step: str
     system: System
     probe: Probe
-    in_dry_run: bool = True
 
     def __str__(self) -> str:
         return f"install: {steps.BY_NAME[self.step].label}"
 
     def execute(self, dry_run: bool) -> int:
         try:
-            actions = PORTED[self.step](self.system, self.probe)
+            actions = INSTALLERS[self.step](self.system, self.probe)
             commands.apply(actions, dry_run)
         except commands.PlanError as err:
             print(f"error: {err}", file=sys.stderr)
@@ -104,23 +83,15 @@ class Install:
         return 0
 
 
-Item = LinkConfigs | Install | Command
+Item = LinkConfigs | Install
 
 
-def plan(
-    selected: Iterable[str], system: System, probe: Probe, dry_run: bool = False
-) -> list[Item]:
+def plan(selected: Iterable[str], system: System, probe: Probe) -> list[Item]:
     chosen = set(selected)
-    flags = [f"--{name}" for name in DEPS_EXTRAS if name in chosen]
     items: list[Item] = []
     if "links" in chosen:
         items.append(LinkConfigs(system, probe))
-    items += [Install(name, system, probe) for name in PORTED if name in chosen]
-    if flags:
-        argv = ["./deps.sh", *flags]
-        if dry_run:
-            argv.append("--dry-run")
-        items.append(Command(tuple(argv), probe.repo))
+    items += [Install(name, system, probe) for name in INSTALLERS if name in chosen]
     # The second pass does what needed the base set's tools (README, "Setup")
     if "links" in chosen and len(items) > 1:
         items.append(LinkConfigs(system, probe))
@@ -139,11 +110,9 @@ def run(
     for item in items:
         if code:
             results.append(f"skipped  {item}")
-        elif dry_run and not item.in_dry_run:
-            results.append(f"would run  {item}")
         else:
             say(f"\n==> {item}")
-            # Before deps.sh's output, which doesn't go through this buffer
+            # Before the commands' output, which doesn't go through this buffer
             sys.stdout.flush()
             code = item.execute(dry_run)
             results.append(f"{'ok' if code == 0 else f'FAIL ({code})'}  {item}")

@@ -71,7 +71,7 @@ def main(argv: list[str], repo: str) -> int:
         if picked is None:
             return 0
         selected = picked
-    commands = plan.plan(selected, here, probe, args.dry_run)
+    commands = plan.plan(selected, here, probe)
     if not commands:
         print("Nothing ticked: nothing to do.")
         return 0
