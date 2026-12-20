@@ -65,6 +65,14 @@ link systemd/llama-embed.service "$HOME/.config/systemd/user/llama-embed.service
 link systemd/org-backup.sh "$HOME/.local/bin/org-backup"
 link systemd/org-backup.service "$HOME/.config/systemd/user/org-backup.service"
 link systemd/org-backup.timer "$HOME/.config/systemd/user/org-backup.timer"
+# Firefox's preferences (README, "Firefox"), in the profile it opens. Firefox
+# makes its profile on first start, so a fresh machine links it on a re-run.
+firefox_profile="$("$REPO_DIR/firefox/profile.sh")"
+if [[ -n "$firefox_profile" ]]; then
+  link firefox/user.js "$firefox_profile/user.js"
+else
+  echo "Firefox has no profile yet: start it once, then re-run install.sh"
+fi
 # pi on that server: its launcher and guard, and the provider in pi's own
 # directory, linked as a file since ~/.pi/agent also holds pi's logins
 link pi "$HOME/.config/pi"

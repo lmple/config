@@ -248,6 +248,14 @@ detaches it: open it again the same way and it reattaches.
 - Ghostty keeps only `Ctrl+Shift+C`/`V` and `Ctrl +`/`-`/`0`; zellij gets
   every other key. Inside Emacs, `C-c`, `C-x` and `C-h` stay with Emacs.
 
+## Firefox
+
+`firefox/user.js` turns off telemetry, studies, crash reports, Pocket,
+sponsored content and recommendations. `install.sh` links it into the
+profile Firefox opens; on a new machine, start Firefox once, then re-run
+`install.sh`. A line taken out of `user.js` keeps its value until reset in
+`about:config`.
+
 ## Hyprland desktop
 
 A session beside Plasma, picked at the login screen.
