@@ -29,19 +29,22 @@ Gets a machine from nothing to this config, safely re-runnable.
 - =bootstrap.py= is the one entry point: a curses menu of the steps this
   system offers, or flags. The work is planned as data first
   ([[file:../installer/links.py::89][links.py:89]]), printed by a dry run and checked per system by
-  the tests. The packages still come from =deps.sh=, which moves into
-  =installer/= next.
+  the tests. The base set is planned the same way; the other steps still
+  come from =deps.sh=, until they move into =installer/= too.
   It runs on a fresh Mac's Python 3.9 just long enough to install
   Homebrew's and start again under it ([[file:../bootstrap.py::52][bootstrap.py:52]]).
 - =installer/links.py= only links: a link replaces a symlink but stops on a
   real file or directory ([[file:../installer/links.py::231][links.py:231]]), so a re-run never destroys
   anything. It is planned again when it runs, so its second pass, after
-  =deps.sh=, sees the tools the base set installed (=xdg-mime=, GnuPG).
+  the packages, sees the tools the base set installed (=xdg-mime=, GnuPG).
   It ends by building the theme ([[file:../installer/links.py::211][links.py:211]]),
   because every generated colour file is gitignored: a fresh clone has none.
-- =deps.sh= detects the distro and installs per flag (=--doom=, =--llama=,
-  =--hyprland=...); it also registers Emacs's MCP server with Claude Code and
-  pi ([[file:../deps.sh::274][deps.sh:274]]).
+- =installer/base.py= plans the base set per system, leaving out what is
+  already there, so a dry run shows only what would still run; it also
+  registers Emacs's MCP server with Claude Code and pi
+  ([[file:../installer/base.py::408][base.py:408]]). A policies file with other settings stops it while
+  planning, before anything runs. =deps.sh= installs the extras still
+  per flag (=--doom=, =--llama=, =--hyprland=...).
 - A config the app also writes to (Codex's =config.toml=, pi's
   =settings.json=) is merged, never linked: the repo's keys win, the app's
   own (trusted projects, hook trust) stay. =merge_toml.py= checks the file
@@ -90,7 +93,7 @@ on every reload rebuilds the theme and tells Waybar and mako to reload
   the profile it opens, which =installer/firefox.py= finds from =profiles.ini=
   ([[file:../installer/firefox.py::23][firefox.py:23]]): an install's =Default= wins over the profile manager's.
   The capture bookmarks come from =policies.json=, which Firefox reads only
-  from =/etc=, so =deps.sh= installs it and stops at one already there.
+  from =/etc=, so the base set installs it and stops at one already there.
   *Pitfall*: the protocol policy takes no wildcard origin, so Firefox still
   asks once per site before opening an =org-protocol= link; that question is
   kept on purpose, since a page could otherwise fill the notes.

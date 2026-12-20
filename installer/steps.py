@@ -5,7 +5,8 @@ say where you stand, not a check that everything is in place."""
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
+import subprocess
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -16,15 +17,28 @@ from installer.system import System
 SBIN = ("/usr/local/sbin", "/usr/sbin", "/sbin")
 
 
+def _no(argv: Sequence[str]) -> bool:
+    return False
+
+
+def _nothing(argv: Sequence[str]) -> str:
+    return ""
+
+
 @dataclass(frozen=True)
 class Probe:
-    """What the markers look at: a filesystem from ROOT (/ for real), a home
-    and a PATH. Tests give a directory of their own."""
+    """What the markers and the plans look at: a filesystem from ROOT (/ for
+    real), a home, a PATH, the environment, and commands asked quietly
+    (CHECK: whether one succeeds, OUTPUT: what it prints). Tests give a
+    directory and answers of their own; by default every command fails."""
 
     repo: Path
     home: Path
     root: Path = Path("/")
     path: tuple[str, ...] = field(default_factory=tuple)
+    env: Mapping[str, str] = field(default_factory=dict)
+    check: Callable[[Sequence[str]], bool] = _no
+    output: Callable[[Sequence[str]], str] = _nothing
 
     def under_root(self, path: str) -> Path:
         return self.root / path.lstrip("/")
@@ -35,10 +49,26 @@ class Probe:
             for directory in (*self.path, *SBIN)
         )
 
+    def executable(self, path: Path | str) -> bool:
+        """Whether PATH (from ROOT) is a file this user may run."""
+        return os.access(self.under_root(str(path)), os.X_OK)
+
     def links_to(self, path: str, name: str) -> bool:
         """Whether the symlink PATH (from ROOT) points at a file called NAME."""
         link = self.under_root(path)
         return link.is_symlink() and Path(os.readlink(link)).name == name
+
+
+def _check(argv: Sequence[str]) -> bool:
+    try:
+        done = subprocess.run(argv, capture_output=True, check=False)
+    except FileNotFoundError:
+        return False
+    return done.returncode == 0
+
+
+def _output(argv: Sequence[str]) -> str:
+    return subprocess.run(argv, capture_output=True, text=True, check=True).stdout
 
 
 def real_probe(repo: Path) -> Probe:
@@ -46,6 +76,9 @@ def real_probe(repo: Path) -> Probe:
         repo=repo,
         home=Path.home(),
         path=tuple(os.environ.get("PATH", "").split(os.pathsep)),
+        env=dict(os.environ),
+        check=_check,
+        output=_output,
     )
 
 

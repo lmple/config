@@ -1,7 +1,8 @@
 """The work a selection of steps does, and running it.
 
-Linking is done here (installer/links.py); the packages still come from
-deps.sh, until it moves into installer/ too."""
+The links (installer/links.py) and the base set (installer/base.py) are done
+here; the other steps still come from deps.sh, until they move into
+installer/ too."""
 
 from __future__ import annotations
 
@@ -10,21 +11,13 @@ import sys
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
 
-from installer import firefox, links
+from installer import base, commands, firefox, links
 from installer.steps import Probe
 from installer.system import System
 
-# deps.sh's options, in the order it runs them
+# deps.sh's options, in the order it runs them, after the base set
 DEPS_EXTRAS = ("heavy", "firewall", "clamav", "llama", "hyprland", "greeter", "doom")
-
-
-class Item(Protocol):
-    @property
-    def in_dry_run(self) -> bool: ...
-
-    def execute(self, dry_run: bool) -> int: ...
 
 
 @dataclass(frozen=True)
@@ -70,31 +63,55 @@ class LinkConfigs:
         return 0
 
 
+@dataclass(frozen=True)
+class InstallBase:
+    """Planned when it runs, so it sees what the links before it did."""
+
+    system: System
+    probe: Probe
+    in_dry_run: bool = True
+
+    def __str__(self) -> str:
+        return "install the base set"
+
+    def execute(self, dry_run: bool) -> int:
+        try:
+            commands.apply(base.plan(self.system, self.probe), dry_run)
+        except commands.PlanError as err:
+            print(f"error: {err}", file=sys.stderr)
+            return 1
+        except commands.CommandFailed as err:
+            print(f"error: {err}", file=sys.stderr)
+            return err.code
+        return 0
+
+
+Item = LinkConfigs | InstallBase | Command
+
+
 def plan(
     selected: Iterable[str], system: System, probe: Probe, dry_run: bool = False
-) -> list[LinkConfigs | Command]:
+) -> list[Item]:
     chosen = set(selected)
     flags = [f"--{name}" for name in DEPS_EXTRAS if name in chosen]
-    deps = "base" in chosen or bool(flags)
-    items: list[LinkConfigs | Command] = []
+    items: list[Item] = []
     if "links" in chosen:
         items.append(LinkConfigs(system, probe))
-    if deps:
-        argv = ["./deps.sh"]
-        if "base" not in chosen:
-            argv.append("--skip-base")
-        argv += flags
+    if "base" in chosen:
+        items.append(InstallBase(system, probe))
+    if flags:
+        argv = ["./deps.sh", *flags]
         if dry_run:
             argv.append("--dry-run")
         items.append(Command(tuple(argv), probe.repo))
     # The second pass does what needed the base set's tools (README, "Setup")
-    if "links" in chosen and deps:
+    if "links" in chosen and ("base" in chosen or flags):
         items.append(LinkConfigs(system, probe))
     return items
 
 
 def run(
-    items: list[LinkConfigs | Command],
+    items: list[Item],
     dry_run: bool = False,
     say: Callable[[str], None] = print,
 ) -> int:

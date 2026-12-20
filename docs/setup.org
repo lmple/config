@@ -11,7 +11,7 @@ What you run once per machine, or rarely. The [[file:../README.md][README]] has 
 - =./bootstrap.py= links the configs before it installs Doom, which needs
   =~/.config/doom= linked.
 - Emacs is the Wayland build (=emacs-wayland= / =emacs-pgtk=); on X11, swap in
-  =emacs= / =emacs-gtk= in =deps.sh=.
+  =emacs= / =emacs-gtk= in =installer/base.py=.
 - Ubuntu: most packages live in =universe= (enabled by default on desktop).
 - Debian: your user needs =sudo= rights (=su - -c "usermod -aG sudo $USER"=,
   then log in again); =--heavy= leaves out texlab, which Debian doesn't package.
@@ -35,7 +35,7 @@ What you run once per machine, or rarely. The [[file:../README.md][README]] has 
    repo.
 4. =gh auth login=: the agents use GitHub's CLI too, for pull requests and
    issues.
-5. The Lean MCP server (=lean-lsp=, registered by =deps.sh=) needs
+5. The Lean MCP server (=lean-lsp=, registered by the base set) needs
    =lake build= run once in a project before it answers.
 
 * pi on a cloud model
@@ -62,7 +62,7 @@ it; re-run it after changing that file.
 :CUSTOM_ID: codex
 :END:
 
-=deps.sh= installs Codex on every machine; each logs in with its own
+The base set installs Codex on every machine; each logs in with its own
 subscription, home or work, never the other's.
 
 1. =./bootstrap.py --links=, so the shared settings, rules and hook are in =~/.codex=
@@ -78,7 +78,7 @@ subscription, home or work, never the other's.
 :CUSTOM_ID: local-llm
 :END:
 
-Install with =./deps.sh --skip-base --llama= (any distro, re-run to update).
+Install with =./bootstrap.py --llama= (any Linux, re-run to update).
 Then create the API key the server and its clients share (never committed)
 and enable the service, =@home= or =@work= after the presets file:
 
@@ -147,7 +147,7 @@ nvidia-smi --query-gpu=memory.used,memory.total --format=csv
    encrypted secrets are backed up too: keep an offline copy of your GPG key,
    without which they can't be read.
 5. Capture from Firefox: =./bootstrap.py --links= makes Emacs the handler of
-   =org-protocol= links, and =deps.sh= puts the two bookmarks on Firefox's
+   =org-protocol= links, and =./bootstrap.py --base= puts the two bookmarks on Firefox's
    toolbar (=/etc/firefox/policies/policies.json=, then restart Firefox;
    =about:policies= lists them). The first time on a site, Firefox asks
    whether it may open the link: tick "Always allow".
@@ -197,7 +197,7 @@ To restore a key on a reinstalled machine: =gpg --import
 :CUSTOM_ID: login-screen
 :END:
 
-=./deps.sh --greeter= (Arch) replaces SDDM with greetd and tuigreet: a text
+=./bootstrap.py --greeter= (Arch) replaces SDDM with greetd and tuigreet: a text
 login in the console, in the active theme, without KDE. It remembers the last
 user and session (Hyprland by default); the hints along its bottom edge pick
 another session or shut down.
@@ -205,7 +205,7 @@ another session or shut down.
 - It takes effect at the next boot. If it doesn't come up, log in on a
   console (=Ctrl+Alt+F2=) and go back to SDDM:
   =sudo systemctl disable greetd && sudo systemctl enable sddm=.
-- After switching themes, rerun =./deps.sh --greeter=: the greeter user can't
+- After switching themes, rerun =./bootstrap.py --greeter=: the greeter user can't
   read =~=, so its colours are copies in =/etc=.
 - The login password still unlocks the GNOME keyring and KWallet (=greetd/pam=).
 - For a quiet boot before it, add =quiet loglevel=3 systemd.show_status=auto
@@ -218,7 +218,7 @@ another session or shut down.
 :CUSTOM_ID: wsl2
 :END:
 
-On a WSL2 install (Ubuntu at work), =./deps.sh= adds a WSL step: WSL's
+On a WSL2 install (Ubuntu at work), =./bootstrap.py --base= adds a WSL step: WSL's
 defaults made the shell and Emacs slow.
 
 - =wsl/wsl.conf= becomes =/etc/wsl.conf= (no Windows PATH, systemd for the

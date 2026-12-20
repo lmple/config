@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from installer.plan import Command, LinkConfigs, plan, run
+from installer.plan import Command, InstallBase, Item, LinkConfigs, plan, run
 from installer.steps import Probe
 from installer.system import System
 
@@ -13,7 +13,7 @@ PROBE = Probe(repo=Path("/repo"), home=Path("/home/me"))
 ARCH = System("arch", False)
 
 
-def names(items: list[LinkConfigs | Command]) -> list[str]:
+def names(items: list[Item]) -> list[str]:
     return [str(item) for item in items]
 
 
@@ -21,13 +21,14 @@ def test_everything() -> None:
     items = plan({"links", "base", "doom", "heavy", "greeter"}, ARCH, PROBE)
     assert names(items) == [
         "link the configs",
+        "install the base set",
         "./deps.sh --heavy --greeter --doom",
         "link the configs",
     ]
 
 
 def test_without_the_base_set() -> None:
-    assert names(plan({"doom"}, ARCH, PROBE)) == ["./deps.sh --skip-base --doom"]
+    assert names(plan({"doom"}, ARCH, PROBE)) == ["./deps.sh --doom"]
 
 
 def test_the_configs_alone_link_once() -> None:
@@ -38,9 +39,13 @@ def test_nothing() -> None:
     assert plan(set(), ARCH, PROBE) == []
 
 
+def test_the_base_set_alone() -> None:
+    assert names(plan({"base"}, ARCH, PROBE)) == ["install the base set"]
+
+
 def test_deps_sh_runs_in_the_repo() -> None:
-    items = plan({"base"}, ARCH, PROBE, dry_run=True)
-    assert items == [Command(("./deps.sh", "--dry-run"), Path("/repo"))]
+    items = plan({"llama"}, ARCH, PROBE, dry_run=True)
+    assert items == [Command(("./deps.sh", "--llama", "--dry-run"), Path("/repo"))]
 
 
 @dataclass(frozen=True)
@@ -92,3 +97,18 @@ def test_a_link_in_the_way_fails_the_item(tmp_path: Path) -> None:
     (tmp_path / ".zshrc").write_text("mine")
     item = LinkConfigs(System("macos", False), Probe(repo=Path("/repo"), home=tmp_path))
     assert item.execute(dry_run=False) == 1
+
+
+def test_the_base_set_stops_on_a_planning_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Firefox's policies already there with other settings: nothing runs."""
+    policies = tmp_path / "etc/firefox/policies/policies.json"
+    policies.parent.mkdir(parents=True)
+    policies.write_text("{}")
+    repo = Path(__file__).resolve().parents[2]
+    item = InstallBase(ARCH, Probe(repo=repo, home=tmp_path / "home", root=tmp_path))
+    assert item.execute(dry_run=True) == 1
+    captured = capsys.readouterr()
+    assert "has other settings" in captured.err
+    assert captured.out == ""

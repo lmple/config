@@ -20,9 +20,14 @@
           "role": "Plans each link into ~ and ~/.config, and the merges, then applies them; builds the theme"
         },
         {
+          "id": "base",
+          "path": "installer/base.py",
+          "role": "Plans the base set per system: packages, the agents, toolchains; registers the MCP servers"
+        },
+        {
           "id": "deps",
           "path": "deps.sh",
-          "role": "Installs packages, agents and tools per distro; registers the MCP servers"
+          "role": "Installs the extras not ported yet (TeX, the firewall, llama.cpp, Hyprland, the greeter, Doom) per distro"
         },
         {
           "id": "merge-toml",
@@ -423,10 +428,10 @@
       "label": "builds the theme"
     },
     {
-      "from": "setup/deps",
+      "from": "setup/base",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "deps.sh:274",
+      "evidence": "installer/base.py:408",
       "label": "registers Emacs's MCP server"
     },
     {
@@ -688,10 +693,10 @@
       "label": "merged into ~/.codex/config.toml"
     },
     {
-      "from": "setup/deps",
+      "from": "setup/base",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "deps.sh:255",
+      "evidence": "installer/base.py:392",
       "label": "installs Codex"
     },
     {
@@ -716,10 +721,10 @@
       "label": "user.js in the profile in use"
     },
     {
-      "from": "setup/deps",
+      "from": "setup/base",
       "to": "desktop/firefox",
       "kind": "data",
-      "evidence": "deps.sh:353",
+      "evidence": "installer/base.py:547",
       "label": "policies in /etc"
     },
     {
@@ -795,15 +800,22 @@
       "from": "setup/bootstrap",
       "to": "setup/links",
       "kind": "calls",
-      "evidence": "installer/plan.py:73",
-      "label": "before and after deps.sh"
+      "evidence": "installer/plan.py:99",
+      "label": "before and after the packages"
     },
     {
       "from": "setup/bootstrap",
       "to": "setup/deps",
       "kind": "calls",
-      "evidence": "installer/plan.py:83",
-      "label": "with the ticked steps as flags"
+      "evidence": "installer/plan.py:103",
+      "label": "with the ticked extras as flags"
+    },
+    {
+      "from": "setup/bootstrap",
+      "to": "setup/base",
+      "kind": "calls",
+      "evidence": "installer/plan.py:101",
+      "label": "the base set"
     }
   ]
 }

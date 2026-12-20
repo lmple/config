@@ -303,7 +303,7 @@ MCP Parameters:
 (defconst my/emacs-mcp-script (expand-file-name "~/.local/share/emacs-mcp/emacs-mcp-stdio.sh")
   "Where the clients find mcp-server-lib's emacsclient script.
 A fixed path, where the package's own changes with each Emacs version:
-deps.sh registers this one with `pi mcp add' and `claude mcp add'.")
+bootstrap.py's base set registers this one with `pi mcp add' and `claude mcp add'.")
 
 (defmacro my/emacs-mcp--handler (fn)
   "Define FN--mcp: FN with its own arguments and docstring, whose errors

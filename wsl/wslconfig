@@ -1,4 +1,4 @@
-# %UserProfile%\.wslconfig on Windows, put there by deps.sh on a WSL2 install
+# %UserProfile%\.wslconfig on Windows, put there by bootstrap.py on a WSL2 install
 # (docs/setup.org, "WSL2"). WSL reads it when it starts: `wsl --shutdown`, then
 # reopen. Sections as in learn.microsoft.com/windows/wsl/wsl-config.
 

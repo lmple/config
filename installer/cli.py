@@ -31,7 +31,7 @@ def _list(offered: tuple[steps.Step, ...], done: frozenset[str]) -> str:
     )
 
 
-def _confirm(commands: list[plan.LinkConfigs | plan.Command]) -> bool:
+def _confirm(commands: list[plan.Item]) -> bool:
     print("It will run:\n")
     print("\n".join(f"  {command}" for command in commands))
     return input("\nEnter runs them, q quits: ").strip().lower() != "q"

@@ -16,7 +16,7 @@
   "Return alert's style on SYSTEM (a `system-type') with kernel OSRELEASE.
 Linux's desktop notifications, through D-Bus (mako under Hyprland,
 Plasma's own); macOS's own; the echo area anywhere else, WSL included:
-its Microsoft kernel says so in OSRELEASE, as deps.sh's is_wsl reads it."
+its Microsoft kernel says so in OSRELEASE, as installer/system.py reads it."
   (cond ((eq system 'darwin) 'osx-notifier)
         ((and (eq system 'gnu/linux)
               (not (and osrelease (string-match-p "microsoft" (downcase osrelease)))))
