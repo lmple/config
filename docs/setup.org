@@ -56,6 +56,21 @@ That file isn't linked: it holds this machine's default model. What every
 machine shares is =pi/settings.json=, which =install.sh= merges into it; re-run
 =install.sh= after changing it.
 
+* Codex
+:PROPERTIES:
+:CUSTOM_ID: codex
+:END:
+
+=deps.sh= installs Codex on every machine; each logs in with its own
+subscription, home or work, never the other's.
+
+1. =./install.sh=, so the shared settings, rules and hook are in =~/.codex=
+   before the first start.
+2. =codex login= and sign in with this machine's ChatGPT account. The login
+   goes to =~/.codex/auth.json=.
+3. Start =codex= in a project: it says a hook needs review. Trust the
+   secrets hook in its hooks list; it asks again whenever the hook changes.
+
 * Local LLM
 :PROPERTIES:
 :CUSTOM_ID: local-llm
@@ -162,7 +177,7 @@ Each machine has its own key, so notes stay on the machine that wrote them.
 7. Check it works: saving =~/org/secrets/plain.org= is refused; a
    =~/org/secrets/test.org.gpg= saves without asking for a key and asks for
    the passphrase when opened again; gptel on llama-cpp answers from it; in
-   Claude Code, reading =~/org/secrets= is refused.
+   Claude Code and Codex, reading =~/org/secrets= is refused.
 
 To restore a key on a reinstalled machine: =gpg --import
 /safe/place/secrets-key-work.asc=, then =gpg --edit-key FINGERPRINT=, =trust=,

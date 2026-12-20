@@ -80,6 +80,12 @@ link pi/prompts "$HOME/.pi/agent/prompts"
 link pi/keybindings.json "$HOME/.pi/agent/keybindings.json"
 # The orchestrator's rules for handing tasks to the worker subagent
 link pi/APPEND_SYSTEM.md "$HOME/.pi/agent/APPEND_SYSTEM.md"
+# The same for a TOML file, keeping the file's mode (agents/merge_toml.py)
+merge_toml() {
+  python3 "$REPO_DIR/agents/merge_toml.py" "$REPO_DIR/$1" "$2"
+  printf '%s <- %s (merged)\n' "$2" "$1"
+}
+
 # pi's settings.json also holds what each machine sets for itself: the
 # default provider and model (docs/setup.org, "pi on a cloud model"), deps.sh's
 # packages and pi's changelog markers. So it isn't linked: pi/settings.json
@@ -114,8 +120,8 @@ link agents/hooks/push-guard.sh "$HOME/.claude/hooks/push-guard.sh"
 # Lets an agent hand a task to a helper agent and get its report back
 # (README, "Helpers that report back")
 link agents/agent-helper "$HOME/.local/bin/agent-helper"
-# Skills shared by both agents (README, "Project docs and map"): Claude Code
-# reads ~/.claude/skills, pi ~/.agents/skills
+# Skills shared by the agents (README, "Project docs and map"): Claude Code
+# reads ~/.claude/skills, pi and Codex ~/.agents/skills
 link agents/skills/document-project "$HOME/.claude/skills/document-project"
 link agents/skills/document-project "$HOME/.agents/skills/document-project"
 
@@ -132,3 +138,13 @@ gpgconf --reload gpg-agent
 # this runs. hyprland.lua runs it on every load too
 "$REPO_DIR/theme/build.py" --verbose
 link agents/AGENTS.md "$HOME/.pi/agent/AGENTS.md"
+
+# Codex (README, "Agent setup"): the shared rules, the secrets hook, and the
+# settings every machine shares, merged into its config.toml, which Codex
+# writes to as well. Its login stays in ~/.codex, per machine.
+# push-guard isn't among its hooks: Codex refuses an "ask" from a hook, and
+# its sandbox has no network, so a push stops for your approval anyway.
+link agents/AGENTS.md "$HOME/.codex/AGENTS.md"
+link agents/codex/hooks.json "$HOME/.codex/hooks.json"
+link agents/hooks/secrets-guard.sh "$HOME/.codex/hooks/secrets-guard.sh"
+merge_toml agents/codex/config.toml "$HOME/.codex/config.toml"

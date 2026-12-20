@@ -1,0 +1,40 @@
+# Codex's settings for every machine. install.sh merges this file into
+# ~/.codex/config.toml (agents/merge_toml.py), which Codex writes to as well
+# (trusted projects, its own flags), so it isn't linked: re-run install.sh
+# after changing it. A key taken out of here stays there until removed by
+# hand. "~/" becomes the home directory: Codex wants absolute paths.
+
+# The sandbox every command runs in: the workspace writable, no network, and
+# the credential paths unreadable, as Claude Code's deny rules in
+# agents/claude-settings.json (test_merge_toml.py keeps the two lists the
+# same). Codex has no file-reading tool of its own, it reads through the
+# shell, and these rules hold for whatever a command reads. A command you
+# let run outside the sandbox isn't covered: the secrets hook
+# (agents/codex/hooks.json) still reads its text.
+default_permissions = "agents"
+
+[permissions.agents]
+extends = ":workspace"
+
+[permissions.agents.filesystem]
+# On Linux the "**" patterns below are expanded when the sandbox starts, by
+# scanning the project this deep: a file made later, or deeper, isn't
+# covered (the secrets hook still refuses a command naming an encrypted file)
+glob_scan_max_depth = 6
+"~/org/secrets" = "deny"
+"~/.ssh" = "deny"
+"~/.gnupg" = "deny"
+"~/.password-store" = "deny"
+"~/.aws" = "deny"
+"~/.config/llama-server" = "deny"
+"~/.local/share/keyrings" = "deny"
+"~/.extra_config" = "deny"
+"~/.authinfo" = "deny"
+"~/.netrc" = "deny"
+
+# Inside the project, wherever they are
+[permissions.agents.filesystem.":workspace_roots"]
+"**/*.gpg" = "deny"
+"**/*.age" = "deny"
+"**/.env" = "deny"
+"**/.env.*" = "deny"

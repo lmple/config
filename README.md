@@ -1,7 +1,7 @@
 # config
 
 One person's machine as code: Hyprland, the terminal (Ghostty, zellij, zsh),
-Doom Emacs as the dashboard for coding agents (Claude Code, pi), and one
+Doom Emacs as the dashboard for coding agents (Claude Code, pi, Codex), and one
 palette for all of it. Written for me. How it fits together:
 [docs/architecture.org](docs/architecture.org); one-time setup:
 [docs/setup.org](docs/setup.org).
@@ -28,7 +28,8 @@ safe to re-run. `--dry-run` prints the commands, `--help` lists the flags:
 | `--doom` | Doom Emacs + `doom install` |
 
 Then the per-machine steps in [docs/setup.org](docs/setup.org): Claude Code,
-pi's Copilot login, the local LLM, the second brain, secrets, WSL2.
+pi's Copilot login, Codex's login, the local LLM, the second brain, secrets,
+WSL2.
 
 ## Emacs
 
@@ -103,6 +104,11 @@ to `*AI eval log*`.
   `~/.extra_config`.
 - Every `git push` asks first; the secrets hook blocks `~/org/secrets`,
   encrypted files and credential paths.
+- Codex: `agents/codex/config.toml`, merged into `~/.codex/config.toml` by
+  `install.sh` (re-run it after a change), and the secrets hook in
+  `agents/codex/hooks.json`. Its sandbox can't read the credential paths;
+  a push, which needs the network, asks first. Login:
+  [setup](docs/setup.org#codex).
 - `implementer` (`agents/subagents/`, on Sonnet) takes small, fully
   specified tasks from the main session.
 - The status line (`agents/statusline.sh`) shows the context used and the
@@ -193,7 +199,7 @@ Setup: [docs/setup.org](docs/setup.org#second-brain).
 Confidential notes go in `~/org/secrets`, one `NAME.org.gpg` each, encrypted
 to the machine's key on save (`C-x C-f ~/org/secrets/NAME.org.gpg`). Only the
 local model reads them: in a gptel chat on llama-cpp, ask about them.
-Claude Code, cloud pi, org-roam and the Emacs tools are kept out. gpg-agent
+Claude Code, cloud pi, Codex, org-roam and the Emacs tools are kept out. gpg-agent
 forgets the passphrase 10 minutes after its last use.
 
 Not covered: the system clipboard, a note's moments decrypted in `/tmp` (RAM

@@ -232,7 +232,7 @@ nvm_node() {
 with_nvm() { run_sh ". \"$NVM_DIR/nvm.sh\" && $1"; }
 
 # Coding agents, each from its vendor's installer. Skipped once installed:
-# both update themselves (claude on its own, pi update).
+# they update themselves (claude and codex on their own, pi update).
 # zshrc already puts their bin directories on PATH, and ~/.zshrc is this
 # repo's zshrc, so no installer may add its own line there.
 agents() {
@@ -247,6 +247,12 @@ agents() {
   # `rtk init -g --no-patch` (docs/setup.org, "Claude Code").
   if [[ ! -x "$HOME/.local/bin/rtk" ]]; then
     run_sh 'curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh'
+  fi
+  # Codex's installer adds a PATH line to the shell's rc file when
+  # ~/.local/bin isn't on PATH yet, and asks through /dev/tty whether to start
+  # Codex: the PATH given here and setsid leave it neither.
+  if [[ ! -x "$HOME/.local/bin/codex" ]]; then
+    run_sh 'curl -fsSL https://chatgpt.com/codex/install.sh | PATH="$HOME/.local/bin:$PATH" setsid -w sh'
   fi
   # pi needs Node 22.19+, so with NVM's on PATH rather than letting it install
   # its own. It asks through /dev/tty, not stdin, whether to add a PATH line
