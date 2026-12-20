@@ -631,6 +631,57 @@ first frame does."
 (add-hook (if (daemonp) 'server-after-make-frame-hook 'window-setup-hook)
           #'my/show-home-terminal-soon-h)
 
+;;; Terminals in the saved session
+
+;; Doom saves the workspaces when Emacs exits, and C-c w l (`doom/load-session')
+;; brings them back.  persp-mode would save a terminal as a buffer name and
+;; its mode, then bring back an empty buffer with no process, which C-c p p
+;; would then take for the open terminal.  A terminal's name says what runs
+;; in it (`my/terminal-role'), so it is saved as its name and directory, and
+;; opened again from them, running.
+
+(declare-function my/ssh-terminal "remote")
+
+(defun my/terminals-session-save (buffer)
+  "Return BUFFER as a record of the saved session, when it is a terminal.
+`(my/terminal NAME DIRECTORY)': what `my/terminals-session-load' opens
+again.  On `persp-save-buffer-functions'."
+  (when (eq (buffer-local-value 'major-mode buffer) 'ghostel-mode)
+    (list 'my/terminal (buffer-name buffer)
+          (buffer-local-value 'default-directory buffer))))
+
+(defun my/terminals-session-load (record)
+  "Open the terminal of RECORD from the saved session again; return it.
+By its name's role: claude-ide is the project's claude-code-ide session
+(`my/project-claude-ide'), an agent of `my/project-agents' starts on its
+last session (`my/project-agent-command'), ssh logs in to its host again
+(`my/ssh-terminal'), anything else is a shell.  A terminal still open
+stays as it is.  Nil for a record that isn't a terminal's, and for a
+second Claude of the project, which `claude-code-ide' starts by hand.
+On `persp-load-buffer-functions'."
+  (pcase record
+    (`(my/terminal ,name ,dir)
+     (let ((role (my/terminal-role name))
+           (default-directory dir))
+       (cond ((get-buffer name))
+             ((equal role "claude-ide")
+              (save-window-excursion
+                (my/project-claude-ide)
+                (get-buffer name)))
+             ((and role (string-prefix-p "claude-ide:" role)) nil)
+             ((equal role "ssh")
+              (save-window-excursion
+                (my/ssh-terminal (string-remove-suffix " :: ssh" name))))
+             (t
+              (save-window-excursion
+                (my/ghostel-terminal
+                 dir name (and (member role my/project-agents)
+                               (my/project-agent-command role dir))))))))))
+
+(after! persp-mode
+  (add-hook 'persp-save-buffer-functions #'my/terminals-session-save)
+  (add-hook 'persp-load-buffer-functions #'my/terminals-session-load))
+
 ;;; Resetting a workspace's layout
 
 ;; In lisp/remote.el, loaded after this file

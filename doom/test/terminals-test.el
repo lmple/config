@@ -439,3 +439,82 @@ one `codex resume --last' exits at once."
               ((symbol-function 'project-root) (lambda (_) "/tmp/proj/")))
       (my/project-show-agent "pi-local")
       (should (equal (car opened) '("pi-local" "pi-local --continue"))))))
+
+;;; Saved with the session, back with C-c w l
+
+;; ghostel itself isn't loaded here: its mode, reduced to a name
+(unless (fboundp 'ghostel-mode)
+  (define-derived-mode ghostel-mode fundamental-mode "ghostel"))
+
+(ert-deftest my/terminals-session-save ()
+  (let ((terminal (get-buffer-create "proj :: pi-local"))
+        (file (get-buffer-create "notes.txt")))
+    (unwind-protect
+        (progn
+          (with-current-buffer terminal
+            (ghostel-mode)
+            (setq default-directory "/tmp/proj/"))
+          (should (equal (my/terminals-session-save terminal)
+                         '(my/terminal "proj :: pi-local" "/tmp/proj/")))
+          (should-not (my/terminals-session-save file)))
+      (kill-buffer terminal)
+      (kill-buffer file))))
+
+(ert-deftest my/terminals-session-load ()
+  "Each terminal comes back by its name's role, an agent on its last
+session; one still open stays as it is; other records are left to
+persp-mode."
+  (let ((my/project-agents '("claude" "pi-local" "pi" "codex"))
+        opened claude-in ssh-to)
+    (cl-letf (((symbol-function 'my/ghostel-terminal)
+               (lambda (dir buffer &optional command)
+                 (push (list dir buffer command) opened)
+                 (get-buffer-create buffer)))
+              ((symbol-function 'my/ssh-terminal)
+               (lambda (host)
+                 (setq ssh-to host)
+                 (get-buffer-create (format "%s :: ssh" host))))
+              ((symbol-function 'my/project-claude-ide)
+               (lambda ()
+                 (setq claude-in default-directory)
+                 (switch-to-buffer (get-buffer-create "proj :: claude-ide"))))
+              ((symbol-function 'my/project-agent-command)
+               (lambda (agent root) (format "%s resumed in %s" agent root))))
+      (unwind-protect
+          (progn
+            (should (bufferp (my/terminals-session-load
+                              '(my/terminal "proj :: pi" "/tmp/proj/"))))
+            (should (equal (car opened)
+                           '("/tmp/proj/" "proj :: pi" "pi resumed in /tmp/proj/")))
+            (should (eq (my/terminals-session-load '(my/terminal "box :: ssh" "~/"))
+                        (get-buffer "box :: ssh")))
+            (should (equal ssh-to "box"))
+            (my/terminals-session-load '(my/terminal "proj :: shell" "/tmp/proj/"))
+            (should (equal (car opened) '("/tmp/proj/" "proj :: shell" nil)))
+            (my/terminals-session-load '(my/terminal "proj :: term-2" "/tmp/proj/"))
+            (should (equal (car opened) '("/tmp/proj/" "proj :: term-2" nil)))
+            ;; Open already: kept, not opened again
+            (let ((count (length opened)))
+              (should (eq (my/terminals-session-load
+                           '(my/terminal "proj :: shell" "/tmp/proj/"))
+                          (get-buffer "proj :: shell")))
+              (should (= (length opened) count)))
+            (should (eq (my/terminals-session-load
+                         '(my/terminal "proj :: claude-ide" "/tmp/proj/"))
+                        (get-buffer "proj :: claude-ide")))
+            (should (equal claude-in "/tmp/proj/"))
+            ;; A second, named Claude is started by hand
+            (should-not (my/terminals-session-load
+                         '(my/terminal "proj :: claude-ide:review" "/tmp/proj/")))
+            (should-not (my/terminals-session-load '(def-buffer "notes.txt" nil text-mode))))
+        (dolist (name '("proj :: pi" "box :: ssh" "proj :: shell" "proj :: term-2"
+                        "proj :: claude-ide"))
+          (when (get-buffer name) (kill-buffer name)))))))
+
+(ert-deftest my/terminals-session-on-persp ()
+  "Hooked into persp-mode's saving and loading, before its own defaults."
+  (defvar persp-save-buffer-functions (list #'ignore))
+  (defvar persp-load-buffer-functions (list #'ignore))
+  (provide 'persp-mode)
+  (should (eq (car persp-save-buffer-functions) #'my/terminals-session-save))
+  (should (eq (car persp-load-buffer-functions) #'my/terminals-session-load)))

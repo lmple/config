@@ -240,7 +240,10 @@ again.
 ## Terminals and restarts
 
 Emacs's terminals, and the agents in them, end with Emacs; the agents pick
-up their conversations again.
+up their conversations again. `C-c w l` (RET on the file it offers) opens
+again the workspaces saved when Emacs last exited, with their terminals:
+each agent on its latest conversation, ssh logged in again. It closes the
+workspaces the file doesn't have.
 
 | Where | After an Emacs restart |
 | --- | --- |
