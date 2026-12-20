@@ -396,9 +396,11 @@ statuses STATUSES, an alist of root to status; no git is run."
           (call-process "git" nil nil nil "init" "--quiet" "--initial-branch=main")
           (with-temp-file (expand-file-name "a.txt" root) (insert "a\n"))
           (my/agents--git-fetch (list root))
-          (let ((process (gethash root my/agents--git-processes)))
-            (while (process-live-p process)
-              (accept-process-output process 1)))
+          ;; Until the sentinel has stored the status, not only until git
+          ;; exits: Emacs can run the sentinel a little after that
+          (with-timeout (10 (error "No git status after 10 s"))
+            (while (not (gethash root my/agents--git))
+              (accept-process-output nil 0.05)))
           (should (equal (gethash root my/agents--git)
                          '(:changed 1 :branch "main" :upstream nil :ahead nil))))
       (delete-directory root t))))
