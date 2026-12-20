@@ -206,6 +206,12 @@ pi's own setup, on a cloud model or the local one.
   for the local models' small windows. =install.sh= merges it into each
   machine's own settings rather than linking it ([[file:../install.sh::88][install.sh:88]]), since
   that file also holds the machine's default model and pi's markers.
+  *Why the numbers*: pi caps an answer at the context left after a fixed
+  4096-token margin, and by default compacts only within 16k tokens of the
+  window and keeps the last 20k. On a 16k or 32k window that either never
+  compacts or compacts every turn and leaves a few hundred tokens to answer
+  in, so the overrides compact 8k from the window and keep 8k (4k for the
+  16k =gemma-4-12b=).
 
 * Local LLM
 :PROPERTIES:

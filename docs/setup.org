@@ -1,0 +1,213 @@
+#+title: config: setting up a machine
+
+What you run once per machine, or rarely. The [[file:../README.md][README]] has the everyday use;
+[[file:architecture.org][architecture.org]] how the parts fit.
+
+* Distros
+:PROPERTIES:
+:CUSTOM_ID: distros
+:END:
+
+- =install.sh= goes before =deps.sh --doom=, which needs =~/.config/doom= linked.
+- Emacs is the Wayland build (=emacs-wayland= / =emacs-pgtk=); on X11, swap in
+  =emacs= / =emacs-gtk= in =deps.sh=.
+- Ubuntu: most packages live in =universe= (enabled by default on desktop).
+- Debian: your user needs =sudo= rights (=su - -c "usermod -aG sudo $USER"=,
+  then log in again); =--heavy= leaves out texlab, which Debian doesn't package.
+
+* Claude Code
+:PROPERTIES:
+:CUSTOM_ID: claude-code
+:END:
+
+1. Run =./install.sh= and check that it got to the end. If Claude Code ran
+   there before, =~/.claude/settings.json= is a plain file and the script
+   stops at it: move it away and run it again. Anything in the old file that
+   holds a credential (an =env= block with an API key) goes in
+   =~/.extra_config=, never in the committed =agents/claude-settings.json=.
+2. =rtk init -g --no-patch= writes =~/.claude/RTK.md=, which =CLAUDE.md=
+   imports; =--no-patch= leaves the committed settings alone, whose hook is
+   already rtk's. It also appends an =@RTK.md= line to =agents/CLAUDE.md=,
+   which imports it already: =git checkout agents/CLAUDE.md=.
+3. In Claude Code, =/theme= → "Dark mode (ANSI colors only)", so it follows
+   the terminal's colours. The choice lives in =~/.claude.json=, outside the
+   repo.
+4. =gh auth login=: the agents use GitHub's CLI too, for pull requests and
+   issues.
+5. The Lean MCP server (=lean-lsp=, registered by =deps.sh=) needs
+   =lake build= run once in a project before it answers.
+
+* pi on a cloud model
+:PROPERTIES:
+:CUSTOM_ID: pi-cloud
+:END:
+
+Plain =pi= uses the provider set up on each machine, never in the repo: at
+work GitHub Copilot, at home none, so the agent menu offers it at work only.
+
+1. =pi=, then =/login github-copilot= (leave the domain blank for
+   github.com) and enter the code it shows on GitHub. The login goes to
+   =~/.pi/agent/auth.json=.
+2. =/model=, highlight a Copilot model and press =Ctrl+S= to save it as the
+   default (=defaultProvider= and =defaultModel= in
+   =~/.pi/agent/settings.json=), which is what makes the menu offer =pi=.
+
+That file isn't linked: it holds this machine's default model. What every
+machine shares is =pi/settings.json=, which =install.sh= merges into it; re-run
+=install.sh= after changing it.
+
+* Local LLM
+:PROPERTIES:
+:CUSTOM_ID: local-llm
+:END:
+
+Install with =./deps.sh --skip-base --llama= (any distro, re-run to update).
+Then create the API key the server and its clients share (never committed)
+and enable the service, =@home= or =@work= after the presets file:
+
+#+begin_src sh
+mkdir -p ~/.config/llama-server
+(umask 077 && openssl rand -hex 32 > ~/.config/llama-server/api-key)
+systemctl --user daemon-reload
+systemctl --user enable --now llama-server@home   # work machine: llama-server@work
+#+end_src
+
+A model downloads into =~/.cache/huggingface= on first use (15-18 GB for the
+work models); that first request waits for it.
+
+** Add or change a model
+
+Add a section to the presets file (=llama/home.ini=, =llama/work.ini=) and
+restart the server. The section name is the name gptel shows, the keys are
+=llama-server= flags without dashes, and =[*]= holds what every model shares:
+
+#+begin_src ini
+[my-model]
+hf-repo = ggml-org/<repo>-GGUF:<quant>   ; the quants a repo offers are listed on Hugging Face
+c = 32768                                ; context size; keep it at 16384 or more (the tools assume 16k)
+load-on-startup = true                   ; optional, one model per file: the default
+#+end_src
+
+On first use, check the context it got and that it fits in VRAM; lower =c= if
+it spills onto the CPU:
+
+#+begin_src sh
+curl -s 'localhost:9091/props?model=gemma-4-26b-a4b' | grep -o '"n_ctx":[0-9]*'
+nvidia-smi --query-gpu=memory.used,memory.total --format=csv
+#+end_src
+
+* Second brain
+:PROPERTIES:
+:CUSTOM_ID: second-brain
+:END:
+
+1. Pull, then =./install.sh= (the backup's script and units), =doom sync=, and
+   restart the Emacs daemon.
+2. Search by meaning needs the embedding server, after the [[#local-llm][Local LLM]] key:
+   #+begin_src sh
+   systemctl --user daemon-reload
+   systemctl --user enable --now llama-embed   # downloads the model, 334 MB
+   #+end_src
+   then =M-x my/notes-index= builds the index in the background.
+3. Where Claude Code and pi may search the notes (at work), add
+   =(setq my/notes-mcp-search t)= to =doom/extra_config.el= and restart the
+   daemon; =claude mcp list= and =pi mcp list= show the =emacs= server.
+4. The backup: make =~/org= a repository with its remote, and enable the
+   timer:
+   #+begin_src sh
+   cd ~/org
+   git init --initial-branch=main
+   printf '%s\n' '.#*' '*~' >.gitignore   # Emacs's lock and backup files
+   git add --all && git commit -m 'start'
+   git remote add origin URL               # private: the company's Git host at work
+   git push --set-upstream origin main
+   systemctl --user enable --now org-backup.timer
+   #+end_src
+   The push runs from a systemd service, with no terminal: it needs an SSH key
+   in an agent the user services see, or an HTTPS credential helper. The
+   encrypted secrets are backed up too: keep an offline copy of your GPG key,
+   without which they can't be read.
+
+* Secrets
+:PROPERTIES:
+:CUSTOM_ID: secrets
+:END:
+
+Each machine has its own key, so notes stay on the machine that wrote them.
+
+1. Do [[#claude-code][Claude Code]]'s setup first: its hooks are what keep Claude out.
+2. Create the key, with a strong passphrase, naming the machine in the
+   comment:
+   #+begin_src sh
+   gpg --quick-generate-key 'Your Name (secrets, work) <you@example.org>' default default 2y
+   gpg --list-secret-keys --keyid-format long
+   #+end_src
+3. If that list shows more than one key, tell Emacs which one encrypts the
+   notes, by its fingerprint (the long hex line under =sec=), in
+   =doom/extra_config.el=:
+   #+begin_src elisp
+   (setq my/secrets-recipient "0123456789ABCDEF0123456789ABCDEF01234567")
+   #+end_src
+   With none, or several and no setting, saving a note stops and says so,
+   rather than falling back to a passphrase.
+4. Back the key up offline (a USB stick, a password manager), with the
+   revocation certificate gpg made in =~/.gnupg/openpgp-revocs.d/=:
+   #+begin_src sh
+   gpg --export-secret-keys --armor FINGERPRINT > /safe/place/secrets-key-work.asc
+   #+end_src
+5. Restart the Emacs daemon, so =doom/lisp/secrets.el= loads.
+6. Check what the protection assumes: =findmnt /tmp= says =tmpfs= (notes pass
+   through =/tmp= while decrypting), and =lsblk -f= shows the disk and swap on
+   =crypto_LUKS=.
+7. Check it works: saving =~/org/secrets/plain.org= is refused; a
+   =~/org/secrets/test.org.gpg= saves without asking for a key and asks for
+   the passphrase when opened again; gptel on llama-cpp answers from it; in
+   Claude Code, reading =~/org/secrets= is refused.
+
+To restore a key on a reinstalled machine: =gpg --import
+/safe/place/secrets-key-work.asc=, then =gpg --edit-key FINGERPRINT=, =trust=,
+=5=, =quit=.
+
+* Login screen
+:PROPERTIES:
+:CUSTOM_ID: login-screen
+:END:
+
+=./deps.sh --greeter= (Arch) replaces SDDM with greetd and tuigreet: a text
+login in the console, in the active theme, without KDE. It remembers the last
+user and session (Hyprland by default); the hints along its bottom edge pick
+another session or shut down.
+
+- It takes effect at the next boot. If it doesn't come up, log in on a
+  console (=Ctrl+Alt+F2=) and go back to SDDM:
+  =sudo systemctl disable greetd && sudo systemctl enable sddm=.
+- After switching themes, rerun =./deps.sh --greeter=: the greeter user can't
+  read =~=, so its colours are copies in =/etc=.
+- The login password still unlocks the GNOME keyring and KWallet (=greetd/pam=).
+- For a quiet boot before it, add =quiet loglevel=3 systemd.show_status=auto
+  rd.udev.log_level=3= to =/etc/kernel/cmdline=, then =sudo
+  reinstall-kernels= (EndeavourOS; =sudo kernel-install add= elsewhere). Not
+  automated: a mistake there can stop the machine from booting.
+
+* WSL2
+:PROPERTIES:
+:CUSTOM_ID: wsl2
+:END:
+
+On a WSL2 install (Ubuntu at work), =./deps.sh= adds a WSL step: WSL's
+defaults made the shell and Emacs slow.
+
+- =wsl/wsl.conf= becomes =/etc/wsl.conf= (no Windows PATH, systemd for the
+  user services) and =wsl/wslconfig= Windows' =%UserProfile%\.wslconfig=
+  (mirrored networking, memory given back, a disk that shrinks). Neither
+  replaces a file with other settings: the step stops and shows both, to
+  merge by hand. Memory and processors are left commented, per machine.
+- zshrc names the Windows tools still wanted: =explorer=, =cmd=,
+  =powershell=, =wsl=, =clip=; =wslview= opens links in Windows' browser.
+- WSL reads them at its next start: in Windows =wsl --shutdown=, reopen the
+  distro, then =doom env= and restart the Emacs daemon.
+- Keep projects in =~=: anything under =/mnt/c= crosses into Windows on every
+  file access. If IT allows it, excluding WSL's virtual disk from Windows
+  Defender's scans helps too.
+- To compare before and after: =time zsh -i -c exit=, and Emacs's startup
+  time in =*Messages*=. =echo $PATH= shows no =/mnt/c= once it's applied.
