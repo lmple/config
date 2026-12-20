@@ -17,9 +17,6 @@ Usage: ./deps.sh [options]
 
 Run by ./bootstrap.py, which installs the base set itself.
 
-  --llama       Also install llama.cpp with the llama.app installer, on every
-                distro: CUDA/ROCm/Vulkan/CPU build into ~/.local/bin/llama
-                (Linux only)
   --hyprland    Also install the Hyprland desktop: Waybar, lock, idle, wifi
                 and power tools (Arch only)
   --greeter     Replace SDDM with greetd + tuigreet, a text login screen in
@@ -79,29 +76,6 @@ brew_install() { run brew install "$@"; }
 brew_cask() { run brew install --cask "$@"; }
 
 # ---------------------------------------------------------------- extras
-
-llama() {
-  local distro=$1
-  log "llama.cpp"
-  # The local model's services are systemd units (systemd/), which macOS
-  # doesn't have
-  if [[ "$distro" == macos ]]; then
-    warn "--llama is Linux only; skipping"
-    return 0
-  fi
-  # llama.app's installer on every distro, Arch included: it picks the CUDA,
-  # ROCm, Vulkan or CPU build itself, needs no sudo, and puts one `llama`
-  # binary (llama serve, llama cli) in ~/.local/bin. That binary links no
-  # ggml or CUDA runtime from the system, only the driver's libcuda, so a
-  # distro upgrade can't break it: Arch's split llama-cpp did when ggml 1.0
-  # changed its soname before llama-cpp was rebuilt. A re-run updates it to
-  # the latest build, and does nothing when it is already there.
-  run_sh 'curl -LsSf https://llama.app/install.sh | sh'
-  # llama/serve.sh no longer runs a distro package's llama-server
-  if [[ -e /usr/bin/llama-server || -e /usr/local/bin/llama-server ]]; then
-    warn "a distro llama.cpp is still installed (llama-server); it is unused now, remove it with your package manager (Arch: sudo pacman -Rns llama-cpp ggml-cuda ggml)"
-  fi
-}
 
 hyprland() {
   local distro=$1
@@ -179,11 +153,10 @@ doom() {
 # ---------------------------------------------------------------- main
 
 main() {
-  local want_llama=false want_hyprland=false want_greeter=false want_doom=false
+  local want_hyprland=false want_greeter=false want_doom=false
   local arg
   for arg in "$@"; do
     case "$arg" in
-      --llama) want_llama=true ;;
       --hyprland) want_hyprland=true ;;
       --greeter) want_greeter=true ;;
       --doom) want_doom=true ;;
@@ -206,7 +179,6 @@ main() {
   log "Distro: $distro$("$DRY_RUN" && printf ' (dry run)')"
 
   # if, not `&&`: bash disables `set -e` inside a function called from a && list
-  if "$want_llama"; then llama "$distro"; fi
   if "$want_hyprland"; then hyprland "$distro"; fi
   if "$want_greeter"; then greeter "$distro"; fi
   if "$want_doom"; then doom; fi

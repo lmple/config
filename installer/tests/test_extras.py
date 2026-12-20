@@ -63,3 +63,13 @@ def test_clamav_fetches_the_signatures_once(tmp_path: Path) -> None:
     again = text(extras.clamav(System("arch", False), machine(tmp_path)))
     assert "freshclam\n" not in again + "\n"
     assert again.endswith("enable --now clamav-freshclam clamav-daemon")
+
+
+def test_llama_warns_about_a_distro_build(tmp_path: Path) -> None:
+    clean = extras.llama(System("arch", False), machine(tmp_path))
+    assert text(clean) == "+ curl -LsSf https://llama.app/install.sh | sh"
+    (tmp_path / "usr/bin").mkdir(parents=True)
+    (tmp_path / "usr/bin/llama-server").touch()
+    assert "llama-server" in text(
+        extras.llama(System("arch", False), machine(tmp_path))
+    )

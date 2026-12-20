@@ -45,8 +45,8 @@ def test_the_base_set_alone() -> None:
 
 
 def test_deps_sh_runs_in_the_repo() -> None:
-    items = plan({"llama"}, ARCH, PROBE, dry_run=True)
-    assert items == [Command(("./deps.sh", "--llama", "--dry-run"), Path("/repo"))]
+    items = plan({"doom"}, ARCH, PROBE, dry_run=True)
+    assert items == [Command(("./deps.sh", "--doom", "--dry-run"), Path("/repo"))]
 
 
 @dataclass(frozen=True)

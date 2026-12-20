@@ -5,7 +5,7 @@ the system again beyond picking its packages."""
 
 from __future__ import annotations
 
-from installer.commands import Action, Cmd
+from installer.commands import Action, Cmd, Sh, Warn
 from installer.steps import Probe
 from installer.system import System
 
@@ -123,4 +123,28 @@ def clamav(system: System, probe: Probe) -> list[Action]:
             )
         )
     )
+    return actions
+
+
+def llama(system: System, probe: Probe) -> list[Action]:
+    """llama.app's installer on every distro, Arch included: it picks the
+    CUDA, ROCm, Vulkan or CPU build itself, needs no sudo, and puts one
+    `llama` binary (llama serve, llama cli) in ~/.local/bin. That binary links
+    no ggml or CUDA runtime from the system, only the driver's libcuda, so a
+    distro upgrade can't break it: Arch's split llama-cpp did when ggml 1.0
+    changed its soname before llama-cpp was rebuilt. A re-run updates it to
+    the latest build, and does nothing when it is already there."""
+    actions: list[Action] = [Sh("curl -LsSf https://llama.app/install.sh | sh")]
+    # llama/serve.sh no longer runs a distro package's llama-server
+    if any(
+        probe.under_root(path).exists()
+        for path in ("/usr/bin/llama-server", "/usr/local/bin/llama-server")
+    ):
+        actions.append(
+            Warn(
+                "a distro llama.cpp is still installed (llama-server); it is unused now,"
+                " remove it with your package manager"
+                " (Arch: sudo pacman -Rns llama-cpp ggml-cuda ggml)"
+            )
+        )
     return actions
