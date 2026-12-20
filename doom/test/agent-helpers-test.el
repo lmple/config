@@ -1,10 +1,9 @@
 ;;; agent-helpers-test.el --- tests for doom/lisp/agent-helpers.el -*- lexical-binding: t; -*-
 
-;; Run (no Doom, no daemon, no ghostel, zellij or agents):
+;; Run (no Doom, no daemon, no ghostel or agents):
 ;;   emacs -Q --batch -l doom/test/agent-helpers-test.el -f ert-run-tests-batch-and-exit
 ;; Helpers are directories made here, as agents/agent-helper leaves them
-;; (its own tests: agents/test/agent-helper-test.sh); pasting and zellij
-;; are stubbed.  The real paths are checked live (README, "Helpers that report back").
+;; (its own tests: agents/test/agent-helper-test.sh); pasting is stubbed.  The real paths are checked live (README, "Helpers that report back").
 
 (require 'ert)
 (require 'cl-lib)
@@ -20,7 +19,6 @@
 (defun my/terminal-role (buffer-name)
   (and (string-match ".* :: \\(.+\\)\\'" buffer-name)
        (match-string 1 buffer-name)))
-(defvar-local my/zellij-session nil)
 ;; claude-code-ide's session, reduced to its port
 (defvar claude-code-ide--session nil)
 (cl-defstruct (my/test-session (:constructor my/test-session-make)) port)
@@ -120,7 +118,7 @@ FIELDS: :parent (a JSON string), :task, :out, :err, :status, :cwd,
   (let ((text (my/agent-helpers-message
                (list :id "aa1111" :agent "pi-local" :status 0 :task "t")
                "\n" "")))
-    (should (string-match-p "exit=\"0\">\n\\[No report: the helper printed nothing.*zellij attach agent-helpers.*\\]\n</agent>\\'"
+    (should (string-match-p "exit=\"0\">\n\\[No report: the helper printed nothing\\. Its session in pi or Claude may say why\\.\\]\n</agent>\\'"
                             text))))
 
 ;;; Its agent
@@ -143,34 +141,64 @@ FIELDS: :parent (a JSON string), :task, :out, :err, :status, :cwd,
       (kill-buffer buffer)
       (should (eq (car (my/agent-helpers--parent helper)) 'gone)))))
 
-(ert-deftest my/agent-helpers-zellij-pane ()
-  (cl-letf (((symbol-function 'my/agent-helpers--zellij)
-             (lambda (&rest _)
-               "[{\"id\":7,\"is_plugin\":true,\"exited\":false},
-                 {\"id\":3,\"is_plugin\":false,\"exited\":true},
-                 {\"id\":7,\"is_plugin\":false,\"exited\":false,\"title\":\"pi\"}]")))
-    (should (equal (plist-get (my/agent-helpers--zellij-pane "s" "7") :title) "pi"))
-    (should-not (my/agent-helpers--zellij-pane "s" "3")))
-  ;; A session that is gone
-  (cl-letf (((symbol-function 'my/agent-helpers--zellij)
-             (lambda (&rest _) (error "zellij failed"))))
-    (should-not (my/agent-helpers--zellij-pane "s" "7"))))
+(ert-deftest my/agent-helpers-target-in-a-buffer ()
+  "Any agent in a ghostel buffer of its own, by the buffer: what reviews
+are sent to (lisp/agent-review.el)."
+  (my/test-with-ide-buffer "idle"
+    (let ((target (list :kind "buffer" :buffer buffer)))
+      (should (equal (my/agent-helpers-target-state target) (cons 'ready buffer)))
+      (with-current-buffer buffer
+        (setq-local ghostel--last-send-time (current-time)))
+      (should (eq (car (my/agent-helpers-target-state target)) 'busy))
+      (kill-buffer buffer)
+      (should (eq (car (my/agent-helpers-target-state target)) 'gone))))
+  (should-error (my/agent-helpers-target-state '(:kind "carrier-pigeon"))))
 
-(ert-deftest my/agent-helpers-parent-in-zellij ()
-  (let ((helper (list :id "aa1111"
-                      :parent '(:kind "zellij" :session "s" :pane "7")))
-        pane)
-    (cl-letf (((symbol-function 'my/agent-helpers--zellij-pane)
-               (lambda (session id)
-                 (should (equal (list session id) '("s" "7")))
-                 pane)))
+(defmacro my/test-with-terminal (name app &rest body)
+  "Run BODY with `buffer', terminal NAME where APP reports, nil for none."
+  (declare (indent 2))
+  `(let ((buffer (generate-new-buffer ,name)))
+     (unwind-protect
+         (progn
+           (with-current-buffer buffer
+             (setq-local ghostel-program-status
+                         (and ,app (list (cons "" (list :state 'idle :app ,app))))))
+           ,@body)
+       (kill-buffer buffer))))
+
+(ert-deftest my/agent-helpers-parent-in-a-terminal ()
+  "pi or Codex in a terminal, by its buffer's name: there while the agent
+reports in it, gone once it quits and leaves a shell."
+  (my/test-with-terminal "proj :: pi" "pi"
+    (let ((helper (list :id "aa1111" :parent '(:kind "buffer" :buffer "proj :: pi"))))
+      (should (equal (my/agent-helpers--parent helper) (cons 'ready buffer)))
+      (with-current-buffer buffer
+        (setq-local ghostel-program-status (list (cons "" (list :state 'working :app "pi")))))
+      (should (eq (car (my/agent-helpers--parent helper)) 'busy))
+      ;; pi quit: its status was cleared, the shell is left
+      (with-current-buffer buffer
+        (setq-local ghostel-program-status nil))
       (should (equal (my/agent-helpers--parent helper) '(gone)))
-      (setq pane '(:id 7))
-      (should (equal (my/agent-helpers--parent helper) '(ready)))
-      (setq pane '(:id 7 :attention (:status "Working")))
-      (should (equal (my/agent-helpers--parent helper) '(busy)))
-      (setq pane '(:id 7 :attention (:status "NeedsYou")))
-      (should (equal (my/agent-helpers--parent helper) '(busy))))))
+      (kill-buffer buffer)
+      (should (equal (my/agent-helpers--parent helper) '(gone))))))
+
+(ert-deftest my/agent-helpers-run-starts-the-helper ()
+  "Emacs runs SCRIPT run ID, its output in the helper's buffer."
+  (let ((script (make-temp-file "agent-helper" nil ".sh" "#!/bin/sh\necho \"$1 $2\"\n")))
+    (unwind-protect
+        (progn
+          (set-file-modes script #o755)
+          (should (equal (my/agent-helpers-run "aa1111" script) "aa1111"))
+          (let ((process (get-process "agent-helper-aa1111")))
+            (should (my/agent-helpers--live-p '(:id "aa1111")))
+            (while (process-live-p process)
+              (accept-process-output process 1))
+            (with-current-buffer "*agent-helper #aa1111*"
+              (should (string-prefix-p "run aa1111\n" (buffer-string))))
+            (should-not (my/agent-helpers--live-p '(:id "aa1111")))))
+      (when (get-buffer "*agent-helper #aa1111*")
+        (kill-buffer "*agent-helper #aa1111*"))
+      (delete-file script))))
 
 ;;; Delivering
 
@@ -243,14 +271,18 @@ would land in the input before the first's return."
   (my/test-with-helpers
    (let ((cwd (file-name-as-directory (make-temp-file "myproj" t))))
      (my/test-helper "running" "aa1111" :cwd cwd :started 2000)
+     (my/test-helper "running" "dd4444" :cwd cwd :started 3000)
      (my/test-helper "done" "bb2222" :cwd cwd :status "0\n"
-                     :parent "{\"kind\":\"zellij\",\"session\":\"emacs-x\",\"pane\":\"3\"}")
+                     :parent "{\"kind\":\"buffer\",\"buffer\":\"other :: pi\"}")
      (my/test-helper "done" "cc3333" :cwd cwd :status "0\n")
      (setq my/agent-helpers--gone '("cc3333"))
      (my/test-with-ide-buffer "idle"
-       (let ((rows (my/agent-helpers--rows)))
+       (let ((rows (cl-letf (((symbol-function 'my/agent-helpers--live-p)
+                              ;; dd4444 stopped with Emacs
+                              (lambda (helper) (equal (plist-get helper :id) "aa1111"))))
+                     (my/agent-helpers--rows))))
          (should (equal (mapcar (lambda (row) (plist-get row :state)) rows)
-                        '("working" "done" "undelivered")))
+                        '("working" "error" "done" "undelivered")))
          (should (cl-every (lambda (row) (plist-get row :helper)) rows))
          (let ((running (car rows)))
            (should (equal (plist-get running :id) '(helper "aa1111")))
@@ -259,11 +291,11 @@ would land in the input before the first's return."
            (should (equal (plist-get running :workspace) "config"))
            (should (equal (plist-get running :task) "list the TODOs  (for claude-ide)"))
            (should (= (plist-get running :since) 2000)))
-         ;; No buffer for the agent in zellij: the helper's directory says
-         (let ((done (cadr rows)))
+         ;; Its agent's terminal is gone: the helper's directory says
+         (let ((done (nth 2 rows)))
            (should (equal (plist-get done :workspace)
                           (file-name-nondirectory (directory-file-name cwd))))
-           (should (string-suffix-p "(for emacs-x)" (plist-get done :task)))
+           (should (string-suffix-p "(for other :: pi)" (plist-get done :task)))
            (should (> (plist-get done :since) 2000)))))
      (delete-directory cwd t))))
 
@@ -273,14 +305,62 @@ would land in the input before the first's return."
    (my/test-helper "running" "bb2222")
    (setq my/agent-helpers--gone '("aa1111"))
    (cl-letf (((symbol-function 'y-or-n-p) (lambda (_) t)))
-     (should-error (my/agent-helpers-dismiss (car (my/agent-helpers-list "running")))
-                   :type 'user-error)
-     (my/agent-helpers-dismiss (car (my/agent-helpers-list "done"))))
+     ;; Still running
+     (cl-letf (((symbol-function 'my/agent-helpers--live-p) (lambda (_) t)))
+       (should-error (my/agent-helpers-dismiss (car (my/agent-helpers-list "running")))
+                     :type 'user-error))
+     (my/agent-helpers-dismiss (car (my/agent-helpers-list "done")))
+     ;; Stopped with Emacs: it can go too
+     (my/agent-helpers-dismiss (car (my/agent-helpers-list "running"))))
    (should-not (my/agent-helpers-list "done"))
+   (should-not (my/agent-helpers-list "running"))
    (should-not my/agent-helpers--gone)
-   (should (file-directory-p (expand-file-name "delivered/aa1111" my/agent-helpers-dir)))))
+   (should (file-directory-p (expand-file-name "delivered/aa1111" my/agent-helpers-dir)))
+   (should (file-directory-p (expand-file-name "delivered/bb2222" my/agent-helpers-dir)))))
 
 (ert-deftest my/agent-helpers-registers-rows ()
   (should (memq #'my/agent-helpers--rows my/agents-row-functions)))
+
+(ert-deftest my/agent-helpers-end-with-workspace ()
+  "Its workspace killed, a helper stops, the agent under it too, and goes;
+another project's runs on."
+  (my/test-with-helpers
+   (let* ((root (make-temp-file "projects" t))
+          (a (expand-file-name "proj-a" root))
+          (b (expand-file-name "proj-b" root))
+          (script (make-temp-file "agent-helper" nil ".sh" "#!/bin/sh\nsleep 30\n")))
+     (unwind-protect
+         (progn
+           (make-directory a) (make-directory b)
+           (set-file-modes script #o755)
+           (my/test-helper "running" "aa1111" :cwd a)
+           (my/test-helper "running" "bb2222" :cwd b)
+           ;; One stopped with an earlier Emacs, in the same project
+           (my/test-helper "running" "cc3333" :cwd a)
+           (my/agent-helpers-run "aa1111" script)
+           (my/agent-helpers-run "bb2222" script)
+           (cl-letf (((symbol-function 'persp-name) (lambda (_) "proj-a")))
+             (my/agent-helpers-end-with-workspace 'a-persp))
+           (should-not (my/agent-helpers--live-p '(:id "aa1111")))
+           (should-not (get-buffer "*agent-helper #aa1111*"))
+           (should (my/agent-helpers--live-p '(:id "bb2222")))
+           (should (equal (mapcar (lambda (h) (plist-get h :id))
+                                  (my/agent-helpers-list "running"))
+                          '("bb2222")))
+           (should (file-directory-p (expand-file-name "delivered/aa1111" my/agent-helpers-dir)))
+           (should (file-directory-p (expand-file-name "delivered/cc3333" my/agent-helpers-dir))))
+       (dolist (id '("aa1111" "bb2222"))
+         (when-let* ((process (get-process (format "agent-helper-%s" id))))
+           (delete-process process))
+         (when (get-buffer (format "*agent-helper #%s*" id))
+           (kill-buffer (format "*agent-helper #%s*" id))))
+       (delete-file script)
+       (delete-directory root t)))))
+
+(ert-deftest my/agent-helpers-end-with-workspace-on-kill ()
+  "Hooked into workspace kills once persp-mode is there."
+  (defvar persp-before-kill-functions nil)
+  (provide 'persp-mode)
+  (should (memq #'my/agent-helpers-end-with-workspace persp-before-kill-functions)))
 
 ;;; agent-helpers-test.el ends here

@@ -1,22 +1,20 @@
 #!/usr/bin/env bash
 # Hand a task to a helper agent; its report comes back into your own input,
 # as an <agent from="..."> message, once it is done (README, "Helpers that
-# report back"). Run by an agent (Claude in Emacs, pi or pi-local in zellij)
-# from its shell.
+# report back"). Run by an agent in Emacs (Claude, or pi, pi-local or codex
+# in a terminal) from its shell.
 #
-#   agent-helper start [--read-only] claude|pi|pi-local TASK
+#   agent-helper start [--read-only] claude|pi|pi-local|codex TASK
 #       start a helper on TASK and print its id; returns at once
 #   agent-helper run ID
-#       what the helper's zellij pane runs (not for you)
+#       what Emacs runs for the helper (not for you)
 #
-# The helper runs headless in a pane of the background zellij session
-# agent-helpers, so it outlives Emacs and `zellij attach agent-helpers`
-# shows it. Emacs (doom/lisp/agent-helpers.el) pastes the report into the
-# agent that started it. Helpers can't start helpers.
+# Emacs (doom/lisp/agent-helpers.el) runs the helper headless, as a process
+# whose output has a buffer of its own, and pastes the report into the agent
+# that started it. A helper stops with Emacs. Helpers can't start helpers.
 set -euo pipefail
 
 readonly STATE="${AGENT_HELPERS_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/agent-helpers}"
-readonly SESSION="${AGENT_HELPERS_SESSION:-agent-helpers}"
 SELF="$(realpath "$0")"
 readonly SELF
 readonly HELPER_PROMPT="You are a helper: another agent gave you this task \
@@ -34,63 +32,25 @@ usage() {
 }
 
 # The agent to report to, as JSON, from the caller's environment. Claude in
-# Emacs (claude-code-ide) is known by its IDE port; any agent in zellij by
-# its pane. Claude Code marks its own shells (CLAUDECODE), and only the IDE
-# gives it a port: TERM_PROGRAM can't tell, ghostel sets it to ghostty. The
-# port alone isn't enough, since a zellij session created from Claude's
-# shell hands it to every agent in it.
+# Emacs (claude-code-ide) is known by its IDE port; any other agent by its
+# terminal's buffer (MY_TERMINAL_BUFFER, from lisp/terminals.el). Claude Code
+# marks its own shells (CLAUDECODE), and only the IDE gives it a port:
+# TERM_PROGRAM can't tell, ghostel sets it to ghostty.
 parent() {
   if [[ "${CLAUDECODE:-}" == 1 && -n "${CLAUDE_CODE_SSE_PORT:-}" ]]; then
     jq -nc --arg port "$CLAUDE_CODE_SSE_PORT" '{kind: "emacs", port: ($port | tonumber)}'
-  elif [[ -n "${ZELLIJ_SESSION_NAME:-}" && -n "${ZELLIJ_PANE_ID:-}" ]]; then
-    jq -nc --arg session "$ZELLIJ_SESSION_NAME" --arg pane "$ZELLIJ_PANE_ID" \
-      '{kind: "zellij", session: $session, pane: $pane}'
+  elif [[ -n "${MY_TERMINAL_BUFFER:-}" ]]; then
+    jq -nc --arg buffer "$MY_TERMINAL_BUFFER" '{kind: "buffer", buffer: $buffer}'
   else
-    die "no agent to report to: run this from Claude in Emacs or an agent in zellij"
+    die "no agent to report to: run this from Claude in Emacs or an agent in an Emacs terminal"
   fi
 }
 
-# Make sure the helpers' session is up. One lost to a reboot (EXITED) is
-# deleted first: attaching would resurrect its old panes.
-ensure_session() {
-  local line
-  line="$(zellij list-sessions --no-formatting 2>/dev/null | awk -v s="$SESSION" '$1 == s' || true)"
-  if [[ "$line" == *EXITED* ]]; then
-    zellij delete-session "$SESSION" >/dev/null
-    line=""
-  fi
-  if [[ -z "$line" ]]; then
-    zellij attach --create-background "$SESSION"
-    wait_ready
-  fi
-}
-
-# Wait for a new session's first pane: a pane opened before it is lost,
-# though `zellij run` says it worked
-wait_ready() {
-  local try
-  for try in {1..30}; do
-    if zellij -s "$SESSION" action list-panes --json 2>/dev/null |
-      jq -e 'any(.[]; .is_plugin == false)' >/dev/null; then
-      return 0
-    fi
-    sleep 0.1
-  done
-  die "zellij session $SESSION has no pane after $try tries"
-}
-
-# Open the helper's pane. A session just created has no tab for a moment,
-# which `run` reports as "Tab not found": try again briefly.
-open_pane() {
-  local id="$1" name="$2" try
-  for try in 1 2 3 4 5 6 7 8 9 10; do
-    if zellij -s "$SESSION" run --close-on-exit --cwd "$PWD" --name "$name" \
-      -- "$SELF" run "$id" >/dev/null 2>&1; then
-      return 0
-    fi
-    sleep 0.3
-  done
-  die "could not open a pane in zellij session $SESSION (tried $try times)"
+# STRING as an Emacs Lisp string literal
+elisp_string() {
+  local s="${1//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  printf '"%s"' "$s"
 }
 
 start() {
@@ -103,8 +63,8 @@ start() {
   (($# == 2)) || usage
   local agent="$1" task="$2"
   case "$agent" in
-    claude | pi | pi-local) ;;
-    *) die "unknown agent '$agent': claude, pi or pi-local" ;;
+    claude | pi | pi-local | codex) ;;
+    *) die "unknown agent '$agent': claude, pi, pi-local or codex" ;;
   esac
   [[ -n "${task//[[:space:]]/}" ]] || die "empty task"
 
@@ -120,8 +80,12 @@ start() {
     '{id: $id, agent: $agent, task: $task, read_only: $read_only,
       cwd: $cwd, started: $started, parent: $parent}' >"$dir/meta.json"
 
-  ensure_session
-  open_pane "$id" "$agent #$id: ${task:0:60}"
+  # Emacs runs it. One Emacs couldn't start leaves nothing behind.
+  if ! emacsclient --eval \
+    "(my/agent-helpers-run $(elisp_string "$id") $(elisp_string "$SELF"))" >/dev/null; then
+    rm -rf "$dir"
+    die "Emacs didn't start the helper: is its daemon running?"
+  fi
   printf '%s\n' "$id"
 }
 
@@ -148,6 +112,17 @@ command_for() {
       if [[ "$agent" == pi ]]; then cmd+=(pi); else cmd+=("$HOME/.config/pi/local.sh"); fi
       cmd+=(-p --append-system-prompt "$HELPER_PROMPT")
       ;;
+    codex)
+      # codex exec prints only its final message on stdout: the report. It
+      # has no system prompt to add to, so the helper's goes first in the
+      # task. Read-only through a profile with the same deny rules
+      # (agents/codex/read-only.config.toml): -s read-only clashes with the
+      # config's default_permissions. Outside a git repository too, where the
+      # other helpers run as well.
+      cmd=(codex exec --skip-git-repo-check)
+      [[ "$read_only" == true ]] && cmd+=(--profile read-only)
+      task="$HELPER_PROMPT"$'\n\n'"$task"
+      ;;
     *) die "unknown agent '$agent' in $meta" ;;
   esac
   cmd+=("$task")
@@ -164,9 +139,9 @@ run() {
   mapfile -d '' cmd < <(command_for "$dir/meta.json")
   ((${#cmd[@]})) || die "no command for helper $id"
 
-  # The session's panes inherit the environment of whoever created it, an
-  # agent's shell: without these a Claude helper would join the parent's
-  # Emacs, or refuse to start inside another Claude Code
+  # Emacs's environment may still hold these, from the shell that started
+  # it: without them unset, a Claude helper would join the parent's Emacs, or
+  # refuse to start inside another Claude Code
   local code=0
   set +o errexit
   env -u CLAUDE_CODE_SSE_PORT -u TERM_PROGRAM -u FORCE_CODE_TERMINAL \

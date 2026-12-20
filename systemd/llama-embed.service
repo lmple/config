@@ -1,5 +1,5 @@
 # llama.cpp serving an embedding model for Emacs's notes search
-# (doom/lisp/notes-search.el, README "Memory and search by meaning"), as a
+# (doom/lisp/notes-search.el, README, "Second brain"), as a
 # systemd user service. A server of its own, not a preset of
 # llama-server@.service: that router keeps one model loaded (--models-max 1),
 # so loading this one would unload the chat model, and gptel and pi-local

@@ -8,8 +8,7 @@
 
 description = "Blood red and cold steel on black"
 # The hue that marks the active workspace and window, the lock screen ring,
-# zellij's selected tab and pane, notification borders and Emacs's mode
-# line bar
+# notification borders and Emacs's mode line bar
 accent = "red"
 
 # Greys, a breath of red at most, from the background up to the text

@@ -1,0 +1,25 @@
+{
+  "policies": {
+    "Bookmarks": [
+      {
+        "Title": "Note this page",
+        "URL": "javascript:location.href='org-protocol://roam-note?'+new URLSearchParams({ref:location.href,title:document.title,body:getSelection()})",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "Clip to today",
+        "URL": "javascript:location.href='org-protocol://roam-today?'+new URLSearchParams({url:location.href,title:document.title,body:getSelection()})",
+        "Placement": "toolbar"
+      }
+    ],
+    "DisplayBookmarksToolbar": "always",
+    "Handlers": {
+      "schemes": {
+        "org-protocol": {
+          "action": "useSystemDefault",
+          "ask": false
+        }
+      }
+    }
+  }
+}

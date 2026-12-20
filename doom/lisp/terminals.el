@@ -2,13 +2,13 @@
 
 ;; Emacs inherits the environment of whatever shell started it (the `emacs'
 ;; alias starts the daemon there), and passes it on to every terminal.
-;; - From a zellij pane: zshrc took every ghostel shell for one already in
-;;   zellij, and `zellij action' targeted a stale session.
+;; - From one of its own terminals: every M-x ghostel would run that
+;;   terminal's command again (MY_TERMINAL_RUN, below).
 ;; - From inside Claude Code (e.g. `! emacs'): every agent in a terminal took
 ;;   itself for that session's child and turned transcript saving off, and the
 ;;   session's messaging token reached every subprocess.
 ;; Settings like CLAUDE_CODE_DISABLE_* are not markers and stay.
-(dolist (var '("ZELLIJ" "ZELLIJ_SESSION_NAME" "ZELLIJ_PANE_ID"
+(dolist (var '("MY_TERMINAL_RUN" "MY_TERMINAL_BUFFER"
                "CLAUDECODE" "CLAUDE_PID" "CLAUDE_EFFORT"
                "CLAUDE_CODE_CHILD_SESSION" "CLAUDE_CODE_SESSION_ID"
                "CLAUDE_CODE_SESSION_ATTENDED" "CLAUDE_CODE_ENTRYPOINT"
@@ -16,24 +16,26 @@
                "CLAUDE_CODE_MESSAGING_TOKEN"))
   (setenv var nil))
 
+;; Doom adds only real buffers to a workspace, and a buffer visiting no file
+;; is real only by its mode. Real, a terminal belongs to the workspace it
+;; opened in, so killing the workspace ends it and the agent in it, unless
+;; it was shown in another workspace too.
+(add-to-list 'doom-real-buffer-modes 'ghostel-mode)
+
 ;; Always a fresh terminal at the project root, never a switch to an open one:
 ;; the workspace's agent and shell already cover the reusable terminals.
-;; Defined below, with the other terminals backed by zellij sessions.
+;; Defined below, with the other named terminals.
 (map! :leader
       :desc "New project terminal" "o T" #'my/project-ghostel-new)
 
-;; ghostel-new too opens a terminal backed by zellij, named after the current
-;; workspace (`my/workspace-ghostel-new'): an agent typed into it survives an
-;; Emacs crash and shows in the agents list under the workspace.  Only plain
-;; M-x ghostel stays outside zellij.
+;; ghostel-new too opens a named terminal, after the current workspace
+;; (`my/workspace-ghostel-new'): an agent typed into it shows in the agents
+;; list under the workspace.
 (advice-add 'ghostel-new :override #'my/workspace-ghostel-new)
 
 ;; ghostel's own URL detection stops at newlines, including the ones it inserts
 ;; for soft wraps (marked `ghostel-wrap'), so a long URL opens truncated.
-;; Dropping those newlines first rejoins it. Inside zellij, where project
-;; terminals run, this can't help: zellij draws finished rows
-;; (zellij-org/zellij#3436), use its Alt u picker. It still works in plain
-;; ghostel terminals (M-x ghostel), which skip zellij.
+;; Dropping those newlines first rejoins it.
 (defun my/buffer-urls ()
   "Return the URLs in the current buffer, newest first, soft wraps undone."
   (let ((text (buffer-string))
@@ -73,65 +75,27 @@
 (defvar ghostel-buffer-name)
 (defvar ghostel-environment)
 
-(defun my/zellij-safe-name (string)
-  "Return STRING with what zellij session names can't hold replaced by -."
-  (replace-regexp-in-string "[^A-Za-z0-9_-]" "-" string))
+(defun my/project-terminal-name (name)
+  "Return \"<project> :: NAME\", project terminal NAME's buffer, for the
+project at `default-directory'."
+  (format "%s :: %s" (project-name (project-current t)) name))
 
-(defun my/project-zellij-affixes ()
-  "Return (PREFIX . SUFFIX) around NAME in the project's zellij sessions.
-Sessions are emacs-<project>-NAME-<hash>, for the project at
-`default-directory'."
-  (let ((project (project-current t)))
-    ;; The hash keeps projects with the same directory name apart, the emacs-
-    ;; prefix keeps zshrc's reattach of crashed terminals off them, and the
-    ;; truncation keeps zellij's socket path under its limit.
-    (cons (my/zellij-safe-name
-           (format "emacs-%s-" (truncate-string-to-width
-                                (project-name project) 32)))
-          (concat "-" (substring (md5 (expand-file-name
-                                       (project-root project)))
-                                 0 6)))))
-
-(defun my/project-terminal-names (name)
-  "Return (BUFFER . SESSION) for project terminal NAME at `default-directory'.
-BUFFER is \"<project> :: NAME\" and SESSION names its zellij session."
-  (pcase-let ((`(,prefix . ,suffix) (my/project-zellij-affixes)))
-    (cons (format "%s :: %s" (project-name (project-current t)) name)
-          (concat prefix
-                  (my/zellij-safe-name (truncate-string-to-width name 16))
-                  suffix))))
-
-(defun my/workspace-terminal-names (name)
-  "Return (BUFFER . SESSION) for terminal NAME of the current workspace.
-In a project's workspace these are the project's
-`my/project-terminal-names', so \\[my/project-reattach-terminals] brings
-the terminal back after a crash.  In any other, such as main or org,
-BUFFER is \"<workspace> :: NAME\" and SESSION emacs-<workspace>-NAME,
-with no project hash, as emacs-org-shell has none."
+(defun my/workspace-terminal-name (name)
+  "Return the buffer name of terminal NAME of the current workspace.
+In a project's workspace that is the project's
+`my/project-terminal-name', so the terminal is the project's.  In any
+other, such as main or org, \"<workspace> :: NAME\"."
   (let ((workspace (+workspace-current-name))
         (project (project-current)))
     (if (and project (equal (project-name project) workspace))
-        (my/project-terminal-names name)
-      (cons (format "%s :: %s" workspace name)
-            (my/zellij-safe-name
-             (format "emacs-%s-%s"
-                     (truncate-string-to-width workspace 32)
-                     (truncate-string-to-width name 16)))))))
+        (my/project-terminal-name name)
+      (format "%s :: %s" workspace name))))
 
 (defun my/terminal-role (buffer-name)
   "Return NAME from a \"<project> :: NAME\" BUFFER-NAME, or nil."
   ;; Greedy .* so a project name holding \" :: \" still yields the last part
   (and (string-match ".* :: \\(.+\\)\\'" buffer-name)
        (match-string 1 buffer-name)))
-
-(defun my/terminal-task (title)
-  "Return the task part of terminal TITLE, or nil.
-Terminals run in zellij, which titles them \"<session> | <pane title>\";
-the pane title is what the program set, e.g. a Claude Code session's name.
-A shell sets none, which leaves just \"<session>\"."
-  (and title
-       (string-match " | \\(.+\\)\\'" title)
-       (match-string 1 title)))
 
 (defun my/ibuffer-format-with-term (format)
   "Return ibuffer FORMAT with term and title columns after its name column.
@@ -162,133 +126,78 @@ this file doesn't add a second."
         ""))
   (define-ibuffer-column title (:name "Title")
     (or (and (derived-mode-p 'ghostel-mode)
-             (my/terminal-task (bound-and-true-p ghostel-title)))
+             (bound-and-true-p ghostel-title))
         ""))
   (setq ibuffer-formats
         (mapcar #'my/ibuffer-format-with-term ibuffer-formats)))
 
-(defun my/zellij-live-sessions ()
-  "Return the names of the zellij sessions that are running, not exited."
-  (delq nil
-        (mapcar (lambda (line)
-                  (and (not (string-search "EXITED" line))
-                       (car (split-string line))))
-                ;; zellij exits non-zero when there is no session at all
-                (ignore-errors
-                  (process-lines "zellij" "list-sessions" "--no-formatting")))))
-
-(defvar-local my/zellij-session nil
-  "Name of the zellij session this terminal buffer shows, or nil.
-Set by `my/ghostel-session', so the agents view (lisp/agents.el) finds the
-buffer of an agent that zellij reports.")
-
-(defun my/ghostel-session (dir buffer session &optional command)
+(defun my/ghostel-terminal (dir buffer &optional command)
   "Switch to ghostel terminal BUFFER, creating it in DIR if needed.
-The terminal runs in zellij session SESSION, which outlives Emacs, so after
-a crash this reattaches to it.  COMMAND, if non-nil, runs in the session
-when it is created, not on a reattach.  Returns the buffer, with
-`my/zellij-session' set to SESSION."
+COMMAND, if non-nil, is typed into a new terminal's zsh (zshrc's
+MY_TERMINAL_RUN), so quitting it leaves a shell; an existing BUFFER is
+only shown.  The terminal ends with Emacs, the agents in it too: they
+resume their conversations when started again.  Returns the buffer."
   ;; Not `ghostel-project': it keys a terminal by project root alone, so a
   ;; second call returns the first terminal whatever `ghostel-buffer-name'
   ;; says.  Plain `ghostel' keys it by buffer name, one slot per BUFFER.
   (let* ((default-directory dir)
          (ghostel-buffer-name buffer)
-         ;; Read by zshrc's zellij auto-start
+         ;; MY_TERMINAL_BUFFER tells agent-helper where its agent is
          (ghostel-environment
-          (append (list (concat "MY_ZELLIJ_SESSION=" session))
-                  (and command (list (concat "MY_ZELLIJ_RUN=" command)))
+          (append (list (concat "MY_TERMINAL_BUFFER=" buffer))
+                  (and command (list (concat "MY_TERMINAL_RUN=" command)))
                   (bound-and-true-p ghostel-environment))))
-    (let ((terminal (ghostel)))
-      ;; Survives the mode's kill-all-local-variables: ghostel-mode has
-      ;; already run when `ghostel' returns
-      (with-current-buffer terminal
-        (setq my/zellij-session session))
-      terminal)))
+    (ghostel)))
 
 (defun my/project-ghostel (name &optional command)
   "Switch to the project's ghostel terminal NAME, creating it if needed.
 The terminal starts in the root of the project at `default-directory', in
-buffer \"<project> :: NAME\", with its own zellij session and COMMAND as
-in `my/ghostel-session'.  Returns the buffer."
+buffer \"<project> :: NAME\", with COMMAND as in `my/ghostel-terminal'.
+Returns the buffer."
   (let ((default-directory (project-root (project-current t))))
-    (pcase-let ((`(,buffer . ,session) (my/project-terminal-names name)))
-      (my/ghostel-session default-directory buffer session command))))
+    (my/ghostel-terminal default-directory (my/project-terminal-name name) command)))
 
-(defun my/free-terminal-names (names-function live)
-  "Return (BUFFER . SESSION) of the lowest free term-N.
-NAMES-FUNCTION maps a name to (BUFFER . SESSION); free means neither the
-buffer nor the session is in use, LIVE being the live sessions.  So a
-session that survived a crash is left for \\[my/project-reattach-terminals]."
+(defun my/free-terminal-name (name-function)
+  "Return the buffer name of the lowest term-N no buffer holds.
+NAME-FUNCTION maps a name to its buffer name."
   (named-let next ((n 1))
-    (let ((names (funcall names-function (format "term-%d" n))))
-      (if (or (get-buffer (car names)) (member (cdr names) live))
+    (let ((buffer (funcall name-function (format "term-%d" n))))
+      (if (get-buffer buffer)
           (next (1+ n))
-        names))))
+        buffer))))
 
 (defun my/project-ghostel-new ()
-  "Open a new project terminal, \"<project> :: term-N\", in its own session.
+  "Open a new project terminal, \"<project> :: term-N\".
 It starts at the project root; N is the lowest free number
-\(`my/free-terminal-names')."
+(`my/free-terminal-name')."
   (interactive)
   (let ((default-directory (project-root (project-current t))))
-    (pcase-let ((`(,buffer . ,session)
-                 (my/free-terminal-names #'my/project-terminal-names
-                                         (my/zellij-live-sessions))))
-      (my/ghostel-session default-directory buffer session))))
+    (my/ghostel-terminal default-directory
+                         (my/free-terminal-name #'my/project-terminal-name))))
 
 (defun my/workspace-ghostel-new ()
-  "Open a new terminal here, \"<workspace> :: term-N\", in its own session.
+  "Open a new terminal here, \"<workspace> :: term-N\".
 It starts in `default-directory', named after the current workspace
-\(`my/workspace-terminal-names'); N is the lowest free number
-\(`my/free-terminal-names').  Replaces `ghostel-new'.  Returns the buffer."
+(`my/workspace-terminal-name'); N is the lowest free number
+(`my/free-terminal-name').  Replaces `ghostel-new'.  Returns the buffer."
   (interactive)
-  (pcase-let ((`(,buffer . ,session)
-               (my/free-terminal-names #'my/workspace-terminal-names
-                                       (my/zellij-live-sessions))))
-    (my/ghostel-session default-directory buffer session)))
-
-(defun my/project-reattach-terminals ()
-  "Reattach the project's live zellij sessions that have no buffer.
-After an Emacs crash, this brings back every project terminal that is
-still running, each in its \"<project> :: NAME\" buffer, without
-changing the windows.  Agents are not started again: they are still
-running in their sessions."
-  (interactive)
-  (pcase-let* ((`(,prefix . ,suffix) (my/project-zellij-affixes))
-               (names (delq nil
-                            (mapcar (lambda (session)
-                                      (and (string-prefix-p prefix session)
-                                           (string-suffix-p suffix session)
-                                           (> (length session)
-                                              (+ (length prefix) (length suffix)))
-                                           (substring session (length prefix)
-                                                      (- (length suffix)))))
-                                    (my/zellij-live-sessions))))
-               (detached (seq-remove
-                          (lambda (name)
-                            (get-buffer (car (my/project-terminal-names name))))
-                          names)))
-    (save-window-excursion (mapc #'my/project-ghostel detached))
-    (message (if detached
-                 (format "Reattached %s" (string-join detached ", "))
-               "No detached terminals in this project"))))
-
-(map! :leader
-      :desc "Reattach project terminals" "o z" #'my/project-reattach-terminals)
+  (my/ghostel-terminal default-directory
+                       (my/free-terminal-name #'my/workspace-terminal-name)))
 
 (defvar my/project-agent "claude"
   "Command of the agent `my/project-terminals' offers first, e.g. \"pi\".
 \"claude\" runs as a claude-code-ide session (`my/project-claude-ide').
-Any other agent runs in a zellij terminal, and the command also names its
-buffer, \"<project> :: <command>\", and its zellij session, so neither is
-reused for another agent.  Set it per machine in extra_config.el.")
+Any other agent runs in a terminal, and the command also names its buffer,
+\"<project> :: <command>\", so it isn't reused for another agent.  Set it
+per machine in extra_config.el.")
 
-(defvar my/project-agents '("claude" "pi-local" "pi")
+(defvar my/project-agents '("claude" "pi-local" "pi" "codex")
   "Agent commands `my/project-terminals' lets you pick from.
 Each runs as `my/project-agent' describes.  \"pi-local\" is zshrc's alias
 for pi on the local llama-server: it works because the terminal's zsh
 types the command in.  \"pi\" is pi on its cloud provider, offered only
-where it has one (`my/pi-cloud-p').")
+where it has one (`my/pi-cloud-p'); \"codex\" only where Codex has a
+login (`my/codex-login-p').")
 
 (defvar my/pi-settings-file "~/.pi/agent/settings.json"
   "pi's own settings, per machine: its default provider is set there.")
@@ -305,11 +214,23 @@ pi, at work `/login github-copilot' and `/model' set it."
                                  (json-parse-buffer)))))
         (and (stringp provider) (not (equal provider "llama.cpp")))))))
 
+(defvar my/codex-auth-file "~/.codex/auth.json"
+  "Where `codex login' keeps Codex's login, per machine.")
+
+(defun my/codex-login-p ()
+  "Non-nil when Codex has a login on this machine.
+Each machine logs in with its own subscription, home or work, never the
+other's: without a login, Codex would only ask for one."
+  (file-exists-p (expand-file-name my/codex-auth-file)))
+
 (defun my/available-project-agents ()
-  "`my/project-agents', without \"pi\" where it has no cloud provider."
-  (if (my/pi-cloud-p)
-      my/project-agents
-    (remove "pi" my/project-agents)))
+  "`my/project-agents', without the cloud agents this machine has no login
+for: \"pi\" without a cloud provider, \"codex\" without a login."
+  (seq-remove (lambda (agent)
+                (pcase agent
+                  ("pi" (not (my/pi-cloud-p)))
+                  ("codex" (not (my/codex-login-p)))))
+              my/project-agents))
 
 (defun my/read-project-agent ()
   "Ask which agent to start, `my/project-agent' offered first.
@@ -327,13 +248,60 @@ Asks nothing when `my/project-agents' holds no other agent."
          nil t nil nil my/project-agent)
       my/project-agent)))
 
+(defvar my/codex-sessions-dir
+  (expand-file-name "sessions" (or (getenv "CODEX_HOME") "~/.codex"))
+  "Where Codex keeps its sessions, one .jsonl file each, under the day's
+directory.")
+
+(defun my/codex--session-header (file)
+  "Return the header of Codex session FILE, its first line, parsed; nil
+when it can't be read, which is said.  The header is about 20 kB, the
+conversation after it can be large: only the start is read."
+  (with-temp-buffer
+    (insert-file-contents file nil 0 262144)
+    (goto-char (point-min))
+    (condition-case err
+        (json-parse-string (buffer-substring (point) (line-end-position))
+                           :object-type 'plist)
+      (error (display-warning 'codex (format "Unreadable Codex session %s: %s"
+                                             file (error-message-string err)))
+             nil))))
+
+(defun my/codex-has-session-p (dir)
+  "Return non-nil when Codex has an interactive session started in DIR.
+Interactive: Codex's own TUI (originator codex-tui), started by you
+(thread_source user), as `codex resume --last' picks; a helper's `codex
+exec' or a subagent doesn't count.  The newest are read first."
+  (let ((dir (directory-file-name (expand-file-name dir))))
+    (and (file-directory-p my/codex-sessions-dir)
+         (seq-some
+          (lambda (file)
+            (let ((payload (plist-get (my/codex--session-header file) :payload)))
+              (and (equal (plist-get payload :originator) "codex-tui")
+                   (equal (plist-get payload :thread_source) "user")
+                   (stringp (plist-get payload :cwd))
+                   (equal (directory-file-name (expand-file-name (plist-get payload :cwd)))
+                          dir))))
+          (sort (directory-files-recursively my/codex-sessions-dir "\\.jsonl\\'")
+                #'string>)))))
+
+(defun my/project-agent-command (agent root)
+  "Return the command that starts AGENT in project ROOT, on its last session.
+pi continues the latest session of ROOT, or starts one when there is none.
+Codex resumes its own when ROOT has one (`my/codex-has-session-p'): with
+none, `codex resume --last' would exit at once.  Any other agent starts
+as it is."
+  (pcase agent
+    ((or "pi" "pi-local") (concat agent " --continue"))
+    ("codex" (if (my/codex-has-session-p root) "codex resume --last" "codex"))
+    (_ agent)))
+
 (defun my/claude-ide-buffer-name (directory &optional instance)
   "Return \"<project> :: claude-ide\" for DIRECTORY, \":INSTANCE\" appended.
 A `claude-code-ide-buffer-name-function', in the same \"<project> :: NAME\"
 form as the other project terminals, so the ibuffer Term column shows it."
-  ;; Not ":: claude": that is the zellij agent's buffer, which
-  ;; `my/project-reattach-terminals' can still bring back, and claude-code-ide
-  ;; kills any buffer already holding the name it starts in.
+  ;; Not ":: claude": claude-code-ide kills any buffer already holding the
+  ;; name it starts in, and a terminal may hold that one.
   (format "%s :: claude-ide%s"
           (file-name-nondirectory (directory-file-name directory))
           (if instance (concat ":" instance) "")))
@@ -417,6 +385,32 @@ from the file's window, it lands on that file (`treemacs-follow-after-init')."
   ;; Below it, the agents of every workspace, to jump to the one that waits
   (my/agents-show-in-side))
 
+;; Doom gives each workspace a treemacs workspace of its own ("Perspective
+;; NAME", from treemacs-persp) but never removes it, so they pile up, saved
+;; across restarts.  Removed once the workspace is gone: removing the tree
+;; of the workspace being killed, still current, would redraw its treemacs.
+(declare-function treemacs-persp--format-workspace-name "treemacs-persp")
+(declare-function treemacs-find-workspace-by-name "treemacs-workspaces")
+(declare-function treemacs-do-remove-workspace "treemacs-workspaces")
+(declare-function persp-name "persp-mode")
+
+(defun my/treemacs-remove-workspace (name)
+  "Remove treemacs workspace NAME, if there is one; warn when treemacs refuses."
+  (when (treemacs-find-workspace-by-name name)
+    (pcase (treemacs-do-remove-workspace name)
+      (`(success . ,_) nil)
+      (result (display-warning
+               'treemacs (format "Treemacs workspace %s not removed: %S" name result))))))
+
+(defun my/treemacs-forget-workspace (persp)
+  "Remove PERSP's treemacs workspace once PERSP is killed.
+On `persp-before-kill-functions'."
+  (run-at-time 0 nil #'my/treemacs-remove-workspace
+               (treemacs-persp--format-workspace-name (persp-name persp))))
+
+(with-eval-after-load 'treemacs-persp
+  (add-hook 'persp-before-kill-functions #'my/treemacs-forget-workspace))
+
 (defun my/project-terminals (&optional dir)
   "Pick a file in the project at DIR, then open the agent and a shell beside it.
 DIR defaults to `default-directory'.  The agent is picked next, from
@@ -427,30 +421,75 @@ every workspace goes below treemacs.  Cancelling the
 picker with \\[keyboard-quit] skips the file and puts the agent and the
 shell side by side.  Either way the agent gets `my/project-agent-share' of
 the space it shares with the shell.
-The shell runs in a zellij session that outlives Emacs: switching back to
-a project, even after an Emacs crash, reattaches it.  So does an agent
-other than claude.  Claude runs in claude-code-ide instead, which ties it
-to Emacs: switching back shows the running session, and after a crash it
-starts again on the project's latest conversation (`my/project-claude-ide')."
+Every terminal ends with Emacs.  Claude runs in claude-code-ide: switching
+back shows the running session, and after a restart it starts again on the
+project's latest conversation (`my/project-claude-ide').  The other agents
+are typed into a terminal, on their last session too
+(`my/project-agent-command')."
   (interactive)
   (let* ((default-directory (or dir default-directory))
-         (file-window (progn
-                        (delete-other-windows)
-                        ;; Catch C-g here so cancelling only skips the file
-                        ;; instead of aborting the terminals as well.
-                        (condition-case nil
-                            (progn (doom-project-find-file default-directory)
-                                   (selected-window))
-                          (quit nil))))
+         (file (progn
+                 (my/layout-main-window)
+                 ;; Catch C-g here so cancelling only skips the file
+                 ;; instead of aborting the terminals as well.
+                 (condition-case nil
+                     (progn (doom-project-find-file default-directory)
+                            (window-buffer))
+                   (quit nil))))
          ;; Asked before any split, so C-g here leaves just the file
          (agent (my/read-project-agent)))
+    (my/project-layout file agent)))
+
+;; Shared by the workspaces' creation and `my/workspace-reset-layout', so the
+;; two can't drift apart.
+(defun my/layout-main-window ()
+  "Select a window outside the side windows and close the others there.
+Side windows, treemacs and the agents list, keep their place; the buffers
+of the windows closed stay open."
+  (select-window (seq-find (lambda (window)
+                             (not (window-parameter window 'window-side)))
+                           (window-list nil 'never)))
+  (delete-other-windows))
+
+(defun my/layout-beside (left right)
+  "Lay out buffer LEFT alone, with a window to its right that RIGHT fills.
+RIGHT, a function, runs with that window selected; LEFT's is selected
+after."
+  (my/layout-main-window)
+  (switch-to-buffer left nil t)
+  (let ((left-window (selected-window)))
+    (select-window (split-window-right))
+    (funcall right)
+    (select-window left-window)))
+
+(defun my/project-show-agent (agent)
+  "Show AGENT in the selected window: a buffer, or the name of an agent.
+\"claude\" is its claude-code-ide session (`my/project-claude-ide'); any
+other name, a terminal running it on its last session
+(`my/project-agent-command')."
+  (cond ((bufferp agent) (switch-to-buffer agent nil t))
+        ((equal agent "claude") (my/project-claude-ide))
+        (t (my/project-ghostel
+            agent (my/project-agent-command
+                   agent (project-root (project-current t)))))))
+
+(defun my/project-layout (file agent)
+  "Lay out the project at `default-directory': FILE, AGENT, the shell, treemacs.
+FILE, a buffer, goes on the left, AGENT (`my/project-show-agent') top-right
+and the shell bottom-right; with no FILE, the agent and the shell go side
+by side.  The agent gets `my/project-agent-share' of its space with the
+shell.  Treemacs and the agents list go on the far left."
+  (my/layout-main-window)
+  ;; Kept: `default-directory' is the current buffer's, and showing the
+  ;; file or the agent changes that buffer.
+  (let ((dir default-directory)
+        (file-window (when file
+                       (switch-to-buffer file nil t)
+                       (selected-window))))
     (when file-window
       (select-window (split-window-right)))
-    (if (equal agent "claude")
-        (my/project-claude-ide)
-      ;; Run by the session's shell rather than exec'd, so quitting the
-      ;; agent leaves a usable shell instead of ending the session.
-      (my/project-ghostel agent agent))
+    (let ((default-directory dir))
+      (my/project-show-agent agent))
     ;; The agent's window is still selected, and a positive SIZE goes to the
     ;; selected (top or left) window, so this sizes the agent, not the shell.
     (select-window
@@ -459,15 +498,49 @@ starts again on the project's latest conversation (`my/project-claude-ide')."
           (round (* my/project-agent-share (window-total-height))))
        (split-window-right
         (round (* my/project-agent-share (window-total-width))))))
-    (my/project-ghostel "shell")
+    (let ((default-directory dir))
+      (my/project-ghostel "shell"))
     (when file-window
       (select-window file-window))
     ;; Last, from the file's window when there is one, so treemacs lands on
     ;; it; without a file it opens on the project root
     (my/project-show-treemacs)))
 
-;; Runs after `C-c p p' instead of Doom's default, `doom-project-find-file',
-;; which `my/project-terminals' still calls first.
+(defun my/project-layout-file (selected buffers root)
+  "Return the buffer a reset puts in the project's file window.
+SELECTED, the selected window's buffer, when it visits a file; else the
+first of BUFFERS that does; else Dired of ROOT."
+  (or (seq-find #'buffer-file-name (cons selected buffers))
+      (dired-noselect root)))
+
+(defun my/project-agent-buffer (buffers)
+  "Return the first of BUFFERS that is an agent of the project at `default-directory'.
+That is its claude-code-ide session, any instance, or the terminal of one
+of `my/project-agents'."
+  (let ((claude (my/claude-ide-buffer-name
+                 (project-root (project-current t))))
+        (terminals (mapcar #'my/project-terminal-name my/project-agents)))
+    (seq-find (lambda (buffer)
+                (let ((name (buffer-name buffer)))
+                  (or (member name terminals)
+                      (equal name claude)
+                      (string-prefix-p (concat claude ":") name))))
+              buffers)))
+
+(defun my/project-reset-layout (root)
+  "Lay out the project at ROOT again, as `my/project-terminals' does.
+The file is `my/project-layout-file''s; the agent the one still open, used
+last, or else one asked for and started; the shell, a new one if it is gone."
+  (let* ((default-directory root)
+         (file (my/project-layout-file
+                (window-buffer)
+                ;; Most recent first, as `buffer-list' is
+                (seq-filter #'+workspace-contains-buffer-p (buffer-list))
+                root))
+         (agent (or (my/project-agent-buffer (buffer-list))
+                    (my/read-project-agent))))
+    (my/project-layout file agent)))
+
 (setq +workspaces-switch-project-function #'my/project-terminals)
 
 (defun my/project-file-and-treemacs (&optional dir)
@@ -500,53 +573,52 @@ so binding it here is enough."
 ;; *scratch* stay put.
 (setq +workspaces-on-switch-project-behavior t)
 
+(defun my/org-layout ()
+  "Lay out workspace \"org\": Dired of `org-directory' beside a shell there.
+The shell's buffer is \"org :: shell\"."
+  (let ((dir (expand-file-name org-directory)))
+    (my/layout-beside (dired-noselect dir)
+                      (lambda ()
+                        (my/ghostel-terminal dir "org :: shell")))))
+
 (defun my/open-org-workspace ()
-  "Open workspace \"org\": Dired of `org-directory' beside a shell there.
-The shell, buffer \"org :: shell\", runs in zellij session emacs-org-shell,
-which has no project hash, so `my/project-reattach-terminals' never takes
-it.  Does nothing if the workspace exists or the directory is missing.
-Comes back to the workspace it started from."
-  (let ((dir (expand-file-name org-directory))
-        (origin (+workspace-current-name)))
-    (when (and (file-directory-p dir)
+  "Open workspace \"org\", laid out by `my/org-layout'.
+Does nothing if the workspace exists or the directory is missing.  Comes
+back to the workspace it started from."
+  (let ((origin (+workspace-current-name)))
+    (when (and (file-directory-p (expand-file-name org-directory))
                (not (+workspace-exists-p "org")))
       (+workspace-switch "org" t)
-      ;; A new workspace starts on the fallback buffer; make sure it is the
-      ;; only window before splitting.
-      (delete-other-windows)
-      (dired dir)
-      (let ((dired-window (selected-window)))
-        (select-window (split-window-right))
-        (my/ghostel-session dir "org :: shell" "emacs-org-shell")
-        (select-window dired-window))
+      (my/org-layout)
       (+workspace-switch origin))))
 
 ;; In lisp/agents.el, loaded after this file but before any frame shows
 (declare-function my/agents-show-above "agents")
 
+(defun my/home-layout ()
+  "Lay out workspace main: *scratch*, then the ~ terminal on the right.
+The agents list goes above the terminal, in the same column.  The
+terminal's buffer is \"~ :: shell\"."
+  (my/layout-beside (doom-fallback-buffer)
+                    (lambda ()
+                      (my/ghostel-terminal (expand-file-name "~/") "~ :: shell")
+                      ;; The agents list (lisp/agents.el) on top of the column
+                      (my/agents-show-above (selected-window)))))
+
 (defun my/show-home-terminal (frame)
-  "Put the ~/ terminal to the right of *scratch* in FRAME's main workspace.
-The agents list goes above the terminal, in the same column.
+  "Lay out FRAME's main workspace with `my/home-layout'.
 Only when FRAME shows nothing but the fallback buffer there, so a frame
 opened on a file, a later frame (Doom gives those a workspace of their
-own), or a layout already arranged is left alone.  The terminal, buffer
-\"~ :: shell\", runs in zellij session emacs-home-shell, which has no
-project hash, so `my/project-reattach-terminals' never takes it.
-Under the same condition, it also opens `my/open-org-workspace' behind
-main, so only the first frame does."
+own), or a layout already arranged is left alone.  Under the same
+condition, it also opens `my/open-org-workspace' behind main, so only the
+first frame does."
   (when (frame-live-p frame)
     (with-selected-frame frame
       (when (and (bound-and-true-p persp-mode)
                  (equal (+workspace-current-name) +workspaces-main)
                  (one-window-p t)
                  (eq (window-buffer) (doom-fallback-buffer)))
-        (let ((scratch-window (selected-window)))
-          (select-window (split-window-right))
-          (my/ghostel-session (expand-file-name "~/") "~ :: shell"
-                              "emacs-home-shell")
-          ;; The agents list (lisp/agents.el) on top of the right column
-          (my/agents-show-above (selected-window))
-          (select-window scratch-window))
+        (my/home-layout)
         (my/open-org-workspace)))))
 
 (defun my/show-home-terminal-soon-h ()
@@ -558,3 +630,84 @@ main, so only the first frame does."
 ;; A daemon has no frame at startup; each emacsclient frame comes later.
 (add-hook (if (daemonp) 'server-after-make-frame-hook 'window-setup-hook)
           #'my/show-home-terminal-soon-h)
+
+;;; Terminals in the saved session
+
+;; Doom saves the workspaces when Emacs exits, and C-c w l (`doom/load-session')
+;; brings them back.  persp-mode would save a terminal as a buffer name and
+;; its mode, then bring back an empty buffer with no process, which C-c p p
+;; would then take for the open terminal.  A terminal's name says what runs
+;; in it (`my/terminal-role'), so it is saved as its name and directory, and
+;; opened again from them, running.
+
+(declare-function my/ssh-terminal "remote")
+
+(defun my/terminals-session-save (buffer)
+  "Return BUFFER as a record of the saved session, when it is a terminal.
+`(my/terminal NAME DIRECTORY)': what `my/terminals-session-load' opens
+again.  On `persp-save-buffer-functions'."
+  (when (eq (buffer-local-value 'major-mode buffer) 'ghostel-mode)
+    (list 'my/terminal (buffer-name buffer)
+          (buffer-local-value 'default-directory buffer))))
+
+(defun my/terminals-session-load (record)
+  "Open the terminal of RECORD from the saved session again; return it.
+By its name's role: claude-ide is the project's claude-code-ide session
+(`my/project-claude-ide'), an agent of `my/project-agents' starts on its
+last session (`my/project-agent-command'), ssh logs in to its host again
+(`my/ssh-terminal'), anything else is a shell.  A terminal still open
+stays as it is.  Nil for a record that isn't a terminal's, and for a
+second Claude of the project, which `claude-code-ide' starts by hand.
+On `persp-load-buffer-functions'."
+  (pcase record
+    (`(my/terminal ,name ,dir)
+     (let ((role (my/terminal-role name))
+           (default-directory dir))
+       (cond ((get-buffer name))
+             ((equal role "claude-ide")
+              (save-window-excursion
+                (my/project-claude-ide)
+                (get-buffer name)))
+             ((and role (string-prefix-p "claude-ide:" role)) nil)
+             ((equal role "ssh")
+              (save-window-excursion
+                (my/ssh-terminal (string-remove-suffix " :: ssh" name))))
+             (t
+              (save-window-excursion
+                (my/ghostel-terminal
+                 dir name (and (member role my/project-agents)
+                               (my/project-agent-command role dir))))))))))
+
+(after! persp-mode
+  (add-hook 'persp-save-buffer-functions #'my/terminals-session-save)
+  (add-hook 'persp-load-buffer-functions #'my/terminals-session-load))
+
+;;; Resetting a workspace's layout
+
+;; In lisp/remote.el, loaded after this file
+(declare-function my/ssh-layout "remote")
+(declare-function my/ssh-workspace-p "remote")
+
+(defun my/workspace-project-root ()
+  "Return the root of the current workspace's project, or nil when it has none.
+Doom records it when \\[projectile-switch-project] opens the workspace."
+  (persp-parameter '+workspace-project (+workspace-current)))
+
+(defun my/workspace-reset-layout ()
+  "Lay out the current workspace's windows again, as when it opened.
+A project's gets its file, agent, shell and treemacs back
+(`my/project-reset-layout'); main, org and an ssh host's theirs
+(`my/home-layout', `my/org-layout', `my/ssh-layout').  The other windows
+close, but their buffers stay open, and a terminal that is gone starts
+again.  \\[winner-undo] brings the previous layout back."
+  (interactive)
+  (let ((workspace (+workspace-current-name))
+        (root (my/workspace-project-root)))
+    (cond (root (my/project-reset-layout root))
+          ((equal workspace +workspaces-main) (my/home-layout))
+          ((equal workspace "org") (my/org-layout))
+          ((my/ssh-workspace-p workspace (buffer-list)) (my/ssh-layout workspace))
+          (t (user-error "No layout to reset in workspace %s" workspace)))))
+
+(map! :leader
+      :desc "Reset workspace layout" "w R" #'my/workspace-reset-layout)

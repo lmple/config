@@ -1,6 +1,6 @@
 ;;; agents-test.el --- tests for doom/lisp/agents.el -*- lexical-binding: t; -*-
 
-;; Run (no Doom, no daemon, no ghostel or zellij):
+;; Run (no Doom, no daemon, no ghostel):
 ;;   emacs -Q --batch -l doom/test/agents-test.el -f ert-run-tests-batch-and-exit
 ;; The rows come from stub sources, through `my/agents-row-functions'; the
 ;; icons from the nerd-icons Doom installed.
@@ -20,7 +20,6 @@
 ;; Doom's :ui workspaces; bound in the tests, dynamically
 (defvar +workspaces-main)
 ;; From lisp/terminals.el, which needs all of Doom
-(defvar-local my/zellij-session nil)
 (defun my/terminal-role (buffer-name)
   (and (string-match ".* :: \\(.+\\)\\'" buffer-name)
        (match-string 1 buffer-name)))
@@ -68,7 +67,7 @@ evaluated on every render."
                    (list (my/test-row 1 "waiting: permission" "a")
                          (my/test-row 2 "working" "a")
                          (my/test-row 3 "idle" "b")
-                         (my/test-row 4 "running" "b")
+                         (my/test-row 4 "idle" "b")
                          (my/test-row 5 "done" "b")
                          (my/test-row 6 "working" "a" :helper t))))
                  "1 waiting · 1 done · 1 working · 2 idle · 1 helper"))
@@ -191,30 +190,25 @@ tag fits in the narrow column below treemacs, aligned on every line."
        (kill-buffer buffer))))
 
 (ert-deftest my/agents-ghostel-rows ()
-  "Every agent reporting to its terminal is listed, a shell isn't.
-Nor is a terminal backed by zellij, though zellij reports to it: its
-agents come from zellij's rows."
+  "Every agent reporting to its terminal is listed, a shell isn't."
   (my/test-with-terminal "*ghostel*" '(:state done :app "pi")
     (let ((pi buffer))
       (my/test-with-terminal "config :: claude-ide" nil
         (let ((claude buffer))
           (my/test-with-terminal "config :: shell" nil
             (let ((shell buffer))
-              (my/test-with-terminal "org :: term-1" '(:state idle :app "zellij")
-                (with-current-buffer buffer
-                  (setq my/zellij-session "emacs-org-term-1"))
+              (my/test-with-terminal "org :: codex" '(:state working :app "codex")
                 (cl-letf (((symbol-function 'my/agents--terminals)
                            (lambda () (list pi claude shell buffer))))
-              (let ((rows (my/agents--ghostel-rows)))
-                (should (equal (mapcar (lambda (row)
-                                         (list (plist-get row :buffer)
-                                               (plist-get row :agent)
-                                               (plist-get row :state)
-                                               (plist-get row :workspace)))
-                                       rows)
-                                   (list (list pi "pi" "done" nil)
-                                         (list claude "claude-ide" "idle"
-                                               "config"))))))))))))))
+                  (should (equal (mapcar (lambda (row)
+                                           (list (plist-get row :buffer)
+                                                 (plist-get row :agent)
+                                                 (plist-get row :state)
+                                                 (plist-get row :workspace)))
+                                         (my/agents--ghostel-rows))
+                                 (list (list pi "pi" "done" nil)
+                                       (list claude "claude-ide" "idle" "config")
+                                       (list buffer "codex" "working" "org")))))))))))))
 
 (ert-deftest my/agents-tags ()
   "Each state reads as a tag of the same width, what it says beyond that
@@ -225,8 +219,7 @@ as its detail."
                   ("undelivered" "[DONE]" "undelivered")
                   ("error" "[FAIL]" nil)
                   ("working" "[ RUN]" nil)
-                  ("idle" "[IDLE]" nil)
-                  ("running" "[LIVE]" nil)))
+                  ("idle" "[IDLE]" nil)))
     (should (equal (my/agents--tag (nth 0 case)) (nth 1 case)))
     (should (equal (my/agents--detail (nth 0 case)) (nth 2 case))))
   (should (eq (my/agents--face "error") 'my/agents-failed)))
@@ -239,6 +232,7 @@ as its detail."
                   (ensure-list (plist-get (get-text-property 0 'face claude)
                                           :inherit)))))
   (should (string= (my/agents--logo "pi-local #ab12") (nerd-icons-mdicon "nf-md-pi")))
+  (should (string= (my/agents--logo "codex") (nerd-icons-codicon "nf-cod-openai")))
   (should-not (my/agents--logo "zsh")))
 
 (unless (fboundp 'ghostel-mode)
@@ -265,14 +259,6 @@ modes keep theirs."
       (with-current-buffer buffer
         (my/test-as-ghostel)
         (should (string= (funcall icon) (my/agents--logo "pi")))))
-    (my/test-with-terminal "org :: term-1" '(:state idle :app "zellij")
-      (with-current-buffer buffer
-        (my/test-as-ghostel)
-        (setq my/zellij-session "emacs-org-term-1")
-        (should (string= (funcall icon) terminal))
-        (let ((my/agents--zellij
-               '((:session "emacs-org-term-1" :id 0 :cmd "pi" :state "running"))))
-          (should (string= (funcall icon) (my/agents--logo "pi"))))))
     (my/test-with-terminal "config :: shell" nil
       (with-current-buffer buffer
         (my/test-as-ghostel)
@@ -316,14 +302,123 @@ modes keep theirs."
       (goto-char (point-min))
       (should-error (my/agents-visit) :type 'user-error))))
 
+;;; Each project's git status, on its heading
+
+(ert-deftest my/agents-parse-git-status ()
+  (should (equal (my/agents--parse-git-status
+                  (concat "# branch.oid 0123\n# branch.head main\n"
+                          "# branch.upstream origin/main\n# branch.ab +2 -1\n"
+                          "1 .M N... 100644 100644 100644 a b doom/lisp/agents.el\n"
+                          "2 R. N... 100644 100644 100644 a b R100 new\told\n"
+                          "? notes.org\n"))
+                 '(:changed 3 :branch "main" :upstream "origin/main" :ahead 2)))
+  ;; No upstream: no ahead count
+  (should (equal (my/agents--parse-git-status "# branch.oid 0123\n# branch.head work\n")
+                 '(:changed 0 :branch "work" :upstream nil :ahead nil)))
+  (should (equal (plist-get (my/agents--parse-git-status
+                             "# branch.oid 0123\n# branch.head (detached)\n")
+                            :branch)
+                 "(detached)")))
+
+(ert-deftest my/agents-header-lines-follow-the-summary ()
+  (let ((my/agents-header-functions
+         (list (lambda (now) (format "at %s" now)) (lambda (_) nil))))
+    (with-temp-buffer
+      (my/agents--insert nil 42)
+      (should (equal (buffer-string) " No agents running\n at 42\n")))))
+
+(ert-deftest my/agents-git-summary ()
+  (should (equal (my/agents--git-summary
+                  '(:changed 3 :branch "main" :upstream "origin/main" :ahead 2))
+                 "3 changed · 2 unpushed"))
+  ;; Clean and pushed: nothing to say
+  (should-not (my/agents--git-summary
+               '(:changed 0 :branch "main" :upstream "origin/main" :ahead 0)))
+  (should (equal (my/agents--git-summary
+                  '(:changed 0 :branch "main" :upstream "origin/main" :ahead 1))
+                 "1 unpushed"))
+  (should (equal (my/agents--git-summary
+                  '(:changed 1 :branch "work" :upstream nil :ahead nil))
+                 "1 changed · no upstream"))
+  (should (equal (my/agents--git-summary
+                  '(:changed 0 :branch "(detached)" :upstream nil :ahead nil))
+                 "detached"))
+  ;; The upstream branch was deleted
+  (should (equal (my/agents--git-summary
+                  '(:changed 0 :branch "work" :upstream "origin/work" :ahead nil))
+                 "upstream gone"))
+  ;; git failed: said, not passed off as clean
+  (should (equal (my/agents--git-summary '(:error "fatal: bad object HEAD"))
+                 "git: fatal: bad object HEAD"))
+  ;; Not read yet
+  (should-not (my/agents--git-summary nil)))
+
+(defmacro my/test-with-git (statuses &rest body)
+  "Run BODY with every directory in the project at \"/r/\" and the git
+statuses STATUSES, an alist of root to status; no git is run."
+  (declare (indent 1))
+  `(let ((my/agents--git (make-hash-table :test #'equal)))
+     (pcase-dolist (`(,root . ,status) ,statuses)
+       (puthash root status my/agents--git))
+     (cl-letf (((symbol-function 'my/agents--root) (lambda (_dir) "/r/"))
+               ((symbol-function 'my/agents--git-fetch) #'ignore))
+       ,@body)))
+
+(ert-deftest my/agents-render-git-heading ()
+  (my/test-with-git '(("/r/" :changed 3 :branch "main"
+                       :upstream "origin/main" :ahead 2))
+    (my/test-with-rows (list (my/test-row 'x "working" "config" :dir "/r/sub/")
+                             (my/test-row 'y "idle" "notes"))
+      (let ((text (buffer-string)))
+        (should (string-match-p "\n CONFIG 3 changed · 2 unpushed " text))
+        ;; A project without a directory has no status
+        (should (string-match-p "\n NOTES  " text)))
+      (should (equal (my/agents--roots) '("/r/")))
+      (goto-char (point-min))
+      (search-forward "CONFIG")
+      (should (equal (get-text-property (point) 'my/agents-root) "/r/")))))
+
+(ert-deftest my/agents-visit-heading-opens-magit ()
+  (let ((opened nil)
+        (+workspaces-main "main"))
+    (my/test-with-git nil
+      (cl-letf (((symbol-function 'magit-status-setup-buffer)
+                 (lambda (dir) (setq opened dir)))
+                ((symbol-function '+workspace-current-name) (lambda () "main"))
+                ((symbol-function '+workspace-list-names) (lambda () '("main"))))
+        (my/test-with-rows (list (my/test-row 'x "working" "config" :dir "/r/"))
+          (goto-char (point-min))
+          (search-forward "CONFIG")
+          (my/agents-visit)
+          (should (equal opened "/r/")))))))
+
+(ert-deftest my/agents-git-fetch-reads-a-repository ()
+  "The real git, on a repository made here: one change, no upstream."
+  (let* ((root (file-name-as-directory (make-temp-file "agents-git" t)))
+         (my/agents--git (make-hash-table :test #'equal))
+         (my/agents--git-processes (make-hash-table :test #'equal))
+         (default-directory root))
+    (unwind-protect
+        (progn
+          (call-process "git" nil nil nil "init" "--quiet" "--initial-branch=main")
+          (with-temp-file (expand-file-name "a.txt" root) (insert "a\n"))
+          (my/agents--git-fetch (list root))
+          ;; Until the sentinel has stored the status, not only until git
+          ;; exits: Emacs can run the sentinel a little after that
+          (with-timeout (10 (error "No git status after 10 s"))
+            (while (not (gethash root my/agents--git))
+              (accept-process-output nil 0.05)))
+          (should (equal (gethash root my/agents--git)
+                         '(:changed 1 :branch "main" :upstream nil :ahead nil))))
+      (delete-directory root t))))
+
 ;;; The list in each workspace, below treemacs
 
 (defmacro my/test-with-frame (&rest body)
   "Run BODY in one window on *scratch*, outside main, with no refresh.
-The workspace is \"proj\"; the zellij script and the timer are off."
+The workspace is \"proj\"; the timer is off."
   (declare (indent 0))
-  `(let ((my/agents-script "/nonexistent")
-          (my/agents-row-functions nil)
+  `(let ((my/agents-row-functions nil)
           (+workspaces-main "main")
           (switched nil))
      (cl-letf (((symbol-function '+workspace-current-name) (lambda () "proj"))

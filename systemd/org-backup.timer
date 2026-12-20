@@ -1,0 +1,13 @@
+# Runs org-backup.service every hour; enable it once per machine:
+# systemctl --user enable --now org-backup.timer
+[Unit]
+Description=Back up ~/org every hour
+
+[Timer]
+OnCalendar=hourly
+# A run missed while the machine slept happens when it wakes
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

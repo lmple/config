@@ -1,0 +1,9 @@
+# Commits and pushes ~/org to the remote this machine set (README, "Second
+# brain"); started by org-backup.timer. Does nothing until ~/org is a git
+# repository: a machine opts in with git init and a remote.
+[Unit]
+Description=Back up ~/org to its git remote
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/org-backup

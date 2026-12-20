@@ -49,7 +49,7 @@ test("secrets: ordinary work goes through", () => {
   assert.equal(secrets("read", { path: "README.md" }, cwd), undefined);
   assert.equal(secrets("bash", { command: "git status --short" }, cwd), undefined);
   assert.equal(secrets("todo", { action: "list" }, cwd), undefined);
-  assert.equal(secrets("web_search", { query: "zellij OSC 7501" }, cwd), undefined);
+  assert.equal(secrets("web_search", { query: "ghostel OSC 7501" }, cwd), undefined);
 });
 
 test("secrets: fails closed when the hook can't run", () => {
@@ -77,7 +77,7 @@ test("confirm-bash: asks before what is hard to undo or reaches credentials", ()
   }
 });
 
-test("status: OSC 7501 as zellij reads it", () => {
+test("status: OSC 7501 as ghostel reads it", () => {
   assert.equal(sequence("working"), "\x1b]7501;state=working:app=pi\x1b\\");
   assert.equal(
     sequence("blocked", "permission", "Run it?"),

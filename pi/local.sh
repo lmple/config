@@ -89,7 +89,9 @@ fi
 
 # Never another provider: this pane is for the local model only. bash isn't
 # among the tools, and the guard refuses any tool not listed here anyway.
+# No MCP either: the guard refuses its tools too, and without codemode among
+# the tools pi warns at every start that they can't be reached.
 export LLAMA_BASE_URL="http://$HOST"
 exec pi --provider llama.cpp --model "$model" \
-  --tools read,grep,find,ls,edit,write \
+  --tools read,grep,find,ls,edit,write --no-mcp \
   --extension "$HERE/guard.ts" "${hint[@]}" "${memory[@]}" "$@"

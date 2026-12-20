@@ -13,8 +13,7 @@
 
 description = "Periwinkle and ice blue on a navy console, with amber readouts"
 # The hue that marks the active workspace and window, the lock screen ring,
-# zellij's selected tab and pane, notification borders and Emacs's mode
-# line bar
+# notification borders and Emacs's mode line bar
 accent = "blue"
 
 # Navy greys, from the background up to the text

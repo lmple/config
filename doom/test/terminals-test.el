@@ -1,9 +1,9 @@
 ;;; terminals-test.el --- tests for doom/lisp/terminals.el -*- lexical-binding: t; -*-
 
-;; Run (no Doom, no daemon, no ghostel or zellij):
+;; Run (no Doom, no daemon, no ghostel):
 ;;   emacs -Q --batch -l doom/test/terminals-test.el -f ert-run-tests-batch-and-exit
 ;; Covers how a new terminal is named after its workspace; Doom's workspaces
-;; and the zellij sessions are stubbed.
+;; are stubbed.
 
 (require 'ert)
 (require 'cl-lib)
@@ -15,7 +15,13 @@
 (defmacro after! (feature &rest body) `(with-eval-after-load ',feature ,@body))
 (defmacro map! (&rest _) nil)
 (defmacro use-package! (&rest _) nil)
+;; Doom's own value, before terminals.el adds to it
+(defvar doom-real-buffer-modes '(dired-mode comint-mode term-mode shell-mode eshell-mode))
 (load (expand-file-name "../lisp/terminals.el" my/test-dir) nil t)
+(load (expand-file-name "../lisp/remote.el" my/test-dir) nil t)
+;; From Doom and org, bound in the tests
+(defvar +workspaces-main)
+(defvar org-directory)
 
 (defmacro my/test-in-workspace (workspace directory &rest body)
   "Run BODY in Doom workspace WORKSPACE, from DIRECTORY."
@@ -34,62 +40,481 @@
                 ,@body)
        (delete-directory ,var t))))
 
-(ert-deftest my/workspace-terminal-names-outside-a-project ()
+(ert-deftest my/terminals-are-real-buffers ()
+  "Doom adds only real buffers to a workspace, and kills them with it."
+  (should (memq 'ghostel-mode doom-real-buffer-modes)))
+
+(ert-deftest my/workspace-terminal-name-outside-a-project ()
   "A workspace with no project of its own names the terminal after itself."
   (let ((dir (file-name-as-directory (make-temp-file "plain" t))))
     (unwind-protect
         (my/test-in-workspace "main" dir
-          (should (equal (my/workspace-terminal-names "term-1")
-                         '("main :: term-1" . "emacs-main-term-1"))))
+          (should (equal (my/workspace-terminal-name "term-1") "main :: term-1")))
       (delete-directory dir t))))
 
-(ert-deftest my/workspace-terminal-names-in-its-project ()
-  "In a project's workspace, the names are the project's, as C-c o T's."
+(ert-deftest my/workspace-terminal-name-in-its-project ()
+  "In a project's workspace, the name is the project's, as C-c o T's."
   (my/test-with-project root
     (let ((project (file-name-nondirectory (directory-file-name root))))
       (my/test-in-workspace project (expand-file-name "sub/" root)
-        (should (equal (my/workspace-terminal-names "term-1")
-                       (my/project-terminal-names "term-1")))
-        (should (equal (car (my/workspace-terminal-names "term-1"))
+        (should (equal (my/workspace-terminal-name "term-1")
+                       (my/project-terminal-name "term-1")))
+        (should (equal (my/workspace-terminal-name "term-1")
                        (format "%s :: term-1" project)))))))
 
-(ert-deftest my/workspace-terminal-names-follow-the-workspace ()
+(ert-deftest my/workspace-terminal-name-follows-the-workspace ()
   "A project's file opened from another workspace gives that workspace's."
   (my/test-with-project root
     (my/test-in-workspace "main" root
-      (should (equal (my/workspace-terminal-names "term-1")
-                     '("main :: term-1" . "emacs-main-term-1"))))))
+      (should (equal (my/workspace-terminal-name "term-1") "main :: term-1")))))
 
-(ert-deftest my/free-terminal-names-skips-taken ()
-  "Neither an open buffer nor a live session's name is taken again."
-  (let ((names (lambda (name) (cons (concat "ws :: " name)
-                                    (concat "emacs-ws-" name))))
+(ert-deftest my/free-terminal-name-skips-taken ()
+  "An open buffer's name is not taken again."
+  (let ((name (lambda (name) (concat "ws :: " name)))
         (buffer (get-buffer-create "ws :: term-1")))
     (unwind-protect
         (progn
-          (should (equal (my/free-terminal-names names '("emacs-ws-term-2"))
-                         '("ws :: term-3" . "emacs-ws-term-3")))
+          (should (equal (my/free-terminal-name name) "ws :: term-2"))
           (kill-buffer buffer)
-          (should (equal (my/free-terminal-names names nil)
-                         '("ws :: term-1" . "emacs-ws-term-1"))))
+          (should (equal (my/free-terminal-name name) "ws :: term-1")))
       (when (buffer-live-p buffer) (kill-buffer buffer)))))
 
 (ert-deftest my/ghostel-new-opens-a-workspace-terminal ()
-  "ghostel-new starts here, in a zellij session of the current workspace."
+  "ghostel-new starts here, a terminal named after the current workspace."
   (let ((dir (file-name-as-directory (make-temp-file "plain" t)))
+        (taken (get-buffer-create "org :: term-1"))
         opened)
     (unwind-protect
         (my/test-in-workspace "org" dir
-          (cl-letf (((symbol-function 'my/zellij-live-sessions)
-                     (lambda () '("emacs-org-term-1")))
-                    ((symbol-function 'my/ghostel-session)
+          (cl-letf (((symbol-function 'my/ghostel-terminal)
                      (lambda (&rest args) (setq opened args) 'terminal))
                     ;; ghostel isn't loaded: only the advice runs
                     ((symbol-function 'ghostel-new) #'ignore))
             (advice-add 'ghostel-new :override #'my/workspace-ghostel-new)
             (should (eq (ghostel-new) 'terminal))
-            (should (equal opened
-                           (list dir "org :: term-2" "emacs-org-term-2")))))
+            (should (equal opened (list dir "org :: term-2")))))
+      (kill-buffer taken)
+      (delete-directory dir t))))
+
+(ert-deftest my/ghostel-terminal-passes-its-buffer-and-command ()
+  "zshrc types COMMAND in; agent-helper finds its agent by the buffer."
+  (let (environment name)
+    (cl-letf (((symbol-function 'ghostel)
+               (lambda ()
+                 (setq environment ghostel-environment
+                       name ghostel-buffer-name)
+                 'terminal)))
+      (should (eq (my/ghostel-terminal "/tmp/" "p :: pi" "pi") 'terminal))
+      (should (equal name "p :: pi"))
+      (should (member "MY_TERMINAL_BUFFER=p :: pi" environment))
+      (should (member "MY_TERMINAL_RUN=pi" environment))
+      (my/ghostel-terminal "/tmp/" "p :: shell")
+      (should-not (seq-some (lambda (var) (string-prefix-p "MY_TERMINAL_RUN=" var))
+                            environment)))))
+
+;;; The agents offered
+
+(ert-deftest my/available-project-agents-need-a-login ()
+  "pi is offered with a cloud provider, codex with a login, the others always."
+  (let ((my/project-agents '("claude" "pi-local" "pi" "codex")))
+    (cl-letf (((symbol-function 'my/pi-cloud-p) (lambda () nil))
+              ((symbol-function 'my/codex-login-p) (lambda () nil)))
+      (should (equal (my/available-project-agents) '("claude" "pi-local"))))
+    (cl-letf (((symbol-function 'my/pi-cloud-p) (lambda () t))
+              ((symbol-function 'my/codex-login-p) (lambda () t)))
+      (should (equal (my/available-project-agents) my/project-agents)))))
+
+(ert-deftest my/codex-login-is-its-auth-file ()
+  (let* ((dir (make-temp-file "codex" t))
+         (my/codex-auth-file (expand-file-name "auth.json" dir)))
+    (unwind-protect
+        (progn
+          (should-not (my/codex-login-p))
+          (write-region "{}" nil my/codex-auth-file nil 'silent)
+          (should (my/codex-login-p)))
       (delete-directory dir t))))
 
 ;;; terminals-test.el ends here
+
+;;; Resetting a workspace's layout (C-c w R)
+
+(defun my/test-windows ()
+  "The buffers' names of the selected frame's windows, in tree order."
+  (mapcar (lambda (window) (buffer-name (window-buffer window)))
+          (window-list nil 'never (frame-first-window))))
+
+(defmacro my/test-with-layout (&rest body)
+  "Run BODY in one window on *scratch*, terminals and treemacs stubbed.
+`opened' collects (BUFFER COMMAND) of each terminal shown,
+`treemacs' turns non-nil once treemacs and the agents list are shown.
+Buffers BODY creates are killed after it."
+  (declare (indent 0))
+  `(let ((opened nil)
+         (treemacs nil)
+         (before (buffer-list))
+         (+workspaces-main "main")
+         (my/project-agents '("claude" "pi-local" "pi")))
+     (cl-letf (((symbol-function 'my/ghostel-terminal)
+                (lambda (_dir buffer &optional command)
+                  (push (list buffer command) opened)
+                  (switch-to-buffer (get-buffer-create buffer) nil t)))
+               ((symbol-function 'my/project-show-treemacs)
+                (lambda () (setq treemacs t)))
+               ((symbol-function '+workspace-contains-buffer-p)
+                (lambda (buffer) (not (memq buffer before))))
+               ((symbol-function 'doom-fallback-buffer)
+                (lambda () (get-buffer-create "*scratch*")))
+               ((symbol-function 'my/agents-show-above)
+                (lambda (window)
+                  (let ((agents (split-window window nil 'above)))
+                    (set-window-buffer agents (get-buffer-create "*agents*"))
+                    agents))))
+       (unwind-protect
+           (progn
+             (switch-to-buffer "*scratch*")
+             (delete-other-windows)
+             ,@body)
+         (delete-other-windows)
+         (switch-to-buffer "*scratch*")
+         (dolist (buffer (buffer-list))
+           (unless (memq buffer before)
+             (with-current-buffer buffer (set-buffer-modified-p nil))
+             (kill-buffer buffer)))))))
+
+(defun my/test-mess-up (&rest buffers)
+  "Show each of BUFFERS in a window of its own, the last one selected."
+  (switch-to-buffer (car buffers))
+  (dolist (buffer (cdr buffers))
+    (select-window (split-window-below))
+    (switch-to-buffer buffer)))
+
+(defun my/test-project-layout-p (file agent shell)
+  "Non-nil when the windows are FILE, AGENT above SHELL to its right, FILE selected."
+  (let ((file-window (selected-window)))
+    (and (equal (my/test-windows) (list file agent shell))
+         (equal (buffer-name (window-buffer file-window)) file)
+         (equal (buffer-name (window-buffer (window-in-direction 'right file-window)))
+                agent)
+         (equal (buffer-name
+                 (window-buffer (window-in-direction
+                                 'below (window-in-direction 'right file-window))))
+                shell))))
+
+(ert-deftest my/project-layout-file-picks ()
+  "The selected window's file first, then the most recent file, then Dired."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let ((a (find-file-noselect (expand-file-name "a.txt" root)))
+            (b (find-file-noselect (expand-file-name "b.txt" root)))
+            (other (get-buffer-create "other")))
+        (should (eq (my/project-layout-file b (list other a b) root) b))
+        (should (eq (my/project-layout-file other (list other a b) root) a))
+        (let ((dired (my/project-layout-file other (list other) root)))
+          (should (eq (buffer-local-value 'major-mode dired) 'dired-mode))
+          (should (file-equal-p (buffer-local-value 'default-directory dired) root)))))))
+
+(ert-deftest my/project-agent-buffer-finds-the-agent ()
+  "Claude's session or an agent's terminal of this project, none other."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let* ((default-directory root)
+             (project (file-name-nondirectory (directory-file-name root)))
+             (shell (get-buffer-create (format "%s :: shell" project)))
+             (elsewhere (get-buffer-create "elsewhere :: pi-local"))
+             (pi (get-buffer-create (format "%s :: pi-local" project)))
+             (claude (get-buffer-create (format "%s :: claude-ide:review" project))))
+        (should-not (my/project-agent-buffer (list shell elsewhere)))
+        (should (eq (my/project-agent-buffer (list shell pi claude)) pi))
+        (should (eq (my/project-agent-buffer (list claude pi)) claude))))))
+
+(ert-deftest my/workspace-reset-layout-project ()
+  "A project's file, agent and shell come back; extra windows close, buffers stay."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let* ((project (file-name-nondirectory (directory-file-name root)))
+             (file (find-file-noselect (expand-file-name "a.txt" root)))
+             (agent (get-buffer-create (format "%s :: pi-local" project)))
+             (extra (get-buffer-create "extra")))
+        (cl-letf (((symbol-function 'my/workspace-project-root) (lambda () root))
+                  ((symbol-function 'my/read-project-agent)
+                   (lambda () (error "Asked for an agent while one runs"))))
+          (my/test-in-workspace project "/"
+            (my/test-mess-up file agent extra)
+            (my/workspace-reset-layout)
+            (should (my/test-project-layout-p
+                     "a.txt" (buffer-name agent) (format "%s :: shell" project)))
+            (should treemacs)
+            (should (buffer-live-p extra))
+            (should (equal (car opened)
+                           (list (format "%s :: shell" project) nil)))))))))
+
+(ert-deftest my/workspace-reset-layout-project-asks-for-a-gone-agent ()
+  "With no agent left, the reset asks for one and starts it; no file gives Dired."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let ((project (file-name-nondirectory (directory-file-name root)))
+            (asked nil))
+        (cl-letf (((symbol-function 'my/workspace-project-root) (lambda () root))
+                  ((symbol-function 'my/read-project-agent)
+                   (lambda () (setq asked t) "pi-local")))
+          (my/test-in-workspace project "/"
+            (my/workspace-reset-layout)
+            (should asked)
+            (should (eq (buffer-local-value 'major-mode (window-buffer)) 'dired-mode))
+            (should (equal (cdr (my/test-windows))
+                           (list (format "%s :: pi-local" project)
+                                 (format "%s :: shell" project))))
+            ;; On its last session, as C-c p p starts it
+            (should (equal (nth 1 (assoc (format "%s :: pi-local" project) opened))
+                           "pi-local --continue"))))))))
+
+(ert-deftest my/project-terminals-lays-out-as-the-reset ()
+  "C-c p p and C-c w R lay out a project's windows the same way."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let ((project (file-name-nondirectory (directory-file-name root)))
+            (file (expand-file-name "a.txt" root)))
+        (cl-letf (((symbol-function 'doom-project-find-file)
+                   (lambda (_dir) (find-file file)))
+                  ((symbol-function 'my/read-project-agent) (lambda () "pi-local"))
+                  ((symbol-function 'my/workspace-project-root) (lambda () root)))
+          (my/test-in-workspace project root
+            (my/project-terminals)
+            (let ((created (my/test-windows)))
+              (should (my/test-project-layout-p
+                       "a.txt" (format "%s :: pi-local" project)
+                       (format "%s :: shell" project)))
+              (my/test-mess-up (get-buffer "a.txt") (get-buffer "*scratch*"))
+              (select-window (frame-first-window))
+              (my/workspace-reset-layout)
+              (should (equal (my/test-windows) created)))))))))
+
+(ert-deftest my/workspace-reset-layout-main ()
+  "main gets *scratch* back, beside the agents list above the ~ shell."
+  (my/test-with-layout
+    (cl-letf (((symbol-function 'my/workspace-project-root) #'ignore))
+      (my/test-in-workspace "main" "/"
+        (my/test-mess-up (get-buffer-create "extra") (get-buffer-create "more"))
+        (my/workspace-reset-layout)
+        (should (equal (my/test-windows) '("*scratch*" "*agents*" "~ :: shell")))
+        (should (equal (buffer-name (window-buffer)) "*scratch*"))
+        (should (equal (car opened) '("~ :: shell" nil)))))))
+
+(ert-deftest my/workspace-reset-layout-org ()
+  "org gets Dired of the org directory back, beside its shell."
+  (let ((org-directory (make-temp-file "org" t)))
+    (unwind-protect
+        (my/test-with-layout
+          (cl-letf (((symbol-function 'my/workspace-project-root) #'ignore))
+            (my/test-in-workspace "org" "/"
+              (my/test-mess-up (get-buffer-create "extra") (get-buffer-create "more"))
+              (my/workspace-reset-layout)
+              (should (equal (cdr (my/test-windows)) '("org :: shell")))
+              (should (file-equal-p
+                       (buffer-local-value 'default-directory (window-buffer))
+                       org-directory))
+              (should (equal (car opened) '("org :: shell" nil))))))
+      (delete-directory org-directory t))))
+
+(ert-deftest my/workspace-reset-layout-ssh ()
+  "An ssh host's workspace gets Dired over TRAMP back, beside the ssh login."
+  (my/test-with-layout
+    (let ((dired-dirs nil))
+      (cl-letf (((symbol-function 'my/workspace-project-root) #'ignore)
+                ((symbol-function 'dired-noselect)
+                 (lambda (dir) (push dir dired-dirs) (get-buffer-create "box-dired"))))
+        (my/test-in-workspace "box" "/"
+          (my/test-mess-up (get-buffer-create "box :: ssh") (get-buffer-create "extra"))
+          (my/workspace-reset-layout)
+          (should (equal (my/test-windows) '("box-dired" "box :: ssh")))
+          (should (equal dired-dirs '("/ssh:box:~/")))
+          (should (equal (nth 1 (car opened)) "ssh box")))))))
+
+(ert-deftest my/workspace-reset-layout-unknown ()
+  "A workspace with no layout of its own is left alone, and says so."
+  (my/test-with-layout
+    (cl-letf (((symbol-function 'my/workspace-project-root) #'ignore))
+      (my/test-in-workspace "scratchpad" "/"
+        (my/test-mess-up (get-buffer-create "extra") (get-buffer-create "more"))
+        (should-error (my/workspace-reset-layout) :type 'user-error)
+        (should (equal (my/test-windows) '("extra" "more")))))))
+
+;;; A killed workspace's treemacs workspace goes too
+
+(ert-deftest my/treemacs-forget-workspace-once-killed ()
+  "The removal waits until the workspace is gone, then names its tree."
+  (let (scheduled)
+    (cl-letf (((symbol-function 'persp-name) (lambda (_) "proj"))
+              ((symbol-function 'treemacs-persp--format-workspace-name)
+               (lambda (name) (concat "Perspective " name)))
+              ((symbol-function 'run-at-time)
+               (lambda (time repeat fn &rest args) (push (list time repeat fn args) scheduled))))
+      (my/treemacs-forget-workspace 'a-persp)
+      (should (equal scheduled
+                     '((0 nil my/treemacs-remove-workspace ("Perspective proj"))))))))
+
+(ert-deftest my/treemacs-remove-workspace-cases ()
+  "Removed when it exists, left alone when it doesn't, a warning on refusal."
+  (let (removed warned (answer '(success ws nil)))
+    (cl-letf (((symbol-function 'treemacs-find-workspace-by-name)
+               (lambda (name) (and (equal name "Perspective proj") 'ws)))
+              ((symbol-function 'treemacs-do-remove-workspace)
+               (lambda (name &rest _) (push name removed) answer))
+              ((symbol-function 'display-warning)
+               (lambda (_type message &rest _) (push message warned))))
+      (my/treemacs-remove-workspace "Perspective proj")
+      (my/treemacs-remove-workspace "Perspective gone")
+      (should (equal removed '("Perspective proj")))
+      (should-not warned)
+      (setq answer 'only-one-workspace)
+      (my/treemacs-remove-workspace "Perspective proj")
+      (should (string-match-p "only-one-workspace" (car warned))))))
+
+(ert-deftest my/treemacs-forget-workspace-on-kill ()
+  "Hooked into workspace kills once treemacs follows workspaces."
+  (defvar persp-before-kill-functions nil)
+  (provide 'treemacs-persp)
+  (should (memq #'my/treemacs-forget-workspace persp-before-kill-functions)))
+
+;;; An agent picks up where it was
+
+(require 'json)
+
+(defun my/test-codex-session (dir name cwd &rest fields)
+  "Write Codex session NAME in DIR/2026/12/20, started in CWD; FIELDS
+override its originator and thread_source."
+  (let ((day (expand-file-name "2026/12/20" dir)))
+    (make-directory day t)
+    (with-temp-file (expand-file-name name day)
+      (insert (json-encode
+               `((type . "session_meta")
+                 (payload . ((cwd . ,cwd)
+                             (originator . ,(or (plist-get fields :originator) "codex-tui"))
+                             (thread_source . ,(or (plist-get fields :thread-source) "user"))
+                             (source . "vscode")))))
+              "\n{\"type\":\"event_msg\"}\n"))))
+
+(ert-deftest my/project-agent-command-resumes ()
+  "pi continues always, starting anew when it has nothing to continue;
+Codex resumes only an interactive session of this project, since without
+one `codex resume --last' exits at once."
+  (let* ((my/codex-sessions-dir (make-temp-file "codex-sessions" t))
+         (root "/tmp/proj/"))
+    (unwind-protect
+        (progn
+          (should (equal (my/project-agent-command "pi" root) "pi --continue"))
+          (should (equal (my/project-agent-command "pi-local" root) "pi-local --continue"))
+          (should (equal (my/project-agent-command "aider" root) "aider"))
+          (should (equal (my/project-agent-command "codex" root) "codex"))
+          ;; A helper's codex exec, a subagent, another project: none counts
+          (my/test-codex-session my/codex-sessions-dir "rollout-1.jsonl" "/tmp/proj"
+                                 :originator "codex_exec")
+          (my/test-codex-session my/codex-sessions-dir "rollout-2.jsonl" "/tmp/proj"
+                                 :thread-source "subagent")
+          (my/test-codex-session my/codex-sessions-dir "rollout-3.jsonl" "/tmp/other")
+          (should (equal (my/project-agent-command "codex" root) "codex"))
+          (my/test-codex-session my/codex-sessions-dir "rollout-4.jsonl" "/tmp/proj")
+          (should (equal (my/project-agent-command "codex" root) "codex resume --last")))
+      (delete-directory my/codex-sessions-dir t))))
+
+(ert-deftest my/codex-has-session-skips-an-unreadable-one ()
+  "A session file it can't read is said, and the others still count."
+  (let* ((my/codex-sessions-dir (make-temp-file "codex-sessions" t))
+         (warned nil))
+    (unwind-protect
+        (cl-letf (((symbol-function 'display-warning)
+                   (lambda (_type message &rest _) (push message warned))))
+          (my/test-codex-session my/codex-sessions-dir "rollout-1.jsonl" "/tmp/proj")
+          (with-temp-file (expand-file-name "2026/12/20/rollout-2.jsonl" my/codex-sessions-dir)
+            (insert "not json\n"))
+          (should (my/codex-has-session-p "/tmp/proj/"))
+          (should (string-match-p "rollout-2.jsonl" (car warned))))
+      (delete-directory my/codex-sessions-dir t))))
+
+(ert-deftest my/project-show-agent-runs-its-command ()
+  (let (opened)
+    (cl-letf (((symbol-function 'my/project-ghostel)
+               (lambda (name &optional command) (push (list name command) opened)))
+              ((symbol-function 'project-current) (lambda (&rest _) '(transient . "/tmp/proj/")))
+              ((symbol-function 'project-root) (lambda (_) "/tmp/proj/")))
+      (my/project-show-agent "pi-local")
+      (should (equal (car opened) '("pi-local" "pi-local --continue"))))))
+
+;;; Saved with the session, back with C-c w l
+
+;; ghostel itself isn't loaded here: its mode, reduced to a name
+(unless (fboundp 'ghostel-mode)
+  (define-derived-mode ghostel-mode fundamental-mode "ghostel"))
+
+(ert-deftest my/terminals-session-save ()
+  (let ((terminal (get-buffer-create "proj :: pi-local"))
+        (file (get-buffer-create "notes.txt")))
+    (unwind-protect
+        (progn
+          (with-current-buffer terminal
+            (ghostel-mode)
+            (setq default-directory "/tmp/proj/"))
+          (should (equal (my/terminals-session-save terminal)
+                         '(my/terminal "proj :: pi-local" "/tmp/proj/")))
+          (should-not (my/terminals-session-save file)))
+      (kill-buffer terminal)
+      (kill-buffer file))))
+
+(ert-deftest my/terminals-session-load ()
+  "Each terminal comes back by its name's role, an agent on its last
+session; one still open stays as it is; other records are left to
+persp-mode."
+  (let ((my/project-agents '("claude" "pi-local" "pi" "codex"))
+        opened claude-in ssh-to)
+    (cl-letf (((symbol-function 'my/ghostel-terminal)
+               (lambda (dir buffer &optional command)
+                 (push (list dir buffer command) opened)
+                 (get-buffer-create buffer)))
+              ((symbol-function 'my/ssh-terminal)
+               (lambda (host)
+                 (setq ssh-to host)
+                 (get-buffer-create (format "%s :: ssh" host))))
+              ((symbol-function 'my/project-claude-ide)
+               (lambda ()
+                 (setq claude-in default-directory)
+                 (switch-to-buffer (get-buffer-create "proj :: claude-ide"))))
+              ((symbol-function 'my/project-agent-command)
+               (lambda (agent root) (format "%s resumed in %s" agent root))))
+      (unwind-protect
+          (progn
+            (should (bufferp (my/terminals-session-load
+                              '(my/terminal "proj :: pi" "/tmp/proj/"))))
+            (should (equal (car opened)
+                           '("/tmp/proj/" "proj :: pi" "pi resumed in /tmp/proj/")))
+            (should (eq (my/terminals-session-load '(my/terminal "box :: ssh" "~/"))
+                        (get-buffer "box :: ssh")))
+            (should (equal ssh-to "box"))
+            (my/terminals-session-load '(my/terminal "proj :: shell" "/tmp/proj/"))
+            (should (equal (car opened) '("/tmp/proj/" "proj :: shell" nil)))
+            (my/terminals-session-load '(my/terminal "proj :: term-2" "/tmp/proj/"))
+            (should (equal (car opened) '("/tmp/proj/" "proj :: term-2" nil)))
+            ;; Open already: kept, not opened again
+            (let ((count (length opened)))
+              (should (eq (my/terminals-session-load
+                           '(my/terminal "proj :: shell" "/tmp/proj/"))
+                          (get-buffer "proj :: shell")))
+              (should (= (length opened) count)))
+            (should (eq (my/terminals-session-load
+                         '(my/terminal "proj :: claude-ide" "/tmp/proj/"))
+                        (get-buffer "proj :: claude-ide")))
+            (should (equal claude-in "/tmp/proj/"))
+            ;; A second, named Claude is started by hand
+            (should-not (my/terminals-session-load
+                         '(my/terminal "proj :: claude-ide:review" "/tmp/proj/")))
+            (should-not (my/terminals-session-load '(def-buffer "notes.txt" nil text-mode))))
+        (dolist (name '("proj :: pi" "box :: ssh" "proj :: shell" "proj :: term-2"
+                        "proj :: claude-ide"))
+          (when (get-buffer name) (kill-buffer name)))))))
+
+(ert-deftest my/terminals-session-on-persp ()
+  "Hooked into persp-mode's saving and loading, before its own defaults."
+  (defvar persp-save-buffer-functions (list #'ignore))
+  (defvar persp-load-buffer-functions (list #'ignore))
+  (provide 'persp-mode)
+  (should (eq (car persp-save-buffer-functions) #'my/terminals-session-save))
+  (should (eq (car persp-load-buffer-functions) #'my/terminals-session-load)))

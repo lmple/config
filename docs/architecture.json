@@ -1,7 +1,7 @@
 {
   "project": "config",
-  "commit": "b2000131870ce1414b003041874200e19ce2cc26",
-  "summary": "One person's machine, as code: the Hyprland desktop, the terminal (Ghostty, zellij, zsh), Doom Emacs as the place where code, notes and coding agents meet, the agents' own setup (Claude Code and pi, cloud or local), and one palette that colours all of it. install.sh links it into ~, deps.sh installs what it needs.",
+  "commit": "37a438c617fc263106e76ea4277d9d6916238552",
+  "summary": "One person's machine, as code: the Hyprland desktop, the terminal (Ghostty, zsh), Doom Emacs as the place where code, notes and coding agents meet, the agents' own setup (Claude Code and pi, cloud or local), and one palette that colours all of it. install.sh links it into ~, deps.sh installs what it needs.",
   "components": [
     {
       "id": "setup",
@@ -18,6 +18,16 @@
           "id": "deps",
           "path": "deps.sh",
           "role": "Installs packages, agents and tools per distro; registers the MCP servers"
+        },
+        {
+          "id": "merge-toml",
+          "path": "agents/merge_toml.py",
+          "role": "Merges shared settings into a TOML config the app writes to as well (Codex's)"
+        },
+        {
+          "id": "check",
+          "path": "check.sh",
+          "role": "Runs every check of the repo in parallel, the failures' output after"
         }
       ]
     },
@@ -46,7 +56,7 @@
     {
       "id": "desktop",
       "name": "Desktop",
-      "role": "The Hyprland session: windows, bar, notifications, login",
+      "role": "The Hyprland session and Firefox: windows, bar, notifications, login, browser",
       "entry": true,
       "modules": [
         {
@@ -68,13 +78,18 @@
           "id": "greetd",
           "path": "greetd",
           "role": "The login screen"
+        },
+        {
+          "id": "firefox",
+          "path": "firefox",
+          "role": "Firefox's preferences (user.js), policies (capture bookmarks) and profile lookup"
         }
       ]
     },
     {
       "id": "terminal",
       "name": "Terminal",
-      "role": "Ghostty, the shell and its prompt, zellij's layout",
+      "role": "Ghostty, the shell and its prompt",
       "modules": [
         {
           "id": "ghostty",
@@ -84,12 +99,7 @@
         {
           "id": "zshrc",
           "path": "zshrc",
-          "role": "The shell: attaches zellij, aliases like pi-local"
-        },
-        {
-          "id": "zellij",
-          "path": "zellij",
-          "role": "zellij's keys and URL picker"
+          "role": "The shell: runs an Emacs terminal's command, aliases like pi-local"
         },
         {
           "id": "prompt",
@@ -125,6 +135,11 @@
           "role": "Font, padding, mode line"
         },
         {
+          "id": "alerts",
+          "path": "doom/lisp/alerts.el",
+          "role": "Desktop alerts per system: an agent waiting, Elisp to approve"
+        },
+        {
           "id": "themes",
           "path": "doom/themes",
           "role": "One theme per palette, generated"
@@ -148,33 +163,53 @@
           "id": "lang-lean",
           "path": "doom/lisp/lang-lean.el",
           "role": "Lean 4"
+        },
+        {
+          "id": "notes",
+          "path": "doom/lisp/notes.el",
+          "role": "The second brain: org-roam notes, daily notes, capture, one agenda"
+        },
+        {
+          "id": "backup",
+          "path": "systemd/org-backup.sh",
+          "role": "Commits ~/org and pushes it to its own remote, hourly"
+        },
+        {
+          "id": "org-protocol",
+          "path": "doom/org-protocol.desktop",
+          "role": "Hands org-protocol links to the Emacs daemon"
         }
       ]
     },
     {
       "id": "emacs-agents",
       "name": "Emacs × agents",
-      "role": "Terminals, the agents list and the project map inside Emacs",
+      "role": "Terminals, the agents list, plan usage, reviews and the project map inside Emacs",
       "modules": [
         {
           "id": "terminals",
           "path": "doom/lisp/terminals.el",
-          "role": "Project terminals, each in its own zellij session; Claude in a buffer"
+          "role": "Project terminals as ghostel buffers; Claude in a buffer; agents back on their last session"
         },
         {
           "id": "agents",
           "path": "doom/lisp/agents.el",
-          "role": "C-c o a: every agent, its state, RET to jump"
+          "role": "C-c o a: every agent, its state, each project's git status; RET to jump or review"
         },
         {
-          "id": "agents-sh",
-          "path": "doom/agents.sh",
-          "role": "Finds agents in zellij by their process"
+          "id": "quota",
+          "path": "doom/lisp/agent-quota.el",
+          "role": "Each plan's usage, in the agents list and the mode line; a popup at 90%"
         },
         {
           "id": "helpers",
           "path": "doom/lisp/agent-helpers.el",
-          "role": "Delivers helpers' reports to the agent that asked"
+          "role": "Runs the helpers, stopped with their workspace; delivers their reports, and reviews, into an agent's input"
+        },
+        {
+          "id": "review",
+          "path": "doom/lisp/agent-review.el",
+          "role": "Comments on magit diff lines, sent to an agent as one review"
         },
         {
           "id": "project-map",
@@ -207,6 +242,11 @@
           "id": "notes-search",
           "path": "doom/lisp/notes-search.el",
           "role": "Search the notes by meaning"
+        },
+        {
+          "id": "notes-tools",
+          "path": "doom/lisp/notes-tools.el",
+          "role": "gptel writes notes; the notes' search for MCP clients, where allowed"
         },
         {
           "id": "emacs-tools",
@@ -243,7 +283,12 @@
         {
           "id": "hooks",
           "path": "agents/hooks",
-          "role": "Keep Claude out of secrets; rtk's rewrite"
+          "role": "Keep Claude out of secrets, ask before git push; rtk's rewrite"
+        },
+        {
+          "id": "codex",
+          "path": "agents/codex",
+          "role": "Codex's shared settings: sandbox deny rules, a read-only profile, no telemetry, its hooks"
         },
         {
           "id": "subagents",
@@ -253,12 +298,12 @@
         {
           "id": "helper",
           "path": "agents/agent-helper",
-          "role": "Hands a task to a helper agent in zellij"
+          "role": "Hands a task to a helper agent, which Emacs runs"
         },
         {
           "id": "statusline",
           "path": "agents/statusline.sh",
-          "role": "Claude Code's status line"
+          "role": "Claude Code's status line; keeps the plan's usage for Emacs"
         },
         {
           "id": "skills",
@@ -276,6 +321,11 @@
           "id": "models",
           "path": "pi/models.json",
           "role": "The models pi may use"
+        },
+        {
+          "id": "settings",
+          "path": "pi/settings.json",
+          "role": "What every machine shares: compaction for the local models"
         },
         {
           "id": "extensions",
@@ -332,14 +382,8 @@
       ]
     },
     {
-      "id": "zellij",
-      "name": "zellij",
-      "role": "Terminal sessions that outlive their window",
-      "external": true
-    },
-    {
       "id": "agent-clis",
-      "name": "Claude Code & pi",
+      "name": "Claude Code, pi & Codex",
       "role": "The coding agents' programs",
       "external": true
     }
@@ -349,35 +393,35 @@
       "from": "setup/install",
       "to": "emacs/config",
       "kind": "data",
-      "evidence": "install.sh:31",
+      "evidence": "install.sh:50",
       "label": "links ~/.config/doom"
     },
     {
       "from": "setup/install",
       "to": "agents/rules",
       "kind": "data",
-      "evidence": "install.sh:65",
+      "evidence": "install.sh:113",
       "label": "links the agents' setup"
     },
     {
       "from": "setup/install",
       "to": "pi",
       "kind": "data",
-      "evidence": "install.sh:45",
+      "evidence": "install.sh:82",
       "label": "links ~/.config/pi"
     },
     {
       "from": "setup/install",
       "to": "theme/build",
       "kind": "calls",
-      "evidence": "install.sh:99",
+      "evidence": "install.sh:150",
       "label": "builds the theme"
     },
     {
       "from": "setup/deps",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "deps.sh:268",
+      "evidence": "deps.sh:274",
       "label": "registers Emacs's MCP server"
     },
     {
@@ -417,28 +461,28 @@
       "from": "theme/build",
       "to": "terminal/ghostty",
       "kind": "data",
-      "evidence": "theme/build.py:705",
+      "evidence": "theme/build.py:637",
       "label": "colours"
     },
     {
       "from": "theme/build",
       "to": "desktop/waybar",
       "kind": "data",
-      "evidence": "theme/build.py:709",
+      "evidence": "theme/build.py:640",
       "label": "colours"
     },
     {
       "from": "theme/build",
       "to": "desktop/hyprland",
       "kind": "data",
-      "evidence": "theme/build.py:711",
+      "evidence": "theme/build.py:642",
       "label": "colours"
     },
     {
       "from": "theme/build",
       "to": "emacs/themes",
       "kind": "data",
-      "evidence": "theme/build.py:759",
+      "evidence": "theme/build.py:691",
       "label": "a theme per palette"
     },
     {
@@ -452,20 +496,13 @@
       "from": "emacs/config",
       "to": "emacs-agents/terminals",
       "kind": "imports",
-      "evidence": "doom/config.el:124"
+      "evidence": "doom/config.el:143"
     },
     {
       "from": "emacs/config",
       "to": "emacs-llm/llm",
       "kind": "imports",
-      "evidence": "doom/config.el:137"
-    },
-    {
-      "from": "terminal/zshrc",
-      "to": "zellij",
-      "kind": "calls",
-      "evidence": "zshrc:203",
-      "label": "attaches main"
+      "evidence": "doom/config.el:160"
     },
     {
       "from": "terminal/zshrc",
@@ -478,28 +515,15 @@
       "from": "emacs-agents/terminals",
       "to": "terminal/zshrc",
       "kind": "calls",
-      "evidence": "doom/lisp/terminals.el:198",
-      "label": "a zellij session per terminal"
+      "evidence": "doom/lisp/terminals.el:148",
+      "label": "the command to run"
     },
     {
       "from": "emacs-agents/terminals",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "doom/lisp/terminals.el:398",
+      "evidence": "doom/lisp/terminals.el:366",
       "label": "Claude in a buffer"
-    },
-    {
-      "from": "emacs-agents/agents",
-      "to": "emacs-agents/agents-sh",
-      "kind": "calls",
-      "evidence": "doom/lisp/agents.el:452"
-    },
-    {
-      "from": "emacs-agents/agents-sh",
-      "to": "zellij",
-      "kind": "calls",
-      "evidence": "doom/agents.sh:49",
-      "label": "lists panes"
     },
     {
       "from": "emacs-agents/project-map",
@@ -510,37 +534,44 @@
     },
     {
       "from": "agents/helper",
-      "to": "zellij",
-      "kind": "calls",
-      "evidence": "agents/agent-helper:87",
-      "label": "a pane per helper"
-    },
-    {
-      "from": "agents/helper",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "agents/agent-helper:137",
+      "evidence": "agents/agent-helper:101",
       "label": "runs headless"
     },
     {
       "from": "agents/helper",
       "to": "emacs-agents/helpers",
+      "kind": "calls",
+      "evidence": "agents/agent-helper:84",
+      "label": "asks Emacs to run it"
+    },
+    {
+      "from": "emacs-agents/helpers",
+      "to": "agents/helper",
+      "kind": "calls",
+      "evidence": "doom/lisp/agent-helpers.el:389",
+      "label": "runs it as a process"
+    },
+    {
+      "from": "agents/helper",
+      "to": "emacs-agents/helpers",
       "kind": "data",
-      "evidence": "agents/agent-helper:179",
+      "evidence": "agents/agent-helper:154",
       "label": "reports in done/"
     },
     {
       "from": "agents/settings",
       "to": "agents/hooks",
       "kind": "events",
-      "evidence": "agents/claude-settings.json:23",
+      "evidence": "agents/claude-settings.json:27",
       "label": "PreToolUse"
     },
     {
       "from": "agent-clis",
       "to": "emacs-llm/emacs-tools",
       "kind": "calls",
-      "evidence": "doom/lisp/emacs-tools.el:329",
+      "evidence": "doom/lisp/emacs-tools.el:333",
       "label": "MCP tools"
     },
     {
@@ -573,7 +604,7 @@
       "from": "pi/local",
       "to": "local-llm/chat",
       "kind": "calls",
-      "evidence": "pi/local.sh:92"
+      "evidence": "pi/local.sh:94"
     },
     {
       "from": "pi/local",
@@ -588,6 +619,172 @@
       "kind": "events",
       "evidence": "pi/extensions/status.ts:36",
       "label": "OSC 7501 status"
+    },
+    {
+      "from": "setup/install",
+      "to": "pi/settings",
+      "kind": "data",
+      "evidence": "install.sh:105",
+      "label": "merged into each machine's"
+    },
+    {
+      "from": "setup/install",
+      "to": "emacs/backup",
+      "kind": "data",
+      "evidence": "install.sh:64",
+      "label": "links the script and timer"
+    },
+    {
+      "from": "emacs/config",
+      "to": "emacs/notes",
+      "kind": "imports",
+      "evidence": "doom/config.el:157"
+    },
+    {
+      "from": "emacs-llm/notes-tools",
+      "to": "emacs/notes",
+      "kind": "data",
+      "evidence": "doom/lisp/notes-tools.el:24",
+      "label": "writes today's note"
+    },
+    {
+      "from": "emacs-llm/emacs-tools",
+      "to": "emacs-llm/notes-tools",
+      "kind": "imports",
+      "evidence": "doom/lisp/emacs-tools.el:344",
+      "label": "notes search, where allowed"
+    },
+    {
+      "from": "emacs-agents/review",
+      "to": "emacs-agents/agents",
+      "kind": "calls",
+      "evidence": "doom/lisp/agent-review.el:367",
+      "label": "the agents in the repo"
+    },
+    {
+      "from": "emacs-agents/review",
+      "to": "emacs-agents/helpers",
+      "kind": "calls",
+      "evidence": "doom/lisp/agent-review.el:420",
+      "label": "pastes the review"
+    },
+    {
+      "from": "setup/install",
+      "to": "setup/merge-toml",
+      "kind": "calls",
+      "evidence": "install.sh:96",
+      "label": "merge_toml"
+    },
+    {
+      "from": "setup/install",
+      "to": "agents/codex",
+      "kind": "data",
+      "evidence": "install.sh:165",
+      "label": "merged into ~/.codex/config.toml"
+    },
+    {
+      "from": "setup/deps",
+      "to": "agent-clis",
+      "kind": "calls",
+      "evidence": "deps.sh:255",
+      "label": "installs Codex"
+    },
+    {
+      "from": "agents/codex",
+      "to": "agents/hooks",
+      "kind": "events",
+      "evidence": "agents/codex/hooks.json:9",
+      "label": "PreToolUse, status events"
+    },
+    {
+      "from": "agents/hooks",
+      "to": "emacs-agents/agents",
+      "kind": "events",
+      "evidence": "agents/hooks/codex-status.sh:49",
+      "label": "Codex's status (OSC 7501)"
+    },
+    {
+      "from": "setup/install",
+      "to": "desktop/firefox",
+      "kind": "data",
+      "evidence": "install.sh:75",
+      "label": "user.js in the profile in use"
+    },
+    {
+      "from": "setup/deps",
+      "to": "desktop/firefox",
+      "kind": "data",
+      "evidence": "deps.sh:353",
+      "label": "policies in /etc"
+    },
+    {
+      "from": "setup/install",
+      "to": "emacs/org-protocol",
+      "kind": "data",
+      "evidence": "install.sh:69",
+      "label": "the org-protocol handler"
+    },
+    {
+      "from": "desktop/firefox",
+      "to": "emacs/org-protocol",
+      "kind": "events",
+      "evidence": "firefox/policies.json:11",
+      "label": "org-protocol links"
+    },
+    {
+      "from": "emacs/org-protocol",
+      "to": "emacs/notes",
+      "kind": "calls",
+      "evidence": "doom/lisp/notes.el:120",
+      "label": "roam-note, roam-today"
+    },
+    {
+      "from": "emacs/config",
+      "to": "emacs/alerts",
+      "kind": "imports",
+      "evidence": "doom/config.el:142"
+    },
+    {
+      "from": "emacs-llm/emacs-tools",
+      "to": "emacs/alerts",
+      "kind": "calls",
+      "evidence": "doom/lisp/emacs-tools.el:215",
+      "label": "the approval popup"
+    },
+    {
+      "from": "emacs/alerts",
+      "to": "desktop/mako",
+      "kind": "calls",
+      "evidence": "doom/lisp/alerts.el:56",
+      "label": "notifications over D-Bus"
+    },
+    {
+      "from": "agents/statusline",
+      "to": "emacs-agents/quota",
+      "kind": "data",
+      "evidence": "agents/statusline.sh:44",
+      "label": "Claude's plan usage"
+    },
+    {
+      "from": "agent-clis",
+      "to": "emacs-agents/quota",
+      "kind": "data",
+      "evidence": "doom/lisp/agent-quota.el:89",
+      "label": "Codex's limits, in its sessions"
+    },
+    {
+      "from": "emacs-agents/quota",
+      "to": "emacs-agents/agents",
+      "kind": "calls",
+      "evidence": "doom/lisp/agent-quota.el:190",
+      "label": "a line under the summary"
+    },
+    {
+      "from": "emacs-agents/quota",
+      "to": "desktop/mako",
+      "kind": "calls",
+      "evidence": "doom/lisp/agent-quota.el:175",
+      "label": "the 90% popup"
     }
   ]
 }

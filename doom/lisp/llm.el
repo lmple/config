@@ -92,7 +92,7 @@ always shows what the server offers; does nothing if the server is down."
 
 (after! gptel
   ;; Until the server answers, assume the home preset, so gptel still loads.
-  (setq gptel-backend (my/gptel-llama-backend '(gemma-4-12b))
-        gptel-model 'gemma-4-12b)
+  (setq gptel-backend (my/gptel-llama-backend '(gemma-4-26b-a4b))
+        gptel-model 'gemma-4-26b-a4b)
   (my/gptel-llama-sync-models)
   (advice-add 'gptel-menu :before #'my/gptel-llama-sync-models))

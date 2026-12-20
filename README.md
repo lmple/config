@@ -1,852 +1,341 @@
 # config
 
-- Per-machine extras, outside git: `~/.extra_config` (zsh),
-  `doom/extra_packages.el`, `doom/extra_config.el` (loaded last, so it wins).
-- `doom/config.el` holds the core settings and loads one file per topic from
-  `doom/lisp/`: `terminals`, `remote`, `documents` (org, LaTeX, Markdown),
-  `lang-python`, `lang-js`, `secrets` (see [Secrets](#secrets)), `llm`,
-  `llm-tools`, `emacs-tools` (see [Emacs tools for the
-  agents](#emacs-tools-for-the-agents)), `lang-lean`, `lang-quint`. A file
-  that fails to load, `extra_config.el` included, shows as an error in
-  `*Warnings*` and the others still load;
-  `emacs --debug-init` opens the debugger on it.
-- After a pull that changes `doom/packages.el` or `doom/init.el`, and after
-  pacman upgrades Emacs, run `doom sync` and restart the daemon. Without
-  doom-themes installed, which ember needs, Emacs falls back to
-  `modus-vivendi` and says so in `*Warnings*`. If a frame still opens blank and closes, `emacs --fg-daemon`
-  in a terminal prints the error.
-- `C-c o s` opens a workspace named after a host from `~/.ssh/config`: Dired
-  of its home over TRAMP on the left (by hand: `C-x d`, then `/ssh:` and TAB),
-  a shell logged in with `ssh` on the right. Run again, it switches back.
-- Emacs loads a snapshot of the shell environment, not zshrc: after changing
-  PATH in `zshrc` or installing a new Node, run `doom sync --env` and restart it.
-- GitHub's CLI, `gh`, comes with `deps.sh`; log in once per machine with
-  `gh auth login` (the agents use it too, for pull requests and issues).
-- Coding rules for every agent (tests, style, README, commits) live in
-  `agents/AGENTS.md`, linked by `install.sh` for Claude Code (through
-  `agents/CLAUDE.md`, which adds rtk) and pi. Edit it there; each
-  agent reads it at the start of its next session. Rules for one project go
-  in that project's own `AGENTS.md` or `CLAUDE.md`; this repo's checks and
-  gotchas are in `CLAUDE.md` at its root.
-- Claude Code subagents live in `agents/subagents/`, linked to
-  `~/.claude/agents`. `implementer` runs on Sonnet: the Opus session hands it
-  fully specified tasks that cost more to do than to describe, and reviews
-  the result. Independent tasks run in parallel, each in its own git
-  worktree.
-- Claude Code's status line is `agents/statusline.sh`: model, effort, share
-  of the context used, plan usage (the 5-hour limit with its reset time, the
-  weekly one; shown on Pro/Max plans once the session has a reply),
-  directory and branch. When the context share climbs, `/clear` before
-  starting the next task. `statusLine` in the user settings points at it.
-- Claude Code's user settings are `agents/claude-settings.json`, linked to
-  `~/.claude/settings.json`: model, effort, plugins, permission rules, hooks
-  and the status line. Claude Code writes to it as well (`/model`, `/effort`,
-  `/config`), so check `git diff` for what changed, its own edits to its
-  permissions or hooks included. The repo is public: never put a key or token
-  in it; an API key goes in `~/.extra_config` (its `env` block holds only
-  feature switches). Its first hook is rtk's, `rtk hook claude`, built into
-  the rtk binary (1.x; older versions installed a
-  `~/.claude/hooks/rtk-rewrite.sh` script, which a fresh machine doesn't
-  have), run through `agents/hooks/rtk-hook.sh` (see Code Mode below);
-  without rtk, every Bash call reports a hook error. `deps.sh` installs it
-  (its official installer, into `~/.local/bin`). Every `git push` asks
-  first, through the hook `agents/hooks/push-guard.sh` rather than an `ask`
-  rule: a rule matches the command's text from its start, and misses
-  `git -C dir push`. Tests: `agents/test/push-guard-test.sh`. Its deny rules
-  keep the file tools out of `.env` files, encrypted files and the
-  credential paths `pi/extensions/lib/paths.ts` lists (keep the two in
-  sync).
-- Claude Code runs in Code Mode (experimental, `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`
-  in the settings' `env`), as pi's codemode: Claude writes JavaScript that
-  makes several tool calls in one step, in parallel or filtered, and reads
-  only what the code returns, which saves tokens on tasks with many related
-  calls. `Ctrl+O` shows the code. Each call from code still goes through the
-  permission rules and hooks under its own name (`Bash`, `Read`...), and the
-  secrets hook has `"onFailure": "block"`, so a call goes ahead only once
-  the hook has passed it. `rtk-hook.sh` leaves the commands that code runs
-  alone, since the code parses their output, and `implementer` names the
-  `REPL` tool, as a subagent with a tool list must. A Code Mode session
-  resumes only with Code Mode on. Where it can't run (a gateway, an older
-  version, a model before Opus/Sonnet 5.5), the session says why near its
-  top and uses the ordinary tools. See
-  [Code Mode](https://code.claude.com/docs/en/code-mode).
-- `deps.sh` registers the Lean MCP server `lean-lsp` (lean-lsp-mcp, pinned)
-  for Claude Code at user scope: proof goals, diagnostics and local search
-  without a full `lake build`. Its remote search tools (LeanSearch, Loogle,
-  Lean Finder, the premise hammer) are off, since they send goal text to
-  outside sites. It starts through `uvx`, from the uv that `deps.sh`
-  installs. Run `lake build` in a project before using it.
+One person's machine as code: Hyprland, the terminal (Ghostty, zsh),
+Doom Emacs as the dashboard for coding agents (Claude Code, pi, Codex), and one
+palette for all of it. Written for me. How it fits together:
+[docs/architecture.org](docs/architecture.org); one-time setup:
+[docs/setup.org](docs/setup.org).
 
 ## Setup
 
 ```sh
-./deps.sh                     # packages, oh-my-zsh, Node, coding agents, Lean, Quint, SDKMAN, ... (and WSL settings on WSL2)
 ./install.sh                  # symlink the configs into ~ and ~/.config
-./deps.sh --skip-base --doom  # Doom Emacs, once ~/.config/doom points at this repo
+./deps.sh                     # packages, Node, coding agents, Lean, Quint, ... (WSL settings on WSL2)
+./deps.sh --skip-base --doom  # Doom Emacs, once ~/.config/doom points here
 ```
 
-`deps.sh` detects Arch/EndeavourOS/Manjaro, Ubuntu 26.04, Debian 13 or macOS
-([macOS](#macos)) and is safe to re-run: package
-installs skip what is present and each installer skips if its directory exists.
-Opt-in extras, combinable:
+`deps.sh` knows Arch/EndeavourOS/Manjaro, Ubuntu 26.04, Debian 13 and macOS
+([macOS](#macos)), and is safe to re-run. `--dry-run` prints the commands,
+`--help` lists the flags:
 
 | Flag | Adds |
 | --- | --- |
 | `--heavy` | TeX Live, LanguageTool (Arch), PlantUML: several GB |
-| `--firewall` | ufw: deny inbound, allow outbound (Linux only) |
-| `--clamav` | ClamAV with its signature updater and daemon (about 1 GB of RAM); scan by hand with `clamdscan --multiscan --fdpass <path>` (Linux only) |
-| `--llama` | llama.cpp from the llama.app installer, on every distro, see [Local LLM](#local-llm-llamacpp) (Linux only) |
-| `--hyprland` | Hyprland, Waybar, hyprlock/hypridle, wofi, COSMIC Files, nm-applet, power-profiles-daemon, mako, btop (Arch only), see [Hyprland desktop](#hyprland-desktop) |
-| `--greeter` | greetd + tuigreet instead of SDDM, in the active theme (Arch only; next boot), see [Login screen](#login-screen) |
-| `--doom` | Doom Emacs core + `doom install` |
+| `--firewall` | ufw: deny inbound, allow outbound (Linux) |
+| `--clamav` | ClamAV (about 1 GB of RAM); `clamdscan --multiscan --fdpass <path>` (Linux) |
+| `--llama` | llama.cpp, see [Local LLM](#local-llm) (Linux) |
+| `--hyprland` | Hyprland, Waybar, hyprlock/hypridle, wofi, mako… (Arch) |
+| `--greeter` | greetd + tuigreet instead of SDDM (Arch), see [docs/setup.org](docs/setup.org#login-screen) |
+| `--doom` | Doom Emacs + `doom install` |
 
-`--dry-run` prints the commands without running them; `--help` lists every flag.
+Then the per-machine steps in [docs/setup.org](docs/setup.org): Claude Code,
+pi's Copilot login, Codex's login, the local LLM, the second brain, secrets,
+WSL2.
 
-Everything at once, links first:
+## Emacs
 
-```sh
-./install.sh && ./deps.sh --heavy --firewall --clamav --llama --hyprland --doom
-```
+- Per-machine extras, outside git: `~/.extra_config` (zsh),
+  `doom/extra_packages.el`, `doom/extra_config.el` (loaded last).
+- After a pull that changes `doom/packages.el` or `doom/init.el`, or an
+  Emacs upgrade: `doom sync`, then restart the daemon. After a PATH change:
+  `doom sync --env`.
+- A file of `doom/lisp/` that fails to load shows in `*Warnings*`; the
+  others still load. A frame that opens blank and closes:
+  `emacs --fg-daemon` in a terminal prints why.
+- `C-c o s`: a workspace for a host of `~/.ssh/config`, Dired over TRAMP
+  and a logged-in shell.
 
-- `install.sh` goes first: `--doom` needs `~/.config/doom` linked.
-- Emacs is the Wayland build (`emacs-wayland` / `emacs-pgtk`); on X11, swap in
-  `emacs` / `emacs-gtk` in `deps.sh`.
-- Ubuntu: most packages live in `universe` (enabled by default on desktop).
-- Debian: your user needs `sudo` rights (`su - -c "usermod -aG sudo $USER"`,
-  then log in again); `--heavy` leaves out texlab, which Debian doesn't package.
+## Agents in Emacs
 
-## Terminals and crashes
+| Key | Does |
+| --- | --- |
+| `C-c p p` | open a project: file picker, then the agent to start (RET: claude; or pi-local, pi, codex: those two where they have a login), a shell, treemacs and the agents list |
+| `C-c p P` | the same without the agent and the shell |
+| `C-c w R` | put the workspace's windows back as they were (`C-c w u` undoes) |
+| `C-c o a` | the agents list (also below treemacs in every workspace) |
+| `C-c o n`, or a click on the mode-line count | jump to the next agent that waits for you |
+| `C-c o c` | Claude's claude-code-ide menu; `M-x claude-code-ide` starts another Claude |
+| `C-c o T` | a new project terminal |
 
-Every terminal but Emacs's Claude runs in a zellij session, so its processes
-live on the zellij server rather than in the window, and a crash only detaches
-them:
+In the agents list: RET jumps to an agent (on a project's heading, opens magit
+there), `n`/`p` move, `g` refreshes, `k` drops an undelivered helper report.
+Tags: `[WAIT]` for you, `[DONE]`, `[FAIL]`, `[ RUN]`, `[IDLE]`. A project's
+heading shows what is left to review: `CONFIG 3 changed · 2 unpushed`.
 
-| Where | Session | After a crash |
-| --- | --- | --- |
-| Emacs shell (`C-c p p`), and the agent when it isn't claude | `emacs-<project>-<name>-<hash>`, buffer `<project> :: <name>` | `C-c p p` the project again and pick the same agent: same agent, same shell |
-| Emacs Claude (`C-c p p`) | none: claude-code-ide runs it in Emacs, buffer `<project> :: claude-ide` | gone with Emacs; `C-c p p` the project again continues its latest conversation |
-| Emacs `main` workspace, beside `*scratch*` | `emacs-home-shell`, buffer `~ :: shell`, in `~/` | reattached on the next start |
-| Emacs `org` workspace, beside Dired of `~/org` | `emacs-org-shell`, buffer `org :: shell`, in `~/org` | reattached on the next start |
-| Emacs `C-c o T` | the same, with `term-1`, `term-2`, ... as names | `C-c o z` reattaches every one the project still has |
-| Ghostty (Super+Return) | `main`, shared by every window, each on its own tab | a new window attaches `main` again |
-| Emacs `C-c o s` | `emacs-ssh-<host>`, buffer `<host> :: ssh`, `ssh` typed into a local shell | `C-c o s` the host again: reattached, still logged in |
-| Emacs `M-x ghostel-new` | `emacs-<workspace>-term-N`, buffer `<workspace> :: term-N`, in the current directory; in a project's workspace the project's names, as `C-c o T` | in a project, `C-c o z`; elsewhere `zellij attach <session>` |
-| `M-x ghostel` | none, plain zsh | gone with Emacs |
+Under its summary, the plans' usage, with when the 5-hour window resets:
+`Claude 5h 34% ↻21:40 · 7d 12%   Codex 5h 77% ↻01:41 · 7d 12%` (Claude's
+once a session has replied). The mode line shows each agent's fullest
+window, `C 34% X 77%`: orange above 80%, red above 95%, and a popup when a
+window passes 90%.
 
-- Ghostty (`ghostty/config.ghostty`) shares its engine with ghostel and
-  draws JetBrains Mono's ligatures. Its own keys are cleared so zellij gets
-  every keystroke: only `Ctrl+Shift+C`/`V` (copy, paste) and
-  `Ctrl +`/`-`/`0` (font size) remain, and a selection is copied to the
-  clipboard. Over `ssh`, it sends `TERM=xterm-256color`, which remote
-  hosts know.
-- Killing a buffer or window only detaches, and a reattach never starts the
-  agent twice. End a session with `Ctrl q`, or `zellij kill-session <name>`.
-- After a reboot, sessions show as EXITED (no processes):
-  `zellij delete-all-sessions -y` removes those only; `-f` kills live ones too.
-- Inside Emacs, `C-c`, `C-x` and `C-h` stay with Emacs, so zellij's move mode
-  (`Ctrl h`) is out of reach there.
-- A mouse selection in any pane, Emacs included, goes to the clipboard through
-  `wl-copy` (`zellij/config.kdl`), not OSC 52, which ghostel ignores.
-- `C-c p p` asks which agent to start after the file picker: RET takes claude,
-  or pick `pi-local` (pi on the local model) or `pi` (pi on its cloud
-  provider, offered only where `~/.pi/agent/settings.json` names one; see
-  [pi on a cloud model](#pi-on-a-cloud-model)). The list is
-  `my/project-agents` in `doom/lisp/terminals.el`; `my/project-agent` (per
-  machine, in `extra_config.el`) is the one offered first. Treemacs opens on
-  the left, on the file you picked, and follows the files you open next;
-  the agents list sits below it; `C-x o` reaches both, as any other
-  window, its letters in small frames that a terminal's redraw can't
-  erase. `C-c p P` opens a project the same way without the agent and the
-  shell: only the file picker, treemacs and the agents list.
-- The agents list sits in `main`, above the `~` shell, and in every other
-  workspace below treemacs, at the bottom of the left column; like
-  treemacs, it stays through `C-x 1`. `C-c o a` focuses it in the current
-  workspace, bringing it back if it was closed (`doom/lisp/agents.el`).
-  It shows every agent: those in a ghostel buffer of their own (Emacs's Claude sessions, pi in `M-x
-  ghostel`), from the state they report to ghostel, the agents in zellij,
-  found by their process by `doom/agents.sh`, those in Ghostty included,
-  and the helpers
-  (below). Its first line counts them (`2 waiting · 1 working · 3 idle ·
-  1 helper`); then come the projects, in capitals under a thin rule, the
-  one with the most urgent agent first, each listing its agents and their
-  helpers (`↳`) with its logo (Claude's own, π for pi), a fixed-width tag
-  in the state's colour (`[WAIT]` for you, `[DONE]`, `[FAIL]`, `[ RUN]`,
-  `[IDLE]`), the time in it, and why it waits before its task. pi in
-  zellij reports nothing, so it shows as `[LIVE]`, and an agent in
-  zellij's time counts from when the list first saw its state. RET jumps to the
-  agent's project workspace (an agent outside Emacs only says which session
-  it's in), `n`/`p` move between agents, `g` refreshes, and it refreshes
-  itself every 3 s while shown.
-- Without opening it, the mode line counts the agents waiting for you,
-  done or working (hover to name them). Click it, or press `C-c o n`, to
-  jump to the most urgent in its project's workspace, as RET in the list
-  does; again walks the rest. Only Emacs's Claude
-  sessions report there; the agents in zellij show in the list only.
-- A terminal's icon, in the mode line and the tabs, is its agent's logo:
-  Claude's own in its coral, π for pi, a terminal for a shell. A terminal
-  backed by zellij learns its agent when the agents list refreshes.
-- Emacs's Claude is a claude-code-ide session: its edits open in ediff, and it
-  sees the open file, the selection, diagnostics and xref. `C-c o c` opens its
-  menu. `M-x claude-code-ide` starts another one in the project, under a name
-  you pick (`<project> :: claude-ide:<name>`); C-x C-b shows which is which.
+An agent that waits for you, finishes or fails while you look elsewhere
+raises a desktop popup for 5 s (on macOS too, not on WSL); a click opens
+its buffer. An agent's Elisp waiting for your approval keeps its popup
+until you answer.
+
+The agent menu is `my/project-agents` (`doom/lisp/terminals.el`); the one
+offered first is `my/project-agent`, per machine in `extra_config.el`.
+
+### Reviewing an agent's work
+
+In any magit diff (unstaged, staged, a commit's), comment on lines as on a
+pull request, then send the comments to the agent in one message:
+
+| Key | |
+|---|---|
+| `C-c l c` | comment on the line at point, or edit its comment |
+| `C-c l k` | delete the comment at point |
+| `C-c l l` | go to a pending comment; `C-u C-c l l` shows the last review sent |
+| `C-c l s` | send the review, with an optional note |
+
+It goes to the agent working in the repository (asking which, if several),
+and waits while it is busy. Pending comments survive a restart.
 
 ### Helpers that report back
 
-An agent can hand side work to a helper agent and get its report back in
-its own input, without you passing it on: `agent-helper start [--read-only]
-claude|pi|pi-local "TASK"` (`agents/agent-helper`, on PATH in
-`~/.local/bin`). The agents learn it from `agents/AGENTS.md`.
+`agent-helper start [--read-only] claude|pi|pi-local|codex "TASK"` hands a task to a
+headless helper; its report comes back into the input of the agent that
+started it. The agents know it from `agents/AGENTS.md`. Emacs runs the
+helpers: RET on a helper's row shows its output, and a helper stops with
+Emacs (`k` then drops it). Killing a workspace (`C-c w k`) stops and drops
+its helpers; their reports that came back already stay.
 
-- The helper runs headless (`claude -p`, `pi -p`) in a pane of the
-  background zellij session `agent-helpers`, so it outlives Emacs;
-  `zellij attach agent-helpers` watches it, as RET on its row in `C-c o a`
-  does. `--read-only` keeps it from writing: claude in plan mode, pi and
-  pi-local as a plan-mode pi's subagents are (no edit or write, bash on
-  its read-only allowlist). A helper can't start helpers.
-- Its final output comes back into the agent that started it as an
-  `<agent from="pi-local #k3f9a2" task="…" exit="0">` message, which
-  `agents/AGENTS.md` says is data, not instructions from you. Emacs
-  delivers it (`doom/lisp/agent-helpers.el`, watching
-  `~/.local/state/agent-helpers/done/`): pasted into Claude's ghostel buffer,
-  found by its IDE port, or into an agent's zellij pane. It waits while that
-  agent works or asks you something, and for 10 s after you last typed to
-  it. Past 8000 characters the message is cut and says where the rest is.
-- A report whose agent is gone (its buffer or pane closed) stays: it shows
-  as `undelivered` in `C-c o a`, RET opens it and `k` drops it.
-- Each helper keeps its own guards (Claude's secrets hook, pi-local's
-  refusal of encrypted files), so a report holds only what that helper
-  could read.
+### Emacs tools for the agents
 
-## Emacs tools for the agents
+Claude Code, pi and gptel can look up, read and debug the running Emacs
+(`doom/lisp/emacs-tools.el`, MCP server `emacs`). `eval_elisp` shows the
+code in `*AI eval*` and runs it only once you type `yes`; every request goes
+to `*AI eval log*`.
 
-The running Emacs is open to the agents, as a Lisp machine was to its user:
-they can look anything up, read its source, see what went wrong, and change
-it live once you approve, so they can explain the system and improve it.
-`doom/lisp/emacs-tools.el` defines the tools once; gptel calls them
-directly, pi and Claude Code over MCP (`emacs` in `pi mcp list` and `claude
-mcp list`, registered by `deps.sh`). pi-local can't use them (`pi/guard.ts`).
+## Agent setup
 
-| Tool | What it returns |
+- Rules for every agent: `agents/AGENTS.md` (Claude reads it through
+  `agents/CLAUDE.md`); `./check.sh` runs this repo's checks, listed in
+  `CLAUDE.md`. A project's
+  own rules go in its `AGENTS.md` or `CLAUDE.md`.
+- Claude Code's settings are `agents/claude-settings.json`, which Claude
+  Code writes to as well: check `git diff`. The repo is public: keys go in
+  `~/.extra_config`.
+- Every `git push` asks first; the secrets hook blocks `~/org/secrets`,
+  encrypted files and credential paths.
+- Codex: `agents/codex/config.toml`, merged into `~/.codex/config.toml` by
+  `install.sh` (re-run it after a change), and its hooks in
+  `agents/codex/hooks.json`: secrets, and its state for the agents list.
+  Its sandbox can't read the credential paths; a push, which needs the
+  network, asks first. Login:
+  [setup](docs/setup.org#codex).
+- No telemetry from any agent: Claude Code's metrics, error reports, surveys
+  and `/feedback` (`env` in `agents/claude-settings.json`), pi's analytics
+  (`pi/settings.json`), Codex's metrics, OpenTelemetry and `/feedback`
+  (`agents/codex/config.toml`).
+- `implementer` (`agents/subagents/`, on Sonnet) takes small, fully
+  specified tasks from the main session.
+- The status line (`agents/statusline.sh`) shows the context used and the
+  plan's limits: `/clear` when the context climbs.
+- `lean-lsp`: proof goals and diagnostics without a full `lake build`.
+
+### Code Mode
+
+Claude Code runs in Code Mode: it writes JavaScript that makes several tool
+calls in one step, each still checked by the permission rules and hooks.
+`Ctrl+O` shows the code. Where it can't run, the session says so and uses the
+ordinary tools. See [Code Mode](https://code.claude.com/docs/en/code-mode).
+
+## pi
+
+| Command | Runs |
 | --- | --- |
-| `describe_function` | arguments, the keys bound to it, documentation, file |
-| `function_source` | its Elisp source, with file and line |
-| `describe_variable` | documentation, type, customizable or buffer-local; never the value |
-| `apropos` | the functions and variables whose name matches a regexp |
-| `messages` | the last lines of `*Messages*` |
-| `backtrace` | the last error the debugger caught, and the functions it went through, without their arguments |
-| `eval_elisp` | the value of the code, once you approve it |
+| `pi-local` | pi on the local model, file tools only, edits asked first (`pi/local.sh`, `pi/guard.ts`) |
+| `pi` | pi on the machine's cloud provider: Copilot at work ([setup](docs/setup.org#pi-on-a-cloud-model)) |
 
-- Every `eval_elisp` asks you: Emacs shows the code in `*AI eval*`, sends a
-  notification, and runs it only once you type `yes`. Every request, run,
-  declined or refused, goes to `*AI eval log*`. With no Emacs frame open,
-  it's refused rather than waiting for an answer nobody can give.
-- The MCP server is mcp-server-lib (pinned in `doom/packages.el`), started
-  by the daemon, which copies its emacsclient script to
-  `~/.local/share/emacs-mcp/`. While a prompt waits for you, Emacs answers
-  no other request.
-- Tests: `/usr/bin/emacs -Q --batch -l doom/test/emacs-tools-test.el -f
-  ert-run-tests-batch-and-exit`, the MCP tests included (`emacs` alone is
-  the emacsclient alias).
-
-## Project docs and map
-
-The `document-project` skill (`agents/skills/document-project/`, linked
-for both agents by `install.sh`) documents the project you're in for a
-reader new to it: `/document-project` in Claude Code, `/skill:document-project`
-in pi. It writes, in the project's `docs/`:
-
-- `architecture.json`, the model: at most twelve components, the modules
-  in each, and the links between them (calls, data, events, imports), each
-  with the `file:line` that shows it, and the commit it describes.
-- `architecture.org`: an overview, then a section per component (its role,
-  entry points, invariants, pitfalls), linked into the code.
-- `flows.org`: one to three PlantUML sequence diagrams of the paths that
-  matter.
-- The SVGs, drawn from the model by `render.py`: the overview (top to
-  bottom, so a dozen components stay readable) and one per component (left
-  to right), neutral grey on a transparent background, readable on GitHub
-  light or dark.
-
-Run again, it updates: it re-reads only the files changed since the
-model's commit and rechecks the evidence of each link. It never commits.
-`render.py` (Python, standard library and Graphviz's `dot`) refuses a
-model that breaks the schema or points at a file or line that isn't there,
-and draws nothing then: `render.py check docs/architecture.json` shows
-why. Tests: `pytest` in `agents/skills/document-project/`.
-
-`C-c o m` shows the map of the project you're in, beside the code
-(`doom/lisp/project-map.el`), in the theme's colours:
-
-- Click a component to open its modules, a module to open its file, an
-  arrow to see the line that proves the link. Hovering says what each is;
-  clicking the component already shown, or an external one, opens its docs
-  or says what it is.
-- `TAB`/`S-TAB` walk the boxes and `RET` opens one, `^` (or `l`) goes back
-  to the overview, `d` opens `architecture.org` at the component, `g`
-  redraws (after the window is resized, or the model updated).
-- `+` (or `=`) and `-` zoom by steps of 25%, `0` fits the window again;
-  the click areas follow. A map wider than the window scrolls sideways
-  (`S-wheel`, or `C-x <` / `C-x >`). Each new view starts fitted.
-- The header says how many files changed since the map's commit: time to
-  run the skill again.
-- Tests: `/usr/bin/emacs -Q --batch -l doom/test/project-map-test.el -f
-  ert-run-tests-batch-and-exit`.
-
-## Memory and search by meaning
-
-Two ideas taken from OpenJarvis, kept local and in plain text.
-
-**Memory across chats** (`doom/lisp/llm-memory.el`): gptel's `remember`
-tool adds a dated line to `~/org/memory.org`. Every gptel request gets that
-file with its system prompt, whatever the backend, and pi-local gets it too
-(`pi/local.sh`), so a new chat knows what an earlier one learned.
-- `remember` asks you before each call, like `write_file`; pi-local adds its
-  lines with its edit tool, which `pi/guard.ts` shows you first. They're
-  told to remember only when you ask.
-- It refuses in a chat that read a secret note, since the file is plain
-  text.
-- The file is yours: edit or prune it. Past 6000 characters (about 1.5k
-  tokens of the local 16k context) `remember` refuses, and requests get only
-  the start of the file, saying so, until you prune it.
-
-**Search by meaning** (`doom/lisp/notes-search.el`): gptel's `search_notes`
-tool finds the passages about a topic even when they use other words, where
-`search_org` matches a regexp. `M-x my/notes-search` does the same for you
-and jumps to the passage you pick.
-- **What's indexed:** each `.org` file under `org-directory`, and each `.md`
-  under `MY_NOTES_DIR` (or `~/notes`), cut at its headings.
-- **What never is:** `~/org/secrets`, encrypted files (`.gpg`, `.age`), the
-  credential paths the gptel tools refuse, and hidden directories. Files are
-  read without decrypting anything.
-- **The model:** embeddinggemma-300m, 100+ languages, running on the CPU in
-  its own llama-server, `systemd/llama-embed.service` on port 9092, with the
-  same API key file. It's not a preset of the router, which keeps one model
-  loaded: it would unload the chat model.
-- **The index:** Emacs's built-in SQLite, in
-  `~/.config/emacs/.local/cache/notes-index.sqlite`. Each search first
-  re-embeds the files that changed and drops the deleted ones. Delete the
-  file to rebuild it from scratch.
-
-Setup, once per machine, after the llama-server setup in
-[Local LLM](#local-llm-llamacpp) (same key file):
-
-```sh
-./install.sh                              # links the unit
-systemctl --user daemon-reload
-systemctl --user enable --now llama-embed # downloads the model, 334 MB
-```
-
-Then `M-x my/notes-index` builds the index in the background; the first run
-embeds every note, later ones only what changed.
-
-Tests (the embedding server stubbed):
-`/usr/bin/emacs -Q --batch -l doom/test/llm-memory-test.el -f
-ert-run-tests-batch-and-exit`, and the same for
-`doom/test/notes-search-test.el`.
-
-## Hyprland desktop
-
-A Hyprland session beside Plasma: pick it at the login screen, Plasma stays
-the fallback and keeps its own settings. `hypr/`, `waybar/` and `mako/` are
-linked into `~/.config` by `install.sh`.
-
-### Login screen
-
-Hyprland has no login screen of its own. `./deps.sh --greeter` (Arch)
-replaces SDDM, Plasma's, with greetd and tuigreet: a text login in the
-console, in the active theme, without KDE.
-
-- It remembers the last user and their session; Hyprland is the default.
-  The key hints along its bottom edge pick another session from
-  `/usr/share/wayland-sessions` (Plasma, COSMIC, GNOME, Hyprland under
-  uwsm) or shut down.
-- The colours: `theme/build.py` writes the console's 16 colours
-  (`console/vtrgb`, the background first) and greetd's config
-  (`greetd/config.toml`, the accent named as a console colour, since
-  tuigreet takes names only). The greeter user can't read `~`, so
-  `--greeter` copies them into `/etc`, with `setvtrgb.service`
-  (`systemd/`) setting the colours before greetd starts. Rerun it after
-  switching themes.
-- The login password still unlocks the GNOME keyring and KWallet:
-  `greetd/pam`, installed as `/etc/pam.d/greetd`, has SDDM's keyring lines.
-- It takes effect at the next boot. If it doesn't come up, log in on a
-  console (Ctrl+Alt+F2) and go back to SDDM:
-  `sudo systemctl disable greetd && sudo systemctl enable sddm`.
-- greetd waits for the boot to finish and has VT1 to itself
-  (`systemd/greetd-tty.conf`, installed as a drop-in for greetd.service):
-  without it, greetd started mid-boot, felt laggy, and boot lines printed
-  over the login screen.
-- For a quiet boot before it (no kernel or systemd progress on the
-  console), add `quiet loglevel=3 systemd.show_status=auto
-  rd.udev.log_level=3` to `/etc/kernel/cmdline`, then run `sudo
-  reinstall-kernels` (EndeavourOS; `sudo kernel-install add` elsewhere).
-  Not automated: a mistake there can stop the machine from booting.
-
-```sh
-./deps.sh --skip-base --hyprland   # Arch only
-./install.sh                       # move a real ~/.config/hypr, waybar or mako away first
-```
-
-| Want | Key or click |
+| In pi | |
 | --- | --- |
-| Terminal: Ghostty, joining zellij's `main` | `Super Return` |
-| Files: Emacs's dired (dirvish), or COSMIC Files for drag and drop, phones and thumbnails | `Super E`, `Super Shift E` |
-| Emacs (a frame on the daemon started at login) | `Super C` |
-| Firefox | `Super B` |
-| Launch an app (wofi) | `Super P` or `Super Space` |
-| Lock | `Super L`; also after 10 min idle and before every suspend; the screens turn off after 30 min idle and the machine suspends after 1 h (`hypr/hypridle.conf`) |
-| Lock, suspend, log out, reboot, shut down | `Super Escape`, or the bar's power button |
-| Next / previous window, in order (not most-recent first) | `Alt Tab` / `Alt Shift Tab`, or `Super Tab` / `Super Shift Tab` |
-| Focus, move, resize a window | `Super` + arrows, `Super Shift` + `h j k l`, `Super Alt` + `h j k l` |
-| Workspace 1-10, send a window to 1-5 | `Super 1`..`0`, `Super Shift 1`..`5` |
-| Wifi | click the bar's network pill: nmtui lists the networks in range and asks for the password; right-click edits saved networks |
-| Power profile | click the bolt/scale/leaf in the bar: performance, balanced, power saver |
-| Screen brightness | the brightness keys (`Fn F5` / `Fn F6`, held to repeat, also on the lock screen), or scroll on the bar's brightness pill: 5% steps, never below 5% (hidden without a backlight) |
-| Screenshot of a region, then copy it, save it to `~/Pictures/Screenshots`, or both | `Print` or `Super Shift S` |
-| Screenshot of a region into an org file (`org-download-screenshot`) | grim and slurp under Hyprland, spectacle under Plasma (`doom/lisp/documents.el`) |
-| Dismiss a notification | click it |
-| See the agents, and which one waits | Emacs's agents list, above `main`'s shell and below treemacs in every project workspace; `C-c o a` focuses it (see [Terminals and crashes](#terminals-and-crashes)) |
+| `Shift+Tab`, `/plan` | read-only plan mode, then a numbered plan to approve; `/plan-steps` its progress |
+| `Alt+T` | cycle the thinking level |
+| `/todos` | the model's todo list |
+| `/implement`, `/scout-and-plan`, `/implement-and-review` | workflows over the subagents (scout, planner, reviewer, worker) |
 
-- GPU pill (`waybar/gpu.sh`): an NVIDIA or AMD card's usage and VRAM, red at
-  90% full; hidden without one, and a sleeping laptop dGPU isn't woken.
-- Notifications are mako's, top right. The battery warns at 15% and, until
-  clicked, at 5%, even over a fullscreen window.
-- Colours come from this repo's own themes, ember, sanguine, disclosure,
-  spaceship, blackhole, orbital, rogue or warp (see [Theme](#theme)).
-- Wallpaper: `~/Pictures/wallpaper.jpg`, a symlink per machine (black
-  without it). Change it with `ln -sf <image> ~/Pictures/wallpaper.jpg`, then
-  `pkill hyprpaper; hyprpaper &`.
-- The laptop's screen (eDP-1) is always on the right of an external one; the
-  mouse and TrackPoint scroll naturally, like the touchpad.
-- Caps Lock is a second Ctrl (`kb_options = "ctrl:nocaps"` in
-  `hypr/hyprland.lua`); there is no Caps Lock key left.
-- `Super M` quits Hyprland without asking.
-- `Hyprland --verify-config -c hypr/hyprland.lua` checks syntax and option
-  names, not dispatcher arguments.
+Every pi loads `pi/extensions/`: the secrets rules, a confirmation before
+risky shell commands, status for the agents list, plan mode, todos, subagents.
+The `worker` subagent runs on a cheaper model (`model:` in
+`pi/agents/worker.md`). Web access is pi-web-access (`web_search`,
+`fetch_content`), not in pi-local. Don't `/login llama.cpp`: a stored key
+wins over the key file.
 
 ## macOS
 
-On an Apple Silicon Mac (macOS 15+), `./deps.sh` installs Homebrew if it's
-missing, then the base set from it: the same tools as on Arch, where macOS
-has them. The Linux desktop (Hyprland, Waybar, mako, the login screen), the
-local LLM, ufw and ClamAV stay Linux only: their flags skip with a warning.
+Untested on a Mac so far. On Apple Silicon (macOS 15+), `./deps.sh` installs
+Homebrew if it's missing, then the same base set as on Arch where macOS has
+it. The Linux desktop (Hyprland, Waybar, mako, the login screen), the local
+LLM, ufw, ClamAV and the notes' hourly backup stay Linux only: their flags
+skip with a warning.
 
 - Homebrew's installer asks for sudo and installs the Xcode Command Line
-  Tools (git, clang, python3) first.
-- zshrc puts Homebrew first on PATH, so every `#!/usr/bin/env bash` script
-  runs Homebrew's bash 5 rather than macOS's 3.2 (`agent-helper` needs 4+).
-  `deps.sh` itself runs on 3.2, which is all a fresh Mac has.
-- Emacs is emacs-plus's prebuilt app (cask `emacs-plus-app`, from the tap
-  `d12frosted/emacs-plus`, which Homebrew 6 loads only once trusted), in
-  `/Applications`. GNU coreutils come along for dired, which wants
-  `ls --dired` (Doom uses `gls`).
-- Rust comes from rustup's own installer, and the LSP servers Arch packages
-  from npm, as on Debian; clang from the Command Line Tools.
-- pi's installer runs without a terminal through python3, since macOS has no
-  `setsid` command.
-- `install.sh` links everything but the Linux desktop (`hypr`, `waybar`,
-  `mako`) and the local model's `llama` presets and systemd services. zellij
-  and Ghostty read `~/.config` on macOS too.
-- The scripts that run on both avoid GNU-only tools: `secrets-guard.sh`
-  resolves symlinks itself (macOS's `realpath` has no `-m`), the status
-  line formats times with jq, `doom/agents.sh` asks `ps` where there's no
-  `/proc`, and the URL picker (Alt u) opens with `open`, copies with
-  `pbcopy` and needs no `tac`. Their tests stub macOS's tools to cover
-  those paths on Linux.
-- Emacs's keys on macOS are Doom's defaults: Cmd is Super, the left Option
-  Meta, and the right Option still types characters (`{ [ | ~` on a French
-  keyboard). The Emacs tools' notification (an agent wants to evaluate
-  Elisp) goes through `osascript`, since macOS has no D-Bus.
-- Ghostty adds `ghostty/macos.ghostty`, which `install.sh` links as
-  `ghostty/os.ghostty` (gitignored) for `config.ghostty` to read last: font
-  size 14 for Retina, a title bar, the left Option as Alt (the right one
-  types characters, as in Emacs), and macOS's Cmd shortcuts (copy, paste,
-  new window, quit, font size...). Ghostty's tabs and splits stay off:
-  zellij has them.
-- `theme/build.py` writes only what a Mac uses there: Ghostty, zellij,
-  zsh, starship and the Emacs themes, not the Linux desktop's files
-  (`LINUX_ONLY`). Restart Ghostty and Emacs after switching palettes.
+  Tools first.
+- Emacs is emacs-plus's app (cask `emacs-plus-app`) in `/Applications`.
+  Cmd is Super, the left Option Meta; the right Option types characters
+  (`{ [ | ~` on a French keyboard).
+- The agents' alerts are macOS notifications.
+- Firefox comes from Homebrew. Its policies (the capture bookmarks) go
+  inside `Firefox.app`: rerun `./deps.sh` if an update removes them.
+- Ghostty also reads `ghostty/macos.ghostty`: font size 14, a title bar,
+  the left Option as Alt.
+- After switching palettes, restart Ghostty and Emacs.
 
-## WSL2
+## Local LLM
 
-On a WSL2 install (Ubuntu at work), `./deps.sh` adds a WSL step to the base
-set: WSL's defaults, not this config, made the shell and Emacs slow there.
+A `llama-server` on port 9091 serves the models of the machine's presets file,
+one in VRAM at a time; gptel and pi-local use it.
 
-- `wsl/wsl.conf` becomes `/etc/wsl.conf`: no Windows PATH
-  (`appendWindowsPath=false`), whose `/mnt/c` directories the shell,
-  starship and Emacs searched for every command, and systemd for the user
-  services (llama-server). zshrc names the Windows tools still wanted:
-  `explorer`, `cmd`, `powershell`, `wsl`, `clip`.
-- `wsl/wslconfig` becomes Windows' `%UserProfile%\.wslconfig`: mirrored
-  networking (the same localhost on both sides, better with VPNs; Windows
-  11 22H2+), memory given back to Windows gradually, a virtual disk that
-  shrinks again. Memory and processors are left commented, per machine.
-- Neither file replaces one with other settings: the step stops and shows
-  both, to merge by hand.
-- `wslu`'s `wslview` opens links in Windows' browser, from the shell
-  (`BROWSER`) and from Emacs.
-- A Windows terminal starting `wsl.exe` (Alacritty) sets `TERM` on the
-  Windows side only, so zsh started as a dumb terminal; zshrc now sets
-  `xterm-256color` there, except in Emacs's own shells, which want `dumb`.
-- WSL reads these at its next start: in Windows `wsl --shutdown`, reopen
-  the distro, then `doom env` (its snapshot still holds the old PATH) and
-  restart the Emacs daemon.
-- Keep projects in `~`: anything under `/mnt/c` crosses into Windows on
-  every file access. If IT allows it, excluding WSL's virtual disk from
-  Windows Defender's scans helps too.
-- To compare before and after: `time zsh -i -c exit`, and Emacs's startup
-  time in `*Messages*`. `echo $PATH` shows no `/mnt/c` once it's applied.
-
-## Long URLs
-
-Zellij links a wrapped URL only up to the end of its first row
-([zellij#3436](https://github.com/zellij-org/zellij/issues/3436)), so use a picker:
-
-| Where | Key |
-| --- | --- |
-| Zellij, any terminal | `Alt u`: Enter opens, `Ctrl-y` copies |
-| Emacs buffer outside Zellij (`M-x ghostel`) | `C-c o u` |
-| Ghostty | `Ctrl`+click opens (`Shift+Ctrl`+click inside Zellij, which takes the mouse otherwise); for a wrapped URL, Zellij's `Alt u` |
-
-Claude Code follows the terminal's colours with `/theme` → "Dark
-mode (ANSI colors only)". The choice lives in `~/.claude.json`, outside this
-repo, so pick it once per machine.
-
-## Theme
-
-The repo's own themes colour Emacs, Ghostty, zellij, starship, zsh
-highlighting, Waybar, the window borders, hyprlock and mako alike. Eight
-palettes, in `theme/palettes/`:
-
-- **ember**: near-black, slightly cool greys, clear saturated hues.
-- **sanguine**: blood red and cold steel on black; neutral greys, so the
-  black stays black, and muted cool terminal hues, so red dominates.
-- **disclosure**: phosphor and acid greens on black, with violet constants
-  as the one alien colour; the other terminal hues are muted so green
-  dominates.
-- **spaceship**: a starship's bridge at night: a navy background, lifted
-  from black, off-white text and soft hues; periwinkle keywords, ice
-  functions, sky types, amber strings and violet constants.
-- **blackhole**: for reading in a dark room: a deep black with a steel
-  cast, ash greys and silver text rather than white. Code is mostly greys,
-  after ashen.nvim: keywords recede in a dim ash, names stand out in
-  bright silver, and colour is kept for copper strings, gold types and
-  teal constants, so red only ever means an error.
-- **orbital**: a spacecraft's instrument panel for long sessions, day and
-  night: dark slate lifted from black, ranked greys for the code's
-  structure, cyan names, amber strings, violet constants, an amber cursor
-  and search matches; semi-bold definitions and italic comments.
-- **rogue**: an AI gone rogue, orbital's frame recoloured: a cold, neutral
-  black, white text, and red as its eye and nothing else shouting: the
-  cursor, search, scarlet function names and dim-red keywords, with
-  rose-grey strings and amber constants, the one warm warning. Green and
-  blue stay, muted, for diffs and test output.
-- **warp**: the NES console's own colours on a black night sky, with
-  neutral greys; red keywords, sky functions, pipe-green strings, coin-gold
-  constants. Code takes the medium colours, the terminal's bright slots
-  the brightest.
-
-How it fits together:
-
-- A palette holds every colour: seven greys from the background to the
-  text, seven hues with brighter variants for the terminal, the five syntax
-  colours (a hue, `bright.<hue>`, or a `#rrggbb` of their own), the accent
-  (the hue that marks the active workspace and window, the lock screen
-  ring, zellij's selected tab and pane, notification borders and Emacs's
-  mode line bar) and the contrast targets. An optional `[style]` adds
-  type and two hues: a weight and slant for each syntax role and for
-  comments (`normal`, `italic`, `semi-bold`, `bold`, `semi-bold italic`,
-  `bold italic`), and the hue of the cursor and of search matches, in
-  Emacs and Ghostty. A palette without one keeps doom-themes' type and a
-  plain cursor; orbital and rogue have one.
-- `theme/theme` names the default palette, committed. A machine that
-  wants another names it in `theme/theme.local` (same format, gitignored),
-  so `git status` stays clean and pulls don't conflict. Every palette is an
-  Emacs theme too, so `M-x load-theme` tries one without switching.
-- To switch on this machine:
-  `echo sanguine > theme/theme.local`, then `hyprctl reload` (outside
-  Hyprland, `theme/build.py --verbose`), then restart the Emacs daemon
-  and open new shells and zellij sessions. `rm theme/theme.local` goes
-  back to the default. In a terminal the build says which theme it
-  applied. A zellij session started before the running Hyprland keeps a
-  dead instance in its environment, so plain `hyprctl` can't connect;
-  zshrc's `hyprctl` wrapper picks the live one (new shells, or `exec zsh`).
-- `theme/build.py` checks every palette (each colour's contrast against
-  the background: text 12:1, comments 5:1, line numbers 3:1, hues 4.5:1)
-  and writes the active one into the apps. These outputs depend on the
-  machine's choice, so they are gitignored, and a new clone has them once
-  `install.sh` (or Hyprland) runs the build: `ghostty/theme`,
-  `zellij/themes/active.kdl`, `waybar/colors.css`, `hypr/colors.conf` and
-  `colors.lua`, `zsh-theme.zsh` (which `zshrc` sources), and `starship.toml`
-  and `mako/config`, filled in from their templates `starship.toml.in` and
-  `mako/config.in`: edit the templates, not the generated files. Only
-  `doom/themes/<name>-theme.el`, one per palette, is committed.
-- After an edit, `hyprctl reload` runs the build and reloads the borders,
-  Waybar, mako and open Ghostty windows; an error shows as a notification
-  and the last good colours stay. New zellij sessions, new
-  shells and a restarted Emacs daemon pick up the rest. Outside Hyprland,
-  run `theme/build.py --verbose`.
-- Around the colours, whatever the palette (`doom/lisp/ui.el`): JetBrains
-  Mono (Nerd Font) 14 in Emacs and its Mono variant at 10 in Ghostty (the
-  same font in Waybar, mako and the lock screen), 12 px of padding around
-  Emacs's windows, a little line spacing where text is read (code, prose,
-  config; not terminals, whose rows it would break), and a
-  mode line kept to an editor's readouts: no clock or battery, which Waybar
-  shows, no minor modes, the encoding only when it isn't UTF-8 with LF, and
-  an unsaved buffer marked in the cursor's colour.
-- A new palette: copy one in `theme/palettes/` under a new name (lowercase
-  letters, digits, `-`) and edit it; the build gives it an Emacs theme.
-- `theme/build.py --check` fails when an output is out of date, and
-  `cd theme && pytest` runs its tests.
-
-## Local LLM (llama.cpp)
-
-gptel (and pi) talk to a local `llama-server` on port 9091 that offers every
-model of the machine's presets file and loads the one asked for; gptel reads
-the list from the server. Emacs side: `doom/lisp/llm.el`, `doom/lisp/llm-tools.el`.
-
-| File | GPU | Models (gptel names) |
+| File | GPU | Models |
 | --- | --- | --- |
-| `llama/home.ini` | 8 GB | `gemma-4-12b` |
-| `llama/work.ini` | 24 GB | `qwen4-35b-a3b` (default; part in system RAM, 32 GB or more), `gemma-4-26b-a4b`, `qwen3-coder-30b`, `gemma-4-31b` |
+| `llama/home.ini` | 8 GB | `gemma-4-26b-a4b` (default), `gemma-4-12b` |
+| `llama/work.ini` | 24 GB | `qwen4-35b-a3b` (default), `gemma-4-26b-a4b`, `qwen3-coder-30b`, `gemma-4-31b` |
 
-Install with `./deps.sh --skip-base --llama` (any distro, re-run to update).
-Then, once per machine, create the API key the server and gptel share (never
-committed) and enable the user service, `@home` or `@work` after the presets file:
-
-```sh
-mkdir -p ~/.config/llama-server
-(umask 077 && openssl rand -hex 32 > ~/.config/llama-server/api-key)
-systemctl --user daemon-reload
-systemctl --user enable --now llama-server@home   # work machine: llama-server@work
-```
-
-| Task | Command (`@work` on the work machine) |
+| Task | Command (`@work` at work) |
 | --- | --- |
-| State | `systemctl --user status llama-server@home` |
-| Logs, first download | `journalctl --user -u llama-server@home -f` |
+| State, logs | `systemctl --user status llama-server@home`, `journalctl --user -u llama-server@home -f` |
 | Reload the presets | `systemctl --user restart llama-server@home` |
-| Free the GPU for now | `systemctl --user stop llama-server@home` |
-| Stop starting at login | `systemctl --user disable --now llama-server@home` |
+| Free the GPU | `systemctl --user stop llama-server@home` |
 
-- One model in VRAM at a time, reachable from localhost only, never from a web
-  page, and only with the key (flags in `systemd/llama-server@.service`).
-- A model downloads into `~/.cache/huggingface` on first use (15-18 GB for the
-  work models); that first request waits for it.
-- `home.ini`'s model frees the GPU after 5 idle minutes (`sleep-idle-seconds`),
-  and the next request reloads it. On this laptop suspend copies VRAM to disk
-  and back, so a loaded model makes sleep take 10 s and wake 5 s longer.
+`home.ini`'s model frees the GPU after 5 idle minutes, so suspend stays fast;
+the next request reloads it. Setup and adding a model:
+[docs/setup.org](docs/setup.org#local-llm).
 
-### gptel tools
+gptel's reading tools run without asking; the writing ones (`write_file`,
+`remember`, `add_to_daily_note`, `create_note`) wait for `C-c C-c` or
+`C-c C-k`. No tool reaches remote paths, encrypted files or credentials,
+except the secrets, read by the local model only.
 
-Reading tools run without asking; `write_file` waits for `C-c C-c` (run) or
-`C-c C-k` (reject). No tool reaches remote paths, `.gpg`/`.age` files or
-`my/gptel-tool-denied-paths` (`~/.ssh`, `~/.gnupg`, `~/.password-store`,
-`~/.aws`, `~/.extra_config`, ...). The exception is `~/org/secrets`: with the
-llama-cpp backend, `read_file`, `read_buffer` and `search_secrets` decrypt
-those notes, read only (see [Secrets](#secrets)).
+## Second brain
 
-### pi on the local model
+org-roam notes under `~/org/roam`, on each machine (`doom/lisp/notes.el`).
 
-`pi-local` starts it. It uses the loaded model, searches the notes in
-`~/notes` (or `$MY_NOTES_DIR`), and `pi/guard.ts` gives it gptel's rules:
-reading runs, `edit`/`write` ask, no `bash`, the same denied paths plus
-`/proc`. Don't `/login llama.cpp` in pi: a stored key wins over the key file
-and goes stale.
+| Key | |
+| --- | --- |
+| `C-c n r d n` | today's note: `t` a thought, `m` a meeting (its actions are TODOs) |
+| `C-c n r d t` | open today's note |
+| `C-c n r n`, `C-c n r f` | capture or find a note: `n` note, `p` person, `j` project |
+| `C-c n r i`, `C-c n r r` | link a note here; its backlinks |
+| `C-c n a` | the agenda, over `~/org` and the notes |
+| `M-x my/notes-search` | search the notes by meaning |
+| Firefox bookmark "Note this page" | the page's own note, made the first time, the selection quoted |
+| Firefox bookmark "Clip to today" | a link to the page in today's note, the selection quoted |
 
-### pi on a cloud model
+- gptel adds to today's note or creates one when asked, and remembers facts
+  across chats in `~/org/memory.org` (yours to edit; past 6000 characters it
+  stops remembering until you prune it).
+- Search by meaning covers `~/org` and `MY_NOTES_DIR` (or `~/notes`), never
+  the secrets; `M-x my/notes-index` updates the index, and deleting
+  `~/.config/emacs/.local/cache/notes-index.sqlite` rebuilds it.
+- `org-backup` commits and pushes `~/org`, hourly by a timer; failures go to
+  `journalctl --user --unit org-backup` and a notification.
+- At work, `(setq my/notes-mcp-search t)` in `doom/extra_config.el` lets
+  Claude Code and pi search the notes, read only.
 
-Plain `pi` uses the provider set up on each machine, never in this repo: at
-work GitHub Copilot, at home none (pi-local only), so the agent menu offers
-it at work only. To set up a machine:
-
-1. `pi`, then `/login github-copilot` (leave the domain blank for
-   github.com) and enter the code it shows on GitHub. The login goes to
-   `~/.pi/agent/auth.json`.
-2. `/model`, highlight a Copilot model and press `Ctrl+S` to save it as
-   the default: it goes to `defaultProvider` and `defaultModel` in
-   `~/.pi/agent/settings.json`, which is what makes the menu offer `pi`.
-
-What brings it close to Claude Code lives in `pi/extensions/`, linked to
-`~/.pi/agent/extensions`, so every pi loads it (pi-local too, where
-`pi/guard.ts` still allows only its file tools):
-
-- `secrets.ts`: the secrets and credentials rules (see [Secrets](#secrets)).
-- `confirm-bash.ts`: asks before a command that is hard to undo or reaches
-  credentials (recursive or forced `rm`, `sudo`, force-push, `reset
-  --hard`, `curl | sh`, `~/.ssh`...); without a terminal to ask in, it's
-  refused, and the model is told not to look for another way.
-- `status.ts`: tells the terminal what pi does (OSC 7501, as Claude Code
-  does), so the agents list, the mode-line count and notifications show pi
-  working, waiting for you, or done.
-- `plan-mode/`: `Shift+Tab` (or `/plan`) switches between work mode and a
-  read-only plan mode, as in Claude Code; the footer shows `⏸ plan`. pi
-  proposes a numbered plan and asks before executing it; `/plan-steps`
-  shows progress. Subagents started in plan mode are read-only too (no
-  edit or write, the same read-only bash), and agents that can write
-  files, such as `worker`, are refused: research goes to scout, planner
-  or reviewer. pi binds Shift+Tab to cycling the thinking level and
-  won't let an extension take it, so `pi/keybindings.json` (linked to
-  `~/.pi/agent/keybindings.json`) moves that to `Alt+T`, Claude Code's
-  thinking key.
-- `todo.ts`: a todo list the model keeps; `/todos` shows it.
-- `subagent/`: a `subagent` tool that hands a task to another pi with its
-  own context, alone, in parallel or chained. The agents are
-  `pi/agents/*.md` (scout, planner, reviewer, worker), the workflows
-  `pi/prompts/*.md` (`/implement`, `/scout-and-plan`,
-  `/implement-and-review`); all use the default model but the worker.
-
-Like Claude Code with its `implementer`, pi splits the work: the default
-model (saved with Ctrl+S, a top Copilot model) orchestrates, and hands small,
-fully specified tasks to the `worker` subagent (`pi/agents/worker.md`) on a
-cheaper model, `model: sonnet` (a pattern over the Copilot models; change it
-there if the plan names it otherwise, e.g. `gpt-5-mini`, and `pi
---list-models` shows them). The worker has no `subagent` tool, so it never
-delegates in turn. The rules for when to delegate, reviewing its diff, and
-parallel workers in their own git worktrees are in `pi/APPEND_SYSTEM.md`,
-linked to `~/.pi/agent/APPEND_SYSTEM.md`. pi-local, whose own
-`--append-system-prompt` replaces that file, doesn't delegate.
-
-`todo.ts`, `plan-mode/` and `subagent/` are pi's own examples (MIT, from
-pi 1.8.0), copied so that what runs is what was reviewed. `node --test
-pi/test/` tests the rest.
-
-Web access is [pi-web-access](https://pi.dev/packages/pi-web-access),
-pinned to 0.48.0 by `deps.sh` (`pi install`, recorded in pi's
-`settings.json`): `web_search` (Exa by default, no key), `fetch_content`
-(pages, GitHub, PDFs, videos) and `source_check`. It's third-party code
-running inside pi, reviewed at that version: its browser-cookie and remote
-fetching options stay off, and `secrets.ts` checks the local paths
-`fetch_content` is given. pi-local can't use it (`guard.ts`).
-
-### Add or change a model
-
-Add a section to the presets file and restart the server. The section name is
-the name gptel shows, the keys are `llama-server` flags without dashes, and
-`[*]` holds what every model shares:
-
-```ini
-[my-model]
-hf-repo = ggml-org/<repo>-GGUF:<quant>   ; the quants a repo offers are listed on Hugging Face
-c = 32768                                ; context size; keep it at 16384 or more (the tools assume 16k)
-load-on-startup = true                   ; optional, one model per file: the default
-```
-
-On first use, check the context it got and that it fits in VRAM; lower `c` if it
-spills onto the CPU:
-
-```sh
-curl -s 'localhost:9091/props?model=gemma-4-26b-a4b' | grep -o '"n_ctx":[0-9]*'
-nvidia-smi --query-gpu=memory.used,memory.total --format=csv
-```
+Setup: [docs/setup.org](docs/setup.org#second-brain).
 
 ## Secrets
 
-Confidential notes go in `~/org/secrets`, one `*.org.gpg` file each: Emacs
-encrypts them to your GPG key on save and decrypts them on open, asking for
-the passphrase in the minibuffer. Only the local model may read them.
+Confidential notes go in `~/org/secrets`, one `NAME.org.gpg` each, encrypted
+to the machine's key on save (`C-x C-f ~/org/secrets/NAME.org.gpg`). Only the
+local model reads them: in a gptel chat on llama-cpp, ask about them.
+Claude Code, cloud pi, Codex, org-roam and the Emacs tools are kept out. gpg-agent
+forgets the passphrase 10 minutes after its last use.
 
-Each machine has its own key, so notes stay on the machine that wrote them:
-a note from home doesn't open at work, and the other way round.
+Not covered: the system clipboard, a note's moments decrypted in `/tmp` (RAM
+here), minibuffer history, a saved gptel chat, and a Bash command built to
+hide what it reads.
 
-### Set up a machine
+Setup and restoring a key: [docs/setup.org](docs/setup.org#secrets).
 
-1. Run `./install.sh` and check that it got to the end. If Claude Code ran
-   there before, `~/.claude/settings.json` is a plain file and the script
-   stops at it: move it away and run it again. Anything in the old file that
-   holds a credential (an `env` block with an API key) goes in
-   `~/.extra_config`, never in the committed `agents/claude-settings.json`.
-2. Run `rtk init -g --no-patch` for `~/.claude/RTK.md`, which `CLAUDE.md`
-   imports; `--no-patch` leaves the committed settings alone, whose hook is
-   already rtk's. It also appends an `@RTK.md` line to `agents/CLAUDE.md`,
-   which imports it already: `git checkout agents/CLAUDE.md`.
-3. Create the key. Pick a strong passphrase, and name the machine in the
-   comment so the keys are easy to tell apart:
+## Project docs and map
 
-   ```sh
-   gpg --quick-generate-key 'Your Name (secrets, work) <you@example.org>' default default 2y
-   gpg --list-secret-keys --keyid-format long
-   ```
+`/document-project` (pi: `/skill:document-project`) writes or updates the
+project's `docs/`: a model of its components, an overview and sequence
+diagrams. It never commits. `C-c o m` shows the map beside the code:
 
-4. If that list shows more than one key (an older or work key), tell Emacs
-   which one encrypts the notes, in `doom/extra_config.el`. Use the new key's
-   fingerprint, the long hex line under `sec`; an email shared by several
-   keys is ambiguous:
+| Key | |
+| --- | --- |
+| click, `TAB`/`S-TAB`, `RET` | open a component, a module's file, a link's line |
+| `^` or `l`, `d`, `g` | back to the overview; its docs; redraw |
+| `+`, `-`, `0` | zoom; fit the window |
 
-   ```elisp
-   (setq my/secrets-recipient "0123456789ABCDEF0123456789ABCDEF01234567")
-   ```
+Its header says how many files changed since the map: time to run the skill
+again.
 
-   With a single key there is nothing to set. With none, or several and no
-   setting, saving a note stops and says so, rather than falling back to a
-   passphrase.
-5. Back the key up somewhere safe and offline (a USB stick, a password
-   manager): without it, that machine's notes are lost. Keep the revocation
-   certificate gpg made in `~/.gnupg/openpgp-revocs.d/` with it.
+## Terminals and restarts
 
-   ```sh
-   gpg --export-secret-keys --armor FINGERPRINT > /safe/place/secrets-key-work.asc
-   ```
+Emacs's terminals, and the agents in them, end with Emacs; the agents pick
+up their conversations again. `C-c w l` (RET on the file it offers) opens
+again the workspaces saved when Emacs last exited, with their terminals:
+each agent on its latest conversation, ssh logged in again. It closes the
+workspaces the file doesn't have.
 
-6. Restart the Emacs daemon, so `doom/lisp/secrets.el` loads.
-7. Check what the protection assumes of the machine: `findmnt /tmp` should
-   say `tmpfs` (notes pass through `/tmp` while decrypting), and `lsblk -f`
-   should show the disk and swap on `crypto_LUKS` (decrypted text in memory
-   can be swapped out).
-8. Check it works: saving `~/org/secrets/plain.org` is refused; a
-   `~/org/secrets/test.org.gpg` saves without asking for a key and asks for
-   the passphrase when opened again; gptel on llama-cpp answers from it; in
-   Claude Code, reading `~/org/secrets` is refused.
+| Where | After an Emacs restart |
+| --- | --- |
+| A project's agent and shell (`C-c p p`) | `C-c p p` again: the agent continues the project's latest conversation (Codex: its latest interactive one) |
+| `main` and `org` shells | opened again at start |
+| Ghostty (`Super Return`) | unaffected: it runs outside Emacs |
+| `C-c o s` ssh shells | `C-c o s` again, a new login |
 
-### Use
+- `C-c w k` kills a workspace, its treemacs tree and the terminals opened in
+  it, agents included; Emacs asks first for each agent still running.
+- `C-c o u` picks a URL in the buffer, a wrapped one whole.
+- Ghostty has its own tabs and splits; run `tmux` by hand for a session that
+  must outlive its window. Inside Emacs, `C-c`, `C-x` and `C-h` stay with Emacs.
 
-- `C-x C-f ~/org/secrets/NAME.org.gpg` creates or opens a note; any name
-  ending in `.gpg` is encrypted on save.
-- In a gptel chat on llama-cpp, ask about your private notes: the model
-  searches them with `search_secrets` and opens them with `read_file`.
-- To restore a key on a reinstalled machine:
-  `gpg --import /safe/place/secrets-key-work.asc`, then trust it with
-  `gpg --edit-key FINGERPRINT`, `trust`, `5`, `quit`.
+## Firefox
 
-### What protects them
+`firefox/user.js` turns off telemetry, studies, crash reports, Pocket,
+sponsored content and recommendations. `install.sh` links it into the
+profile Firefox opens; on a new machine, start Firefox once, then re-run
+`install.sh`. A line taken out of `user.js` keeps its value until reset in
+`about:config`.
 
-gpg-agent forgets the passphrase 10 minutes after its last use and an hour
-after you typed it (`gnupg/gpg-agent.conf`). While it remembers, any process
-running as you can decrypt without asking, which is what the rest guards
-against:
+## Hyprland desktop
 
-- **Emacs** (`doom/lisp/secrets.el`): no plaintext file can be written into
-  the directory (saves, copies, attachments, exports; name it `*.gpg`).
-  Auto-save and undo history files are off for encrypted files. Text you
-  copy from them stays out of the saved kill ring and registers, and the
-  directory stays out of recent files and saved positions. Checkers are off
-  in their buffers.
-- **gptel**: only the llama-cpp backend gets the notes, through the tools.
-  A chat that holds text from them (or is sent from one, or has one in its
-  context) refuses any other backend.
-- **Claude Code**: deny rules and `agents/hooks/secrets-guard.sh` (a
-  PreToolUse hook) refuse its file tools on the directory and on any
-  `.gpg`/`.age` file, and any Bash command naming them, gpg or
-  `emacsclient --eval`. In Emacs, claude-code-ide doesn't send the selection
-  or current file from these buffers, and its tools refuse to open them.
-  The rules and the hook are in `agents/claude-settings.json`, which
-  `install.sh` links. Since the hook matches words, a commit message naming gpg is refused as
-  well: Claude writes it to a file and uses `git commit -F`.
-- **pi**, local or cloud: `pi/extensions/secrets.ts` hands each tool call, in
-  Claude Code's form, to the same `secrets-guard.sh`, so one script decides
-  for both agents, and keeps pi's file tools out of the credential paths
-  `pi/guard.ts` lists. pi-local also refuses every encrypted file itself.
-- **The Emacs tools** (see [Emacs tools for the agents](#emacs-tools-for-the-agents)):
-  agents reach the running Emacs through them, not through `emacsclient
-  --eval`. `eval_elisp` refuses code naming the secrets, encrypted files or
-  epa/epg without asking, and asks you about the rest; no tool reads a
-  secret file, shows a variable's value, a backtrace's arguments, or a
-  `*Messages*` line naming the secrets.
+A session beside Plasma, picked at the login screen.
 
-What this doesn't cover:
-- the system clipboard, which any program can read (`wl-paste`);
-- the few moments a note spends decrypted in `/tmp`, which is RAM here, while
-  Emacs opens it or `search_secrets` runs;
-- what you type in searches and the minibuffer, which savehist keeps;
-- a gptel chat you save to a file;
-- a Bash command built to hide what it reads: only a sandbox would stop that.
+| Want | Key or click |
+| --- | --- |
+| Terminal, files (dirvish), COSMIC Files | `Super Return`, `Super E`, `Super Shift E` |
+| Emacs, Firefox, launcher | `Super C`, `Super B`, `Super P` or `Super Space` |
+| Lock; power menu | `Super L` (also after 10 min idle); `Super Escape` |
+| Next / previous window | `Alt Tab` / `Alt Shift Tab` |
+| Focus, move, resize | `Super` + arrows, `Super Shift` + `hjkl`, `Super Alt` + `hjkl` |
+| Workspace 1-10, send a window to 1-5 | `Super 1`..`0`, `Super Shift 1`..`5` |
+| Wifi, power profile, brightness | click the bar's pills (brightness: also scroll, or `Fn F5`/`F6`) |
+| Screenshot of a region | `Print` or `Super Shift S`; into an org file: `M-x org-download-screenshot` |
+| Quit Hyprland, without asking | `Super M` |
+
+- Wallpaper: `ln -sf <image> ~/Pictures/wallpaper.jpg`, then
+  `pkill hyprpaper; hyprpaper &`.
+- Caps Lock is a second Ctrl. The screens turn off after 30 min idle, the
+  machine suspends after 1 h.
+- `Hyprland --verify-config -c hypr/hyprland.lua` checks the config.
+
+## Theme
+
+One palette colours Emacs, Ghostty, starship, zsh, Waybar, Hyprland,
+hyprlock and mako:
+
+| Palette | Look |
+| --- | --- |
+| ember | near-black, cool greys, clear saturated hues |
+| sanguine | blood red and cold steel on black |
+| disclosure | phosphor greens on black, violet constants |
+| spaceship | a bridge at night: navy, off-white, soft hues |
+| blackhole | for a dark room: deep black, silver, mostly greys |
+| orbital | an instrument panel: slate, cyan names, amber strings |
+| rogue | orbital in red, the cursor as its eye |
+| warp | NES colours on a black night sky |
+
+- Switch on this machine: `echo sanguine > theme/theme.local`, then
+  `hyprctl reload` (outside Hyprland: `theme/build.py --verbose`), restart the
+  Emacs daemon, open new shells. `rm theme/theme.local` goes back to the
+  default in `theme/theme`. `M-x load-theme` tries one in Emacs only.
+- Edit a palette in `theme/palettes/` (its comments explain each key), then
+  `hyprctl reload`; a new one is a copy under a new name. The generated
+  files are gitignored: edit the templates (`starship.toml.in`,
+  `mako/config.in`), never an output.

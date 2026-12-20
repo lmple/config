@@ -16,8 +16,7 @@
 
 description = "Cyan readouts and an amber reticle on dark slate"
 # The hue that marks the active workspace and window, the lock screen ring,
-# zellij's selected tab and pane, notification borders and Emacs's mode
-# line bar
+# notification borders and Emacs's mode line bar
 accent = "cyan"
 
 # Slate greys, a trace of blue, from the background up to the text

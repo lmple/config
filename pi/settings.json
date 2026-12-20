@@ -1,0 +1,15 @@
+{
+  "enableAnalytics": false,
+  "compaction": {
+    "modelOverrides": {
+      "llama.cpp/gemma-4-26b-a4b": {
+        "reserveTokens": 8192,
+        "keepRecentTokens": 8192
+      },
+      "llama.cpp/gemma-4-12b": {
+        "reserveTokens": 8192,
+        "keepRecentTokens": 4096
+      }
+    }
+  }
+}

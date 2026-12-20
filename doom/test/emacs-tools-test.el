@@ -125,16 +125,24 @@
                             (condition-case err (my/emacs-eval--ask "(+ 1 2)")
                               (error (error-message-string err)))))))
 
-(ert-deftest emacs-tools-notify-on-macos-uses-osascript ()
-  "macOS has no D-Bus: the notification goes through osascript."
-  (let (calls)
-    (cl-letf (((symbol-function 'call-process)
-               (lambda (program &rest args) (push (cons program args) calls) 0)))
-      (let ((system-type 'darwin))
-        (my/emacs-eval--notify "An agent \"waits\"")))
-    (should (equal calls
-                   '(("osascript" nil 0 nil "-e"
-                      "display notification \"An agent \\\"waits\\\"\" with title \"Emacs\""))))))
+(ert-deftest emacs-tools-eval-closes-its-alert ()
+  "The request's alert waits for the answer: once answered, it goes,
+whatever the answer, a C-g included."
+  (dolist (answer (list (lambda (&rest _) t)
+                        (lambda (&rest _) nil)
+                        (lambda (&rest _) (signal 'quit nil))))
+    (let ((closed 0) (asked nil))
+      (cl-letf (((symbol-function 'my/emacs-eval--frame) #'selected-frame)
+                ((symbol-function 'my/alerts-attention)
+                 (lambda (title body &rest _)
+                   (push (list title body) asked)
+                   (lambda () (cl-incf closed))))
+                ((symbol-function 'yes-or-no-p) answer))
+        (condition-case nil
+            (my/emacs-eval--ask "(+ 1 2)")
+          (quit nil)))
+      (should (equal asked '(("Emacs" "An agent wants to evaluate Elisp"))))
+      (should (= closed 1)))))
 
 (ert-deftest emacs-tools-eval-is-logged ()
   (my/test-with-answer nil

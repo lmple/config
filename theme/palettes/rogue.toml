@@ -13,8 +13,7 @@
 
 description = "A rogue AI's red eye on a cold black console"
 # The hue that marks the active workspace and window, the lock screen ring,
-# zellij's selected tab and pane, notification borders and Emacs's mode
-# line bar
+# notification borders and Emacs's mode line bar
 accent = "red"
 
 # Cold greys, a breath of blue, from the background up to the text

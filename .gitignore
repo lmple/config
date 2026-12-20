@@ -12,7 +12,6 @@ theme/theme.local
 ghostty/theme
 # Linked by install.sh to this machine's OS settings (ghostty/macos.ghostty)
 ghostty/os.ghostty
-zellij/themes/active.kdl
 waybar/colors.css
 hypr/colors.conf
 hypr/colors.lua

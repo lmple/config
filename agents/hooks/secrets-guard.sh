@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Claude Code PreToolUse hook: keeps Claude out of ~/org/secrets, which is for
-# the local model only (README, "Secrets"). The deny rules in
-# ~/.claude/settings.json cover the file tools by path; this adds what they
-# can't see:
+# PreToolUse hook of Claude Code and Codex, which call it alike: keeps them
+# out of ~/org/secrets, which is for the local model only (README,
+# "Secrets"). Claude's deny rules in ~/.claude/settings.json cover its file
+# tools by path, Codex's sandbox (agents/codex/config.toml) what its
+# commands read; this adds what they can't see:
 # - symlinks into the directory, resolved before the check;
 # - Bash commands that name it, an encrypted file or gpg: while gpg-agent
 #   holds the passphrase, gpg decrypts for any process without asking;
 # - `emacsclient -e`, which could read a decrypted note out of an open
 #   buffer without naming any file;
-# - the IDE's executeCode.
+# - the IDE's executeCode;
+# - the files a Codex patch (apply_patch) adds, changes, deletes or moves to.
 # It goes by what a command says, so a command built to hide the path gets
 # through; it stops mistakes and plain prompt injections, not a determined
 # attacker. Since it matches words, a commit message naming gpg is refused
@@ -22,7 +24,7 @@ payload=$(cat)
 tool=$(jq -r '.tool_name // ""' <<<"$payload")
 cwd=$(jq -r '.cwd // ""' <<<"$payload")
 
-# Exit code 2 refuses the call; Claude gets stderr as the reason
+# Exit code 2 refuses the call; the agent gets stderr as the reason
 refuse() {
   printf 'secrets-guard: %s; ~/org/secrets and encrypted files are for the local model only.\n' "$1" >&2
   exit 2
@@ -114,6 +116,12 @@ case "$tool" in
       [[ "$tool" == Grep && "$field" == pattern ]] && continue
       [[ -z "$value" ]] || check_path "${path:+$path/}$value"
     done
+    ;;
+  apply_patch)
+    while IFS= read -r path; do
+      check_path "$path"
+    done < <(jq -r '.tool_input.command // ""' <<<"$payload" |
+      sed -n -E 's/^\*\*\* (Add File|Update File|Delete File|Move to): //p')
     ;;
   mcp__ide__executeCode)
     refuse "executeCode runs arbitrary code"

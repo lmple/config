@@ -19,6 +19,9 @@
 (require 'seq)
 (require 'subr-x)
 
+;; In lisp/alerts.el, loaded before this file
+(declare-function my/alerts-attention "alerts")
+
 (defconst my/emacs-tools-max-chars 32000
   "Cap on text a tool returns, as `my/gptel-tool-max-chars'.")
 
@@ -194,18 +197,6 @@ there would wait forever, and hold every other client's request with it."
                              (eq (frame-terminal frame) (frame-terminal terminal-frame))))))
             (frame-list)))
 
-(defun my/emacs-eval--notify (body)
-  "Show BODY as a desktop notification titled Emacs.
-Through D-Bus on Linux; macOS has none, so osascript there, which returns
-at once (destination 0)."
-  (if (eq system-type 'darwin)
-      (call-process "osascript" nil 0 nil "-e"
-                    (format "display notification %S with title \"Emacs\"" body))
-    (when (require 'notifications nil t)
-      (ignore-errors
-        (notifications-notify :title "Emacs" :body body
-                              :app-name "emacs" :urgency 'critical)))))
-
 (defun my/emacs-eval--ask (code)
   "Show CODE and ask the user whether to evaluate it; non-nil for yes.
 In a frame the user can see (`my/emacs-eval--frame'), with a desktop
@@ -221,11 +212,15 @@ notification, since the request may come while the user is elsewhere."
             (insert code)
             (emacs-lisp-mode)
             (setq buffer-read-only t)))
-        (my/emacs-eval--notify "An agent wants to evaluate Elisp")
-        (save-window-excursion
-          (pop-to-buffer buffer)
-          ;; yes-or-no-p, not y-or-n-p: one stray keystroke can't approve it
-          (yes-or-no-p "Evaluate this Elisp from an agent? "))))))
+        (let ((close-alert (my/alerts-attention "Emacs" "An agent wants to evaluate Elisp")))
+          (unwind-protect
+              (save-window-excursion
+                (pop-to-buffer buffer)
+                ;; yes-or-no-p, not y-or-n-p: one stray keystroke can't approve it
+                (yes-or-no-p "Evaluate this Elisp from an agent? "))
+            ;; It stays until answered: once answered, it would stay on
+            ;; screen for a request that is gone
+            (funcall close-alert)))))))
 
 (defvar my/emacs-eval-ask-function #'my/emacs-eval--ask
   "Function that asks the user about code, non-nil to evaluate it.")
@@ -337,9 +332,16 @@ client script at `my/emacs-mcp-script' if it's missing or outdated."
   (require 'mcp-server-lib-commands)
   (mcp-server-lib-register-server
    :id "emacs" :name "emacs"
-   :instructions "Tools into the user's running Emacs: look up functions and variables, read their source, *Messages* and the last backtrace, and evaluate Elisp once the user approves."
-   :tools (mapcar (pcase-lambda (`(,name ,fn ,description ,_)) (my/emacs-mcp--tool name fn description))
-                  my/emacs-tools))
+   :instructions (concat "Tools into the user's running Emacs: look up functions and variables, read their source, *Messages* and the last backtrace, and evaluate Elisp once the user approves."
+                         (when (bound-and-true-p my/notes-mcp-search)
+                           " Also search the user's notes, read only: search_notes by meaning, search_org by regular expression."))
+   :tools (mapcar (pcase-lambda (`(,name ,fn ,description . ,_)) (my/emacs-mcp--tool name fn description))
+                  (append my/emacs-tools
+                          ;; The notes' search, where the machine allows it
+                          ;; (lisp/notes-tools.el). symbol-value: if that
+                          ;; file failed to load, this fails loudly.
+                          (when (bound-and-true-p my/notes-mcp-search)
+                            (symbol-value 'my/notes-mcp-tools)))))
   (unless (bound-and-true-p mcp-server-lib--running)
     (mcp-server-lib-start))
   (let ((source (expand-file-name "emacs-mcp-stdio.sh"

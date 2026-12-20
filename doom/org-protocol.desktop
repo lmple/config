@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Org Protocol
+Comment=Hands org-protocol links to the Emacs daemon (doom/lisp/notes.el)
+Exec=emacsclient --no-wait --reuse-frame --alternate-editor= %u
+NoDisplay=true
+MimeType=x-scheme-handler/org-protocol;

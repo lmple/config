@@ -120,14 +120,15 @@ pkgs_arch() {
   # Base tooling (base-devel builds pdf-tools, tree-sitter grammars and AUR
   # packages; SDKMAN's installer refuses to run without zip and unzip)
   pacman_install git base-devel curl wget zip unzip
-  # xdg-open: links from Ghostty, Emacs and zellij's URL picker (Alt u)
+  # xdg-open: links from Ghostty and Emacs
   pacman_install xdg-utils
   # Shell: zshrc loads starship, pyenv and direnv; fzf/ripgrep/fd back fuzzy search in Emacs;
-  # jq parses zellij's pane list for zellij/url-picker.sh
+  # jq reads JSON for agent-helper and the agents' hooks
   pacman_install zsh starship pyenv direnv fzf ripgrep fd jq
-  # Terminal: zshrc auto-starts zellij; Ghostty and Doom use JetBrainsMono
-  # Nerd Font, as Waybar, mako and hyprlock do (--hyprland)
-  pacman_install ghostty ttf-jetbrains-mono-nerd zellij wl-clipboard xclip
+  # Terminal: Ghostty and Doom use JetBrainsMono Nerd Font, as Waybar, mako
+  # and hyprlock do (--hyprland); tmux, by hand, for a session that must
+  # outlive its window
+  pacman_install ghostty ttf-jetbrains-mono-nerd tmux wl-clipboard xclip
   # Doom's other fonts: nerd-icons draws its icons with Symbols Nerd Font
   # Mono, and (emoji +unicode) needs a colour emoji font
   pacman_install ttf-nerd-fonts-symbols-mono noto-fonts-emoji
@@ -178,7 +179,7 @@ pkgs_apt() {
   # you (ghostty.org/docs/install/binary). It and Doom use JetBrainsMono
   # Nerd Font, which is not packaged either, so it's installed per user
   warn "install Ghostty by hand (ghostty.org/docs/install/binary); Super+Return and Waybar's pills run it"
-  apt_install wl-clipboard xclip
+  apt_install tmux wl-clipboard xclip
   nerd_font JetBrainsMono JetBrainsMonoNerd
   # Doom's other fonts: nerd-icons draws its icons with Symbols Nerd Font
   # Mono (not packaged either), and (emoji +unicode) needs a colour emoji font
@@ -194,11 +195,10 @@ pkgs_apt() {
   else
     apt_install firefox
   fi
-  # Languages and LSP servers; zellij is not packaged, so build it with cargo
+  # Languages and LSP servers
   apt_install pipx rustup shellcheck shfmt clang clangd
   run rustup default stable
   run rustup component add rust-analyzer
-  run cargo install --locked zellij
   # Doom modules: spell (English + French dictionaries), pass, graphviz, org +pandoc/+gnuplot
   apt_install aspell aspell-en aspell-fr pass graphviz pandoc gnuplot
   # Doom web: tidy formats HTML (stylelint and js-beautify come from npm)
@@ -231,8 +231,9 @@ pkgs_brew() {
   brew_install starship pyenv direnv fzf ripgrep fd jq
   # Terminal: Ghostty and Doom use JetBrainsMono Nerd Font; nerd-icons draws
   # with Symbols Nerd Font Mono. macOS has its own colour emoji font.
-  brew_install zellij
-  brew_cask ghostty font-jetbrains-mono-nerd-font font-symbols-only-nerd-font
+  # tmux, by hand, for a session that must outlive its window
+  brew_install tmux
+  brew_cask ghostty font-jetbrains-mono-nerd-font font-symbols-only-nerd-font firefox
   brew_install lazygit gh
   # Emacs: emacs-plus's prebuilt app (native compilation, Apple Silicon on
   # macOS 15+), from its own tap, which Homebrew 6 only loads once trusted
@@ -291,7 +292,7 @@ nvm_node() {
 with_nvm() { run_sh ". \"$NVM_DIR/nvm.sh\" && $1"; }
 
 # Coding agents, each from its vendor's installer. Skipped once installed:
-# both update themselves (claude on its own, pi update).
+# they update themselves (claude and codex on their own, pi update).
 # zshrc already puts their bin directories on PATH, and ~/.zshrc is this
 # repo's zshrc, so no installer may add its own line there.
 agents() {
@@ -303,24 +304,32 @@ agents() {
   # (agents/claude-settings.json), so without it each one reports a hook
   # error. Its installer puts one static binary in ~/.local/bin, checks its
   # SHA-256 first, and edits no shell file. ~/.claude/RTK.md comes from
-  # `rtk init -g --no-patch` (README, "Set up a machine").
+  # `rtk init -g --no-patch` (docs/setup.org, "Claude Code").
   if [[ ! -x "$HOME/.local/bin/rtk" ]]; then
     run_sh 'curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh'
+  fi
+  # Run in a session of its own, with no terminal to ask through. macOS has
+  # no setsid command: python3 (Command Line Tools) does the same call, then
+  # runs the installer in its place.
+  local detach='setsid -w'
+  if ! command -v setsid >/dev/null; then
+    detach="python3 -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])'"
+  fi
+  # Codex's installer adds a PATH line to the shell's rc file when
+  # ~/.local/bin isn't on PATH yet, and asks through /dev/tty whether to start
+  # Codex: the PATH given here and the detached session leave it neither.
+  if [[ ! -x "$HOME/.local/bin/codex" ]]; then
+    run_sh "curl -fsSL https://chatgpt.com/codex/install.sh | PATH=\"\$HOME/.local/bin:\$PATH\" $detach sh"
   fi
   # pi needs Node 22.19+, so with NVM's on PATH rather than letting it install
   # its own. It asks through /dev/tty, not stdin, whether to add a PATH line
   # to ~/.zshrc (its duplicate check misses zshrc's $HOME form) and whether to
   # start pi mid-install; a new session leaves it no terminal, so it asks
-  # neither. macOS has no setsid command: python3 (Command Line Tools) does
-  # the same call, then runs sh in its place.
+  # neither.
   if [[ ! -x "$HOME/.pi/agent/bin/pi" ]]; then
-    local detach='setsid -w'
-    if ! command -v setsid >/dev/null; then
-      detach="python3 -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])'"
-    fi
     with_nvm "curl -fsSL https://pi.dev/install.sh | $detach sh"
   fi
-  # pi's web search and page fetching (README, "pi on a cloud model"), pinned:
+  # pi's web search and page fetching (README, "pi"), pinned:
   # third-party code that runs inside pi, reviewed at this version. Bump the
   # version only after reading what changed.
   with_nvm '"$HOME/.pi/agent/bin/pi" install npm:pi-web-access@0.48.0'
@@ -400,7 +409,24 @@ base() {
   toolchains
   sdkman
   # if, not `&&`: bash disables `set -e` inside a function called from a && list
-  if is_wsl; then wsl_setup "$distro"; fi
+  if is_wsl; then wsl_setup "$distro"; else firefox_policies; fi
+}
+
+# Firefox's policies (README, "Second brain"): the capture bookmarks on a
+# toolbar shown on every page, and org-protocol links handed to Emacs without
+# asking which app. Firefox reads policies only from a system directory. Not
+# under WSL, where the browser is Windows'. A policies file already there
+# (an employer's) stops the script, to merge by hand.
+# On macOS, Firefox reads them from inside its app, which an update may
+# replace: rerun deps.sh then (README, "macOS").
+firefox_policies() {
+  log "Firefox policies"
+  if [[ "$(uname -s)" == Darwin ]]; then
+    install_unless_different "$REPO_DIR/firefox/policies.json" \
+      /Applications/Firefox.app/Contents/Resources/distribution/policies.json
+  else
+    install_unless_different "$REPO_DIR/firefox/policies.json" /etc/firefox/policies/policies.json sudo
+  fi
 }
 
 # Put SRC at DEST (with sudo when the third argument is "sudo") unless DEST
@@ -409,7 +435,9 @@ base() {
 install_unless_different() {
   local src=$1 dest=$2 sudo=${3:-}
   if [[ ! -e "$dest" ]]; then
-    run ${sudo:+"$sudo"} install -Dm644 "$src" "$dest"
+    # mkdir, then install: macOS's install has no -D
+    run ${sudo:+"$sudo"} mkdir -p "$(dirname "$dest")"
+    run ${sudo:+"$sudo"} install -m 644 "$src" "$dest"
   elif cmp -s "$src" "$dest"; then
     log "$dest already set"
   else
@@ -429,7 +457,7 @@ windows_profile() {
   wslpath "$("$cmd" /c 'echo %UserProfile%' 2>/dev/null | tr -d '\r')"
 }
 
-# WSL2 (README, "WSL2"): its defaults made the shell and Emacs slow. WSL
+# WSL2 (docs/setup.org, "WSL2"): its defaults made the shell and Emacs slow. WSL
 # reads both files at its next start, so it ends with the steps only Windows
 # can do.
 wsl_setup() {
@@ -583,7 +611,7 @@ hyprland() {
   run sudo systemctl enable --now power-profiles-daemon
 }
 
-# The login screen (README, "Login screen"): greetd + tuigreet, in the active
+# The login screen (docs/setup.org, "Login screen"): greetd + tuigreet, in the active
 # theme, instead of SDDM. The greeter user can't read ~ (mode 700), so it
 # gets copies in /etc. Takes effect at the next boot: switching display
 # managers now would end this session. Rerun after switching themes to

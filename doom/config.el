@@ -41,7 +41,7 @@ Read from the repo that this config directory links into."
 (setq font-lock-maximum-decoration t)
 (setq org-directory "~/org/")
 
-;; WSL2 (README, "WSL2"): links open in Windows' browser, through wslu's
+;; WSL2 (docs/setup.org, "WSL2"): links open in Windows' browser, through wslu's
 ;; wslview, as the shell's do (zshrc's BROWSER)
 (when (and (file-readable-p "/proc/sys/kernel/osrelease")
            (string-match-p "[Mm]icrosoft"
@@ -139,9 +139,13 @@ still resolves FILE against this file's directory."
 
 ;; The font and the look around the colours (lisp/ui.el)
 (my/load! "lisp/ui")
+(my/load! "lisp/alerts")
 (my/load! "lisp/terminals")
 (my/load! "lisp/agents")
 (my/load! "lisp/agent-helpers")
+;; After lisp/agents, whose list it heads
+(my/load! "lisp/agent-quota")
+(my/load! "lisp/agent-review")
 ;; C-c o m: the project's architecture map (README, "Project docs and map")
 (my/load! "lisp/project-map")
 (my/load! "lisp/remote")
@@ -150,6 +154,9 @@ still resolves FILE against this file's directory."
 ;; the warning says so: Emacs then no longer refuses plaintext in
 ;; ~/org/secrets, and gptel's tools and requests to another backend fail.
 (my/load! "lisp/secrets")
+;; The second brain: org-roam, daily notes, capture and the agenda. After
+;; lisp/secrets, which tells it what org-roam must never index
+(my/load! "lisp/notes")
 (my/load! "lisp/lang-python")
 (my/load! "lisp/lang-js")
 (my/load! "lisp/llm")
@@ -158,6 +165,9 @@ still resolves FILE against this file's directory."
 ;; lisp/llm-tools, whose gptel tool list and secrets checks they use)
 (my/load! "lisp/llm-memory")
 (my/load! "lisp/notes-search")
+;; gptel writing to the second brain (after lisp/llm-tools, for the same
+;; reasons, and lisp/notes)
+(my/load! "lisp/notes-tools")
 ;; The running Emacs as tools for gptel, pi and Claude Code (after
 ;; lisp/llm-tools, whose gptel tool list it extends)
 (my/load! "lisp/emacs-tools")

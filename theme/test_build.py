@@ -202,7 +202,6 @@ def test_the_palette_accent_reaches_the_apps() -> None:
     t = theme(PALETTE.replace('accent = "red"', 'accent = "orange"'))
     assert "@define-color accent #eb883b;" in build.waybar(t)
     assert '"rgba(eb883bff)"' in build.hyprland(t)
-    assert "background 235 136 59" in build.zellij(t)
 
 
 def test_macos_gets_no_linux_desktop_files(tmp_path: Path) -> None:
@@ -216,7 +215,6 @@ def test_macos_gets_no_linux_desktop_files(tmp_path: Path) -> None:
     assert macos.keys() == linux.keys() - desktop
     assert {
         tmp_path / "ghostty/theme",
-        tmp_path / "zellij/themes/active.kdl",
         tmp_path / "zsh-theme.zsh",
         tmp_path / "starship.toml",
         tmp_path / "doom/themes/ember-theme.el",

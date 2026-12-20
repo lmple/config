@@ -1,9 +1,9 @@
 // pi extension, loaded by every pi: reports what pi is doing to the terminal
-// with OSC 7501, the program-status sequence Claude Code sends. zellij reads
-// it (doom/agents.sh, so Emacs's agents list) and so does ghostel (the
-// mode-line count, notifications): pi shows as working, waiting for you
-// while it asks anything (pi/guard.ts, confirm-bash, plan mode...), and
-// done. Format, as zellij 0.46 and Claude Code use it: ESC ] 7501 ;
+// with OSC 7501, the program-status sequence Claude Code sends. ghostel reads
+// it (Emacs's agents list, the mode-line count, notifications): pi shows as
+// working, waiting for you while it asks anything (pi/guard.ts,
+// confirm-bash, plan mode...), and done. Format, as Claude Code uses it:
+// ESC ] 7501 ;
 // key=value pairs joined by ":", title and msg base64. Written to stdout the
 // way pi's examples/extensions/notify.ts writes its OSC.
 // Only type imports from pi, so plain node can load this file to test it.
