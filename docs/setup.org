@@ -91,6 +91,8 @@ systemctl --user enable --now llama-server@home   # work machine: llama-server@w
 A model downloads into =~/.cache/huggingface= on first use (15-18 GB for the
 work models); that first request waits for it.
 
+Don't =/login llama.cpp= in pi: a stored key wins over the key file.
+
 ** Add or change a model
 
 Add a section to the presets file (=llama/home.ini=, =llama/work.ini=) and
