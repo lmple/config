@@ -38,3 +38,16 @@ glob_scan_max_depth = 6
 "**/*.age" = "deny"
 "**/.env" = "deny"
 "**/.env.*" = "deny"
+
+# No telemetry: Statsig usage metrics, OpenTelemetry export, /feedback
+# uploads
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[otel]
+exporter = "none"
+metrics_exporter = "none"
+trace_exporter = "none"

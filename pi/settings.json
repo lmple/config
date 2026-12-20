@@ -1,4 +1,5 @@
 {
+  "enableAnalytics": false,
   "compaction": {
     "modelOverrides": {
       "llama.cpp/gemma-4-26b-a4b": {

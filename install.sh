@@ -106,7 +106,7 @@ link agents/statusline.sh "$HOME/.claude/statusline.sh"
 # User settings: model, plugins, the deny rules and hooks. Claude Code writes
 # to it too (/model, /effort, /config), so its changes show up as a diff to
 # review. The repo is public: never put a key or token here (its env block
-# holds only feature switches, such as Code Mode's); those go in
+# holds only switches: Code Mode's, telemetry off); those go in
 # ~/.extra_config.
 link agents/claude-settings.json "$HOME/.claude/settings.json"
 # Keeps Claude Code out of ~/org/secrets (README, "Secrets"); ~/.claude/hooks

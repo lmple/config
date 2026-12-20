@@ -106,6 +106,16 @@ def test_merge_file_leaves_an_unreadable_file_alone(tmp_path: Path) -> None:
 CODEX = tomllib.loads((HERE / "codex" / "config.toml").read_text())
 
 
+def test_codex_sends_no_telemetry() -> None:
+    assert CODEX["analytics"] == {"enabled": False}
+    assert CODEX["feedback"] == {"enabled": False}
+    assert CODEX["otel"] == {
+        "exporter": "none",
+        "metrics_exporter": "none",
+        "trace_exporter": "none",
+    }
+
+
 def test_codex_denies_what_claude_code_denies() -> None:
     """Every Read deny rule in claude-settings.json has its sandbox rule."""
     claude = json.loads((HERE / "claude-settings.json").read_text())

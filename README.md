@@ -109,6 +109,10 @@ to `*AI eval log*`.
   `agents/codex/hooks.json`. Its sandbox can't read the credential paths;
   a push, which needs the network, asks first. Login:
   [setup](docs/setup.org#codex).
+- No telemetry from any agent: Claude Code's metrics, error reports, surveys
+  and `/feedback` (`env` in `agents/claude-settings.json`), pi's analytics
+  (`pi/settings.json`), Codex's metrics, OpenTelemetry and `/feedback`
+  (`agents/codex/config.toml`).
 - `implementer` (`agents/subagents/`, on Sonnet) takes small, fully
   specified tasks from the main session.
 - The status line (`agents/statusline.sh`) shows the context used and the
