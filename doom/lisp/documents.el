@@ -10,7 +10,7 @@
 
 ;; Doom picks maim/scrot/gnome-screenshot, which are X11 tools and capture
 ;; nothing useful on Wayland. Each session's own tool instead: grim and slurp
-;; under Hyprland (deps.sh --hyprland installs them), Spectacle under Plasma.
+;; under Hyprland (./bootstrap.py --hyprland installs them), Spectacle under Plasma.
 ;; Both block until a region is picked, so org-download-screenshot waits for
 ;; the file; cancelling leaves none, and nothing is inserted. scrot is still
 ;; installed only to quiet doom doctor, which checks for it.

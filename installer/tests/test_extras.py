@@ -73,3 +73,9 @@ def test_llama_warns_about_a_distro_build(tmp_path: Path) -> None:
     assert "llama-server" in text(
         extras.llama(System("arch", False), machine(tmp_path))
     )
+
+
+def test_hyprland(tmp_path: Path) -> None:
+    plan = text(extras.hyprland(System("arch", False), machine(tmp_path)))
+    assert "pacman -S --needed hyprland hyprlock" in plan
+    assert plan.endswith("enable --now power-profiles-daemon")

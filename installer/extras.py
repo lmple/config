@@ -148,3 +148,43 @@ def llama(system: System, probe: Probe) -> list[Action]:
             )
         )
     return actions
+
+
+def hyprland(system: System, probe: Probe) -> list[Action]:
+    """Everything hypr/ and waybar/ start or bind: the compositor, its lock
+    and idle daemons, the bar, the launcher and power menu (wofi),
+    screenshots (grim, slurp; wl-clipboard is in the base set), the wifi tray
+    applet, a polkit agent, Super+Shift+E's COSMIC Files and Super+B's
+    Firefox (also in the base set, but here for --hyprland alone), the audio
+    mixer and power profiles, whose daemon must also be running for the bar
+    to switch them, and the notification daemon (mako; Plasma's only runs
+    inside Plasma) with the notify-send that the battery alerts use
+    (libnotify), and btop, which a click on the bar's CPU module opens.
+    Fonts: JetBrainsMono Nerd Font for Waybar, mako and hyprlock (in the base
+    set too), and Noto Sans as Waybar's fallback. Arch only: Debian and
+    Ubuntu package Hyprland late or not at all, and hypr/hyprland.lua needs
+    0.57+ (the Lua config)."""
+    return [
+        _pacman(
+            "hyprland",
+            "hyprlock",
+            "hypridle",
+            "hyprpaper",
+            "waybar",
+            "wofi",
+            "grim",
+            "slurp",
+            "network-manager-applet",
+            "polkit-gnome",
+            "cosmic-files",
+            "firefox",
+            "pavucontrol",
+            "power-profiles-daemon",
+            "mako",
+            "libnotify",
+            "btop",
+            "ttf-jetbrains-mono-nerd",
+            "noto-fonts",
+        ),
+        Cmd(("sudo", "systemctl", "enable", "--now", "power-profiles-daemon")),
+    ]

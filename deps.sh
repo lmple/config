@@ -17,8 +17,6 @@ Usage: ./deps.sh [options]
 
 Run by ./bootstrap.py, which installs the base set itself.
 
-  --hyprland    Also install the Hyprland desktop: Waybar, lock, idle, wifi
-                and power tools (Arch only)
   --greeter     Replace SDDM with greetd + tuigreet, a text login screen in
                 the active theme (Arch only; from the next boot)
   --doom        Also install Doom Emacs (run ./bootstrap.py --links first)
@@ -77,33 +75,6 @@ brew_cask() { run brew install --cask "$@"; }
 
 # ---------------------------------------------------------------- extras
 
-hyprland() {
-  local distro=$1
-  log "Hyprland desktop"
-  # Debian/Ubuntu package Hyprland late or not at all, and hypr/hyprland.lua
-  # needs 0.57+ (the Lua config)
-  if [[ "$distro" != arch ]]; then
-    warn "--hyprland is Arch only; skipping"
-    return 0
-  fi
-  # Everything hypr/ and waybar/ start or bind: the compositor, its lock and
-  # idle daemons, the bar, the launcher and power menu (wofi), screenshots
-  # (grim, slurp; wl-clipboard is in the base set), the wifi tray applet,
-  # a polkit agent, Super+Shift+E's COSMIC Files and Super+B's Firefox (also
-  # in the base set, but here for --skip-base --hyprland), the audio mixer and
-  # power profiles,
-  # whose daemon must also be running for the bar to switch them, and the
-  # notification daemon (mako; Plasma's only runs inside Plasma) with the
-  # notify-send that the battery alerts use (libnotify), and btop, which a
-  # click on the bar's CPU module opens. Fonts: JetBrainsMono Nerd Font for
-  # Waybar, mako and hyprlock (in the base set too, but here for --skip-base
-  # --hyprland), and Noto Sans as Waybar's fallback.
-  pacman_install hyprland hyprlock hypridle hyprpaper waybar wofi grim slurp \
-    network-manager-applet polkit-gnome cosmic-files firefox pavucontrol power-profiles-daemon \
-    mako libnotify btop ttf-jetbrains-mono-nerd noto-fonts
-  run sudo systemctl enable --now power-profiles-daemon
-}
-
 # The login screen (docs/setup.org, "Login screen"): greetd + tuigreet, in the active
 # theme, instead of SDDM. The greeter user can't read ~ (mode 700), so it
 # gets copies in /etc. Takes effect at the next boot: switching display
@@ -153,11 +124,10 @@ doom() {
 # ---------------------------------------------------------------- main
 
 main() {
-  local want_hyprland=false want_greeter=false want_doom=false
+  local want_greeter=false want_doom=false
   local arg
   for arg in "$@"; do
     case "$arg" in
-      --hyprland) want_hyprland=true ;;
       --greeter) want_greeter=true ;;
       --doom) want_doom=true ;;
       --dry-run) DRY_RUN=true ;;
@@ -179,7 +149,6 @@ main() {
   log "Distro: $distro$("$DRY_RUN" && printf ' (dry run)')"
 
   # if, not `&&`: bash disables `set -e` inside a function called from a && list
-  if "$want_hyprland"; then hyprland "$distro"; fi
   if "$want_greeter"; then greeter "$distro"; fi
   if "$want_doom"; then doom; fi
   log "Done"
