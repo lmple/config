@@ -17,9 +17,6 @@ Usage: ./deps.sh [options]
 
 Run by ./bootstrap.py, which installs the base set itself.
 
-  --clamav      Also install ClamAV and enable its signature updater and
-                scanning daemon (clamd, about 1 GB of RAM); scans are manual
-                (Linux only)
   --llama       Also install llama.cpp with the llama.app installer, on every
                 distro: CUDA/ROCm/Vulkan/CPU build into ~/.local/bin/llama
                 (Linux only)
@@ -82,32 +79,6 @@ brew_install() { run brew install "$@"; }
 brew_cask() { run brew install --cask "$@"; }
 
 # ---------------------------------------------------------------- extras
-
-clamav() {
-  local distro=$1
-  log "ClamAV"
-  if [[ "$distro" == macos ]]; then
-    warn "--clamav is Linux only (its daemon runs under systemd); skipping"
-    return 0
-  fi
-  if [[ "$distro" == arch ]]; then
-    pacman_install clamav
-  else
-    # Debian and Ubuntu split the daemon and the updater into their own packages
-    apt_install clamav clamav-daemon clamav-freshclam
-  fi
-  # clamd's unit only starts once the signatures exist (ConditionPathExistsGlob),
-  # so `enable --now` alone would skip it until the next boot: fetch them first.
-  # Debian/Ubuntu start the updater on install, and a second freshclam fails on
-  # its lock, so stop it for the first fetch.
-  if ! compgen -G '/var/lib/clamav/main.c[vl]d' >/dev/null; then
-    run sudo systemctl stop clamav-freshclam
-    run sudo freshclam
-  fi
-  # The updater keeps the signatures current; clamd keeps them loaded so
-  # `clamdscan` is fast. Nothing scans on its own: no schedule, no on-access.
-  run sudo systemctl enable --now clamav-freshclam clamav-daemon
-}
 
 llama() {
   local distro=$1
@@ -208,11 +179,10 @@ doom() {
 # ---------------------------------------------------------------- main
 
 main() {
-  local want_clamav=false want_llama=false want_hyprland=false want_greeter=false want_doom=false
+  local want_llama=false want_hyprland=false want_greeter=false want_doom=false
   local arg
   for arg in "$@"; do
     case "$arg" in
-      --clamav) want_clamav=true ;;
       --llama) want_llama=true ;;
       --hyprland) want_hyprland=true ;;
       --greeter) want_greeter=true ;;
@@ -236,7 +206,6 @@ main() {
   log "Distro: $distro$("$DRY_RUN" && printf ' (dry run)')"
 
   # if, not `&&`: bash disables `set -e` inside a function called from a && list
-  if "$want_clamav"; then clamav "$distro"; fi
   if "$want_llama"; then llama "$distro"; fi
   if "$want_hyprland"; then hyprland "$distro"; fi
   if "$want_greeter"; then greeter "$distro"; fi

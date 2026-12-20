@@ -87,3 +87,40 @@ def firewall(system: System, probe: Probe) -> list[Action]:
         Cmd(("sudo", "ufw", "enable")),
         Cmd(("sudo", "ufw", "status", "verbose")),
     ]
+
+
+def clamav(system: System, probe: Probe) -> list[Action]:
+    """ClamAV, its signature updater and its scanning daemon. Nothing scans on
+    its own: no schedule, no on-access."""
+    actions: list[Action] = [
+        _pacman("clamav")
+        if system.distro == "arch"
+        # Debian and Ubuntu split the daemon and the updater into their own
+        # packages
+        else _apt("clamav", "clamav-daemon", "clamav-freshclam")
+    ]
+    # clamd's unit only starts once the signatures exist
+    # (ConditionPathExistsGlob), so `enable --now` alone would skip it until
+    # the next boot: fetch them first. Debian/Ubuntu start the updater on
+    # install, and a second freshclam fails on its lock, so stop it for the
+    # first fetch.
+    if not any(probe.under_root("/var/lib/clamav").glob("main.c[vl]d")):
+        actions += [
+            Cmd(("sudo", "systemctl", "stop", "clamav-freshclam")),
+            Cmd(("sudo", "freshclam")),
+        ]
+    # The updater keeps the signatures current; clamd keeps them loaded so
+    # `clamdscan` is fast.
+    actions.append(
+        Cmd(
+            (
+                "sudo",
+                "systemctl",
+                "enable",
+                "--now",
+                "clamav-freshclam",
+                "clamav-daemon",
+            )
+        )
+    )
+    return actions

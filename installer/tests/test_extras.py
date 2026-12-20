@@ -51,3 +51,15 @@ def test_firewall_turns_firewalld_off_first(tmp_path: Path) -> None:
     debian = text(extras.firewall(System("debian", False), machine(tmp_path)))
     assert "apt install ufw" in debian and "systemctl" not in debian
     assert debian.endswith("+ sudo ufw status verbose")
+
+
+def test_clamav_fetches_the_signatures_once(tmp_path: Path) -> None:
+    first = text(extras.clamav(System("ubuntu", False), machine(tmp_path)))
+    assert "apt install clamav clamav-daemon clamav-freshclam" in first
+    assert "sudo freshclam" in first
+    signatures = tmp_path / "var/lib/clamav"
+    signatures.mkdir(parents=True)
+    (signatures / "main.cvd").touch()
+    again = text(extras.clamav(System("arch", False), machine(tmp_path)))
+    assert "freshclam\n" not in again + "\n"
+    assert again.endswith("enable --now clamav-freshclam clamav-daemon")
