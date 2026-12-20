@@ -68,8 +68,9 @@ subscription, home or work, never the other's.
    before the first start.
 2. =codex login= and sign in with this machine's ChatGPT account. The login
    goes to =~/.codex/auth.json=, which makes the agent menu offer =codex=.
-3. Start =codex= in a project: it says a hook needs review. Trust the
-   secrets hook in its hooks list; it asks again whenever the hook changes.
+3. Start =codex= in a project: it says hooks need review. Trust them in its
+   hooks list (the secrets guard and the state for the agents list); it asks
+   again whenever a hook changes.
 
 * Local LLM
 :PROPERTIES:

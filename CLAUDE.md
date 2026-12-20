@@ -13,6 +13,7 @@ re-run `install.sh` after changing those.
   `/usr/bin/emacs -Q --batch -l doom/test/<name>-test.el -f ert-run-tests-batch-and-exit`
 - Shell tests: `bash doom/test/agents-sh-test.sh`, `bash agents/test/agent-helper-test.sh`,
   `bash agents/test/push-guard-test.sh`, `bash agents/test/secrets-guard-test.sh`,
+  `bash agents/test/codex-status-test.sh`,
   `bash systemd/test/org-backup-test.sh`
 - Shell lint: `git ls-files '*.sh' agents/agent-helper | xargs shellcheck`
 - pi: `node --test pi/test/`

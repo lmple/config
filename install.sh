@@ -139,7 +139,7 @@ gpgconf --reload gpg-agent
 "$REPO_DIR/theme/build.py" --verbose
 link agents/AGENTS.md "$HOME/.pi/agent/AGENTS.md"
 
-# Codex (README, "Agent setup"): the shared rules, the secrets hook, and the
+# Codex (README, "Agent setup"): the shared rules, its hooks, and the
 # settings every machine shares, merged into its config.toml, which Codex
 # writes to as well. Its login stays in ~/.codex, per machine.
 # push-guard isn't among its hooks: Codex refuses an "ask" from a hook, and
@@ -147,6 +147,8 @@ link agents/AGENTS.md "$HOME/.pi/agent/AGENTS.md"
 link agents/AGENTS.md "$HOME/.codex/AGENTS.md"
 link agents/codex/hooks.json "$HOME/.codex/hooks.json"
 link agents/hooks/secrets-guard.sh "$HOME/.codex/hooks/secrets-guard.sh"
+# Tells the agents list what Codex is doing, as pi's status extension does
+link agents/hooks/codex-status.sh "$HOME/.codex/hooks/codex-status.sh"
 merge_toml agents/codex/config.toml "$HOME/.codex/config.toml"
 # Codex's sandbox already guards ~/.aws when it runs in ~, with a folder of its
 # own there; the deny rule on a missing ~/.aws asks for a file in the same
