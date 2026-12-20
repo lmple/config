@@ -321,4 +321,46 @@ would land in the input before the first's return."
 (ert-deftest my/agent-helpers-registers-rows ()
   (should (memq #'my/agent-helpers--rows my/agents-row-functions)))
 
+(ert-deftest my/agent-helpers-end-with-workspace ()
+  "Its workspace killed, a helper stops, the agent under it too, and goes;
+another project's runs on."
+  (my/test-with-helpers
+   (let* ((root (make-temp-file "projects" t))
+          (a (expand-file-name "proj-a" root))
+          (b (expand-file-name "proj-b" root))
+          (script (make-temp-file "agent-helper" nil ".sh" "#!/bin/sh\nsleep 30\n")))
+     (unwind-protect
+         (progn
+           (make-directory a) (make-directory b)
+           (set-file-modes script #o755)
+           (my/test-helper "running" "aa1111" :cwd a)
+           (my/test-helper "running" "bb2222" :cwd b)
+           ;; One stopped with an earlier Emacs, in the same project
+           (my/test-helper "running" "cc3333" :cwd a)
+           (my/agent-helpers-run "aa1111" script)
+           (my/agent-helpers-run "bb2222" script)
+           (cl-letf (((symbol-function 'persp-name) (lambda (_) "proj-a")))
+             (my/agent-helpers-end-with-workspace 'a-persp))
+           (should-not (my/agent-helpers--live-p '(:id "aa1111")))
+           (should-not (get-buffer "*agent-helper #aa1111*"))
+           (should (my/agent-helpers--live-p '(:id "bb2222")))
+           (should (equal (mapcar (lambda (h) (plist-get h :id))
+                                  (my/agent-helpers-list "running"))
+                          '("bb2222")))
+           (should (file-directory-p (expand-file-name "delivered/aa1111" my/agent-helpers-dir)))
+           (should (file-directory-p (expand-file-name "delivered/cc3333" my/agent-helpers-dir))))
+       (dolist (id '("aa1111" "bb2222"))
+         (when-let* ((process (get-process (format "agent-helper-%s" id))))
+           (delete-process process))
+         (when (get-buffer (format "*agent-helper #%s*" id))
+           (kill-buffer (format "*agent-helper #%s*" id))))
+       (delete-file script)
+       (delete-directory root t)))))
+
+(ert-deftest my/agent-helpers-end-with-workspace-on-kill ()
+  "Hooked into workspace kills once persp-mode is there."
+  (defvar persp-before-kill-functions nil)
+  (provide 'persp-mode)
+  (should (memq #'my/agent-helpers-end-with-workspace persp-before-kill-functions)))
+
 ;;; agent-helpers-test.el ends here

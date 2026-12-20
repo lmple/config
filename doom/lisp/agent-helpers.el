@@ -394,6 +394,30 @@ agents list shows.  Returns ID."
                 :noquery t)
   id)
 
+;;; Ending with their workspace
+
+(declare-function persp-name "persp-mode")
+
+(defun my/agent-helpers-end-with-workspace (persp)
+  "Stop the helpers working in PERSP's project, and drop them.
+The workspace's agents end with it (lisp/terminals.el), so their reports
+would have nowhere to go.  On `persp-before-kill-functions'.  A helper runs
+in a process group of its own: the agent under agent-helper stops too.
+Reports already finished stay, for the agents list to show."
+  (let ((name (persp-name persp)))
+    (dolist (helper (my/agent-helpers-list "running"))
+      (when (equal (plist-get (my/agent-helpers--row helper "working") :workspace) name)
+        (let* ((id (plist-get helper :id))
+               (process (get-process (my/agent-helpers--process-name id)))
+               (buffer (get-buffer (my/agent-helpers--output-buffer id))))
+          (when process (delete-process process))
+          (when buffer (kill-buffer buffer))
+          (my/agent-helpers--move helper "delivered"))))
+    (my/agents--render)))
+
+(after! persp-mode
+  (add-hook 'persp-before-kill-functions #'my/agent-helpers-end-with-workspace))
+
 (add-to-list 'my/agents-row-functions #'my/agent-helpers--rows t)
 
 (unless noninteractive

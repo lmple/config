@@ -90,7 +90,8 @@ and waits while it is busy. Pending comments survive a restart.
 headless helper; its report comes back into the input of the agent that
 started it. The agents know it from `agents/AGENTS.md`. Emacs runs the
 helpers: RET on a helper's row shows its output, and a helper stops with
-Emacs (`k` then drops it).
+Emacs (`k` then drops it). Killing a workspace (`C-c w k`) stops and drops
+its helpers; their reports that came back already stay.
 
 ### Emacs tools for the agents
 
