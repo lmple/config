@@ -19,12 +19,12 @@
 <!-- emacs&#45;agents/terminals -->
 <g id="node1" class="node">
 <title>emacs&#45;agents/terminals</title>
-<g id="a_node1"><a xlink:title="Project terminals as ghostel buffers that end with Emacs; Claude in a buffer">
-<path fill="none" stroke="#8b949e" d="M379.7,-343.02C379.7,-343.02 267.35,-343.02 267.35,-343.02 261.35,-343.02 255.35,-337.02 255.35,-331.02 255.35,-331.02 255.35,-297.5 255.35,-297.5 255.35,-291.5 261.35,-285.5 267.35,-285.5 267.35,-285.5 379.7,-285.5 379.7,-285.5 385.7,-285.5 391.7,-291.5 391.7,-297.5 391.7,-297.5 391.7,-331.02 391.7,-331.02 391.7,-337.02 385.7,-343.02 379.7,-343.02"/>
+<g id="a_node1"><a xlink:title="Project terminals as ghostel buffers; Claude in a buffer; agents back on their last session">
+<path fill="none" stroke="#8b949e" d="M388.7,-343.02C388.7,-343.02 258.35,-343.02 258.35,-343.02 252.35,-343.02 246.35,-337.02 246.35,-331.02 246.35,-331.02 246.35,-297.5 246.35,-297.5 246.35,-291.5 252.35,-285.5 258.35,-285.5 258.35,-285.5 388.7,-285.5 388.7,-285.5 394.7,-285.5 400.7,-291.5 400.7,-297.5 400.7,-297.5 400.7,-331.02 400.7,-331.02 400.7,-337.02 394.7,-343.02 388.7,-343.02"/>
 <text xml:space="preserve" text-anchor="start" x="299.15" y="-327.81" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">terminals</text>
 <text xml:space="preserve" text-anchor="start" x="267.27" y="-318.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Project terminals as ghostel</text>
-<text xml:space="preserve" text-anchor="start" x="266.15" y="-309.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">buffers that end with Emacs;</text>
-<text xml:space="preserve" text-anchor="start" x="286.77" y="-300.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Claude in a buffer</text>
+<text xml:space="preserve" text-anchor="start" x="269.15" y="-309.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">buffers; Claude in a buffer;</text>
+<text xml:space="preserve" text-anchor="start" x="257.15" y="-300.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">agents back on their last session</text>
 <text xml:space="preserve" text-anchor="start" x="285.65" y="-292.66" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">doom/lisp/terminals.el</text>
 </a>
 </g>
@@ -44,8 +44,8 @@
 <g id="edge2" class="edge">
 <title>emacs&#45;agents/terminals&#45;&gt;terminal</title>
 <g id="a_edge2"><a xlink:title="calls: the command to run (doom/lisp/terminals.el:148)">
-<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M392.07,-332.71C440.34,-345.89 505.56,-363.71 556.9,-377.73"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="556.05,-380.04 563.44,-379.52 557.34,-375.31 556.05,-380.04"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M401.14,-335.19C448.28,-348.06 508.67,-364.56 556.86,-377.72"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="556.11,-380.06 563.5,-379.54 557.4,-375.33 556.11,-380.06"/>
 </a>
 </g>
 <text xml:space="preserve" text-anchor="middle" x="484.2" y="-373.64" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">the command to run</text>
@@ -64,7 +64,7 @@
 <!-- emacs&#45;agents/terminals&#45;&gt;agent&#45;clis -->
 <g id="edge3" class="edge">
 <title>emacs&#45;agents/terminals&#45;&gt;agent&#45;clis</title>
-<g id="a_edge3"><a xlink:title="calls: Claude in a buffer (doom/lisp/terminals.el:318)">
+<g id="a_edge3"><a xlink:title="calls: Claude in a buffer (doom/lisp/terminals.el:366)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M360.88,-343.48C380.41,-358.23 405.36,-375.63 429.45,-388.26 471.5,-410.31 521.28,-428.86 561.81,-442.23"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="561.03,-444.55 568.45,-444.39 562.55,-439.89 561.03,-444.55"/>
 </a>
@@ -75,25 +75,26 @@
 <g id="node2" class="node">
 <title>emacs&#45;agents/agents</title>
 <g id="a_node2"><a xlink:title="C&#45;c o a: every agent, its state, each project&#39;s git status; RET to jump or review">
-<path fill="none" stroke="#8b949e" d="M702.55,-288.02C702.55,-288.02 578.2,-288.02 578.2,-288.02 572.2,-288.02 566.2,-282.02 566.2,-276.02 566.2,-276.02 566.2,-242.5 566.2,-242.5 566.2,-236.5 572.2,-230.5 578.2,-230.5 578.2,-230.5 702.55,-230.5 702.55,-230.5 708.55,-230.5 714.55,-236.5 714.55,-242.5 714.55,-242.5 714.55,-276.02 714.55,-276.02 714.55,-282.02 708.55,-288.02 702.55,-288.02"/>
-<text xml:space="preserve" text-anchor="start" x="622.75" y="-272.81" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">agents</text>
-<text xml:space="preserve" text-anchor="start" x="581.5" y="-263.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">C&#45;c o a: every agent, its state,</text>
-<text xml:space="preserve" text-anchor="start" x="577" y="-254.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">each project&#39;s git status; RET to</text>
-<text xml:space="preserve" text-anchor="start" x="610.75" y="-245.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">jump or review</text>
-<text xml:space="preserve" text-anchor="start" x="606.25" y="-237.66" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">doom/lisp/agents.el</text>
+<path fill="none" stroke="#8b949e" d="M702.55,-296.02C702.55,-296.02 578.2,-296.02 578.2,-296.02 572.2,-296.02 566.2,-290.02 566.2,-284.02 566.2,-284.02 566.2,-250.5 566.2,-250.5 566.2,-244.5 572.2,-238.5 578.2,-238.5 578.2,-238.5 702.55,-238.5 702.55,-238.5 708.55,-238.5 714.55,-244.5 714.55,-250.5 714.55,-250.5 714.55,-284.02 714.55,-284.02 714.55,-290.02 708.55,-296.02 702.55,-296.02"/>
+<text xml:space="preserve" text-anchor="start" x="622.75" y="-280.81" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">agents</text>
+<text xml:space="preserve" text-anchor="start" x="581.5" y="-271.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">C&#45;c o a: every agent, its state,</text>
+<text xml:space="preserve" text-anchor="start" x="577" y="-262.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">each project&#39;s git status; RET to</text>
+<text xml:space="preserve" text-anchor="start" x="610.75" y="-253.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">jump or review</text>
+<text xml:space="preserve" text-anchor="start" x="606.25" y="-245.66" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">doom/lisp/agents.el</text>
 </a>
 </g>
 </g>
 <!-- emacs&#45;agents/helpers -->
 <g id="node3" class="node">
 <title>emacs&#45;agents/helpers</title>
-<g id="a_node3"><a xlink:title="Runs the helpers; delivers their reports, and reviews, into an agent&#39;s input">
-<path fill="none" stroke="#8b949e" d="M702.55,-205.02C702.55,-205.02 578.2,-205.02 578.2,-205.02 572.2,-205.02 566.2,-199.02 566.2,-193.02 566.2,-193.02 566.2,-159.5 566.2,-159.5 566.2,-153.5 572.2,-147.5 578.2,-147.5 578.2,-147.5 702.55,-147.5 702.55,-147.5 708.55,-147.5 714.55,-153.5 714.55,-159.5 714.55,-159.5 714.55,-193.02 714.55,-193.02 714.55,-199.02 708.55,-205.02 702.55,-205.02"/>
-<text xml:space="preserve" text-anchor="start" x="620.88" y="-189.81" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">helpers</text>
-<text xml:space="preserve" text-anchor="start" x="577" y="-180.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Runs the helpers; delivers their</text>
-<text xml:space="preserve" text-anchor="start" x="583.38" y="-171.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">reports, and reviews, into an</text>
-<text xml:space="preserve" text-anchor="start" x="614.5" y="-162.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">agent&#39;s input</text>
-<text xml:space="preserve" text-anchor="start" x="593.5" y="-154.66" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">doom/lisp/agent&#45;helpers.el</text>
+<g id="a_node3"><a xlink:title="Runs the helpers, stopped with their workspace; delivers their reports, and reviews, into an agent&#39;s input">
+<path fill="none" stroke="#8b949e" d="M702.17,-213.52C702.17,-213.52 578.58,-213.52 578.58,-213.52 572.58,-213.52 566.58,-207.52 566.58,-201.52 566.58,-201.52 566.58,-159 566.58,-159 566.58,-153 572.58,-147 578.58,-147 578.58,-147 702.17,-147 702.17,-147 708.17,-147 714.17,-153 714.17,-159 714.17,-159 714.17,-201.52 714.17,-201.52 714.17,-207.52 708.17,-213.52 702.17,-213.52"/>
+<text xml:space="preserve" text-anchor="start" x="620.88" y="-198.31" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">helpers</text>
+<text xml:space="preserve" text-anchor="start" x="577.38" y="-189.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Runs the helpers, stopped with</text>
+<text xml:space="preserve" text-anchor="start" x="579.62" y="-180.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">their workspace; delivers their</text>
+<text xml:space="preserve" text-anchor="start" x="583.38" y="-171.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">reports, and reviews, into an</text>
+<text xml:space="preserve" text-anchor="start" x="614.5" y="-162.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">agent&#39;s input</text>
+<text xml:space="preserve" text-anchor="start" x="593.5" y="-154.16" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">doom/lisp/agent&#45;helpers.el</text>
 </a>
 </g>
 </g>
@@ -113,11 +114,11 @@
 <g id="edge6" class="edge">
 <title>emacs&#45;agents/helpers&#45;&gt;agents</title>
 <g id="a_edge6"><a xlink:title="calls: runs it as a process (doom/lisp/agent&#45;helpers.el:389)">
-<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M608.07,-147.18C589.26,-131.09 564.16,-111.9 538.95,-99.51 493.74,-77.29 476.99,-86.92 429.45,-70.26 414.72,-65.1 399.16,-58.78 384.67,-52.5"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="385.93,-50.38 378.54,-49.81 383.97,-54.86 385.93,-50.38"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M602.08,-146.65C584.08,-131.92 561.52,-115.52 538.95,-104.51 493.67,-82.43 476.12,-94.21 429.45,-75.26 417.65,-70.47 415.79,-67.05 404.45,-61.26 398.93,-58.44 393.15,-55.58 387.33,-52.78"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="388.54,-50.64 381.17,-49.83 386.43,-55.06 388.54,-50.64"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="484.2" y="-100.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">runs it as a process</text>
+<text xml:space="preserve" text-anchor="middle" x="484.2" y="-105.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">runs it as a process</text>
 </g>
 <!-- emacs&#45;agents/review -->
 <g id="node4" class="node">
@@ -135,21 +136,21 @@
 <g id="edge9" class="edge">
 <title>emacs&#45;agents/review&#45;&gt;emacs&#45;agents/agents</title>
 <g id="a_edge9"><a xlink:title="calls: the agents in the repo (doom/lisp/agent&#45;review.el:367)">
-<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M404.79,-242.12C451.35,-245.52 509.86,-249.8 556.8,-253.23"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="556.61,-255.67 563.77,-253.74 556.97,-250.78 556.61,-255.67"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M404.79,-244.16C451.44,-248.76 510.11,-254.53 557.1,-259.16"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="556.57,-261.57 563.77,-259.82 557.05,-256.69 556.57,-261.57"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="484.2" y="-253.02" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">the agents in the repo</text>
+<text xml:space="preserve" text-anchor="middle" x="484.2" y="-258.43" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">the agents in the repo</text>
 </g>
 <!-- emacs&#45;agents/review&#45;&gt;emacs&#45;agents/helpers -->
 <g id="edge10" class="edge">
 <title>emacs&#45;agents/review&#45;&gt;emacs&#45;agents/helpers</title>
 <g id="a_edge10"><a xlink:title="calls: pastes the review (doom/lisp/agent&#45;review.el:420)">
-<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M404.79,-220.96C451.44,-212.07 510.11,-200.89 557.1,-191.94"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="557.38,-194.38 563.8,-190.66 556.46,-189.57 557.38,-194.38"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M404.79,-221.98C451.61,-213.66 510.54,-203.18 557.62,-194.8"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="557.86,-197.25 564.33,-193.61 557,-192.42 557.86,-197.25"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="484.2" y="-216.34" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">pastes the review</text>
+<text xml:space="preserve" text-anchor="middle" x="484.2" y="-217.75" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">pastes the review</text>
 </g>
 <!-- emacs&#45;agents/project&#45;map -->
 <g id="node5" class="node">
@@ -180,16 +181,16 @@
 <text xml:space="preserve" text-anchor="start" x="59.92" y="-323.31" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">Emacs</text>
 <text xml:space="preserve" text-anchor="start" x="10.8" y="-314.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Doom Emacs: the editor and one</text>
 <text xml:space="preserve" text-anchor="start" x="52.8" y="-305.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">file per topic</text>
-<text xml:space="preserve" text-anchor="start" x="56.92" y="-297.16" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">12 modules</text>
+<text xml:space="preserve" text-anchor="start" x="56.92" y="-297.16" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">13 modules</text>
 </a>
 </g>
 </g>
 <!-- emacs&#45;&gt;emacs&#45;agents/terminals -->
 <g id="edge1" class="edge">
 <title>emacs&#45;&gt;emacs&#45;agents/terminals</title>
-<g id="a_edge1"><a xlink:title="imports: doom/config.el:142 (doom/config.el:142)">
-<path fill="none" stroke="#8b949e" stroke-width="0.7" d="M156.08,-314.26C185.53,-314.26 218.99,-314.26 248.14,-314.26"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="0.7" points="248.01,-316.36 254.01,-314.26 248.01,-312.16 248.01,-316.36"/>
+<g id="a_edge1"><a xlink:title="imports: doom/config.el:143 (doom/config.el:143)">
+<path fill="none" stroke="#8b949e" stroke-width="0.7" d="M156.08,-314.26C182.58,-314.26 212.32,-314.26 239.25,-314.26"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="0.7" points="238.97,-316.36 244.97,-314.26 238.97,-312.16 238.97,-316.36"/>
 </a>
 </g>
 </g>
@@ -197,31 +198,31 @@
 <g id="edge11" class="edge">
 <title>agents&#45;&gt;emacs&#45;agents/agents</title>
 <g id="a_edge11"><a xlink:title="events: Codex&#39;s status (OSC 7501) (agents/hooks/codex&#45;status.sh:49)">
-<path fill="none" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="1,5" d="M388.6,-49.01C394.31,-52.63 399.71,-56.7 404.45,-61.26 422.06,-78.21 410.44,-94.89 429.45,-110.26 468.62,-141.94 502.45,-104.79 538.95,-139.51 565.25,-164.53 540.93,-189.19 563.95,-217.26 565.9,-219.64 568.02,-221.9 570.27,-224.06"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.6" points="568.65,-225.89 575.55,-228.62 571.85,-222.19 568.65,-225.89"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="1,5" d="M388.79,-48.82C394.46,-52.48 399.8,-56.61 404.45,-61.26 423.15,-79.96 409.21,-98.24 429.45,-115.26 468.01,-147.68 502.7,-109.53 538.95,-144.51 566.29,-170.89 539.92,-196.83 563.95,-226.26 565.63,-228.32 567.44,-230.28 569.36,-232.17"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.6" points="567.55,-233.84 574.42,-236.64 570.8,-230.17 567.55,-233.84"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="484.2" y="-140.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Codex&#39;s status (OSC 7501)</text>
+<text xml:space="preserve" text-anchor="middle" x="484.2" y="-145.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Codex&#39;s status (OSC 7501)</text>
 </g>
 <!-- agents&#45;&gt;emacs&#45;agents/helpers -->
 <g id="edge5" class="edge">
 <title>agents&#45;&gt;emacs&#45;agents/helpers</title>
 <g id="a_edge5"><a xlink:title="calls: asks Emacs to run it (agents/agent&#45;helper:84)">
-<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M400.05,-31.17C451.95,-36.95 515.55,-46.37 538.95,-59.51 572.62,-78.42 600.26,-113.15 617.96,-139.83"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="615.75,-140.93 621.62,-145.47 619.86,-138.27 615.75,-140.93"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M400.07,-33.1C451.98,-40.17 515.58,-51.1 538.95,-64.51 570.14,-82.4 596.39,-113.67 614.22,-139.2"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="612.17,-140.54 618.14,-144.94 616.22,-137.78 612.17,-140.54"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="484.2" y="-60.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">asks Emacs to run it</text>
+<text xml:space="preserve" text-anchor="middle" x="484.2" y="-65.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">asks Emacs to run it</text>
 </g>
 <!-- agents&#45;&gt;emacs&#45;agents/helpers -->
 <g id="edge7" class="edge">
 <title>agents&#45;&gt;emacs&#45;agents/helpers</title>
 <g id="a_edge7"><a xlink:title="data: reports in done/ (agents/agent&#45;helper:154)">
-<path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M399.87,-4.81C443.11,2.16 496.97,3.45 538.95,-19.51 585.08,-44.74 613.14,-101.21 627.46,-139.03"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="625.1,-139.69 629.8,-145.42 629.7,-138 625.1,-139.69"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M399.86,-7.33C443.1,-1.62 496.96,-1.59 538.95,-24.51 582.93,-48.51 610.56,-100.95 625.46,-138.34"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="623.12,-139.06 627.92,-144.71 627.69,-137.3 623.12,-139.06"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="484.2" y="-20.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">reports in done/</text>
+<text xml:space="preserve" text-anchor="middle" x="484.2" y="-25.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">reports in done/</text>
 </g>
 <!-- pi -->
 <g id="node9" class="node">
@@ -239,11 +240,11 @@
 <g id="edge8" class="edge">
 <title>pi&#45;&gt;emacs&#45;agents/agents</title>
 <g id="a_edge8"><a xlink:title="events: OSC 7501 status (pi/extensions/status.ts:36)">
-<path fill="none" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="1,5" d="M384.04,-122.86C391.02,-126.17 397.95,-129.67 404.45,-133.26 416.21,-139.76 417.23,-144.67 429.45,-150.26 475.26,-171.22 498.05,-150.1 538.95,-179.51 555.29,-191.26 549.18,-203.59 563.95,-217.26 566.73,-219.84 569.7,-222.32 572.8,-224.69"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.6" points="571.13,-226.51 578.24,-228.62 574,-222.54 571.13,-226.51"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="1,5" d="M386.19,-122.93C392.5,-126.14 398.7,-129.6 404.45,-133.26 416.93,-141.21 416.4,-148.28 429.45,-155.26 473.86,-179.03 498.73,-154.18 538.95,-184.51 556.22,-197.53 548.34,-211.29 563.95,-226.26 566.29,-228.51 568.78,-230.67 571.38,-232.74"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.6" points="569.45,-234.36 576.52,-236.58 572.38,-230.43 569.45,-234.36"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="484.2" y="-180.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">OSC 7501 status</text>
+<text xml:space="preserve" text-anchor="middle" x="484.2" y="-185.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">OSC 7501 status</text>
 </g>
 </g>
 </svg>

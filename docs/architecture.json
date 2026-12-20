@@ -1,6 +1,6 @@
 {
   "project": "config",
-  "commit": "d4b45b21420a6c126f1f9da46f377f1f33807aa4",
+  "commit": "37a438c617fc263106e76ea4277d9d6916238552",
   "summary": "One person's machine, as code: the Hyprland desktop, the terminal (Ghostty, zsh), Doom Emacs as the place where code, notes and coding agents meet, the agents' own setup (Claude Code and pi, cloud or local), and one palette that colours all of it. install.sh links it into ~, deps.sh installs what it needs.",
   "components": [
     {
@@ -23,6 +23,11 @@
           "id": "merge-toml",
           "path": "agents/merge_toml.py",
           "role": "Merges shared settings into a TOML config the app writes to as well (Codex's)"
+        },
+        {
+          "id": "check",
+          "path": "check.sh",
+          "role": "Runs every check of the repo in parallel, the failures' output after"
         }
       ]
     },
@@ -130,6 +135,11 @@
           "role": "Font, padding, mode line"
         },
         {
+          "id": "alerts",
+          "path": "doom/lisp/alerts.el",
+          "role": "Desktop alerts per system: an agent waiting, Elisp to approve"
+        },
+        {
           "id": "themes",
           "path": "doom/themes",
           "role": "One theme per palette, generated"
@@ -179,7 +189,7 @@
         {
           "id": "terminals",
           "path": "doom/lisp/terminals.el",
-          "role": "Project terminals as ghostel buffers that end with Emacs; Claude in a buffer"
+          "role": "Project terminals as ghostel buffers; Claude in a buffer; agents back on their last session"
         },
         {
           "id": "agents",
@@ -189,7 +199,7 @@
         {
           "id": "helpers",
           "path": "doom/lisp/agent-helpers.el",
-          "role": "Runs the helpers; delivers their reports, and reviews, into an agent's input"
+          "role": "Runs the helpers, stopped with their workspace; delivers their reports, and reviews, into an agent's input"
         },
         {
           "id": "review",
@@ -481,13 +491,13 @@
       "from": "emacs/config",
       "to": "emacs-agents/terminals",
       "kind": "imports",
-      "evidence": "doom/config.el:142"
+      "evidence": "doom/config.el:143"
     },
     {
       "from": "emacs/config",
       "to": "emacs-llm/llm",
       "kind": "imports",
-      "evidence": "doom/config.el:159"
+      "evidence": "doom/config.el:160"
     },
     {
       "from": "terminal/zshrc",
@@ -507,7 +517,7 @@
       "from": "emacs-agents/terminals",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "doom/lisp/terminals.el:318",
+      "evidence": "doom/lisp/terminals.el:366",
       "label": "Claude in a buffer"
     },
     {
@@ -556,7 +566,7 @@
       "from": "agent-clis",
       "to": "emacs-llm/emacs-tools",
       "kind": "calls",
-      "evidence": "doom/lisp/emacs-tools.el:335",
+      "evidence": "doom/lisp/emacs-tools.el:333",
       "label": "MCP tools"
     },
     {
@@ -623,7 +633,7 @@
       "from": "emacs/config",
       "to": "emacs/notes",
       "kind": "imports",
-      "evidence": "doom/config.el:156"
+      "evidence": "doom/config.el:157"
     },
     {
       "from": "emacs-llm/notes-tools",
@@ -636,7 +646,7 @@
       "from": "emacs-llm/emacs-tools",
       "to": "emacs-llm/notes-tools",
       "kind": "imports",
-      "evidence": "doom/lisp/emacs-tools.el:346",
+      "evidence": "doom/lisp/emacs-tools.el:344",
       "label": "notes search, where allowed"
     },
     {
@@ -722,6 +732,26 @@
       "kind": "calls",
       "evidence": "doom/lisp/notes.el:120",
       "label": "roam-note, roam-today"
+    },
+    {
+      "from": "emacs/config",
+      "to": "emacs/alerts",
+      "kind": "imports",
+      "evidence": "doom/config.el:142"
+    },
+    {
+      "from": "emacs-llm/emacs-tools",
+      "to": "emacs/alerts",
+      "kind": "calls",
+      "evidence": "doom/lisp/emacs-tools.el:215",
+      "label": "the approval popup"
+    },
+    {
+      "from": "emacs/alerts",
+      "to": "desktop/mako",
+      "kind": "calls",
+      "evidence": "doom/lisp/alerts.el:56",
+      "label": "notifications over D-Bus"
     }
   ]
 }
