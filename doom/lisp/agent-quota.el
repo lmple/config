@@ -164,7 +164,7 @@ when no session has written it yet."
 
 (defun my/agent-quota--check (agents now)
   "Announce each of AGENTS' windows that has crossed the threshold by NOW."
-  (let (above)
+  (let (above new)
     (dolist (agent agents)
       (dolist (w (plist-get agent :windows))
         (let ((used (my/agent-quota-effective w now))
@@ -172,10 +172,15 @@ when no session has written it yet."
           (when (>= used my/agent-quota-alert-percent)
             (push key above)
             (unless (member key my/agent-quota--alerted)
-              (alert (format "%s has used %d%% of its %s window"
-                             (plist-get agent :name) (round used) (plist-get w :name))
-                     :title "Agent quota" :severity 'high))))))
-    (setq my/agent-quota--alerted above)))
+              (push (format "%s has used %d%% of its %s window"
+                            (plist-get agent :name) (round used) (plist-get w :name))
+                    new))))))
+    ;; Recorded before any popup: sending one waits on D-Bus, which runs
+    ;; timers, this check's included
+    (setq my/agent-quota--alerted above)
+    ;; Moderate, a normal notification: mako keeps critical ones until clicked
+    (dolist (message (nreverse new))
+      (alert message :title "Agent quota" :severity 'moderate))))
 
 (defun my/agent-quota-refresh ()
   "Read every agent's usage again, alert, and redraw the mode lines."

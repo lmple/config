@@ -148,4 +148,25 @@ mode line, so this reads what its :eval gives."
     (should (memq #'my/agent-quota--header my/agents-header-functions))
     (should (string-prefix-p "Claude 5h" (my/agent-quota--header 1000)))))
 
+(ert-deftest my/agent-quota-alerts-once-even-when-reentered ()
+  "Sending a popup waits on D-Bus, which runs timers: the refresh's own
+included.  A check run then must not announce the same window again."
+  (let ((my/agent-quota--alerted nil)
+        (said nil))
+    (cl-letf (((symbol-function 'alert)
+               (lambda (message &rest _)
+                 (push message said)
+                 (my/agent-quota--check my/quota-test-agents 400))))
+      (my/agent-quota--check my/quota-test-agents 400)
+      (should (= (length said) 1)))))
+
+(ert-deftest my/agent-quota-alert-goes-away-by-itself ()
+  "Not critical: mako keeps those until clicked."
+  (let ((my/agent-quota--alerted nil)
+        (severity nil))
+    (cl-letf (((symbol-function 'alert)
+               (lambda (_message &rest args) (setq severity (plist-get args :severity)))))
+      (my/agent-quota--check my/quota-test-agents 400)
+      (should (memq severity '(moderate normal))))))
+
 ;;; agent-quota-test.el ends here
