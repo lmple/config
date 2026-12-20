@@ -264,8 +264,9 @@ Buffers BODY creates are killed after it."
             (should (equal (cdr (my/test-windows))
                            (list (format "%s :: pi-local" project)
                                  (format "%s :: shell" project))))
+            ;; On its last session, as C-c p p starts it
             (should (equal (nth 1 (assoc (format "%s :: pi-local" project) opened))
-                           "pi-local"))))))))
+                           "pi-local --continue"))))))))
 
 (ert-deftest my/project-terminals-lays-out-as-the-reset ()
   "C-c p p and C-c w R lay out a project's windows the same way."
@@ -374,3 +375,67 @@ Buffers BODY creates are killed after it."
   (defvar persp-before-kill-functions nil)
   (provide 'treemacs-persp)
   (should (memq #'my/treemacs-forget-workspace persp-before-kill-functions)))
+
+;;; An agent picks up where it was
+
+(require 'json)
+
+(defun my/test-codex-session (dir name cwd &rest fields)
+  "Write Codex session NAME in DIR/2026/12/20, started in CWD; FIELDS
+override its originator and thread_source."
+  (let ((day (expand-file-name "2026/12/20" dir)))
+    (make-directory day t)
+    (with-temp-file (expand-file-name name day)
+      (insert (json-encode
+               `((type . "session_meta")
+                 (payload . ((cwd . ,cwd)
+                             (originator . ,(or (plist-get fields :originator) "codex-tui"))
+                             (thread_source . ,(or (plist-get fields :thread-source) "user"))
+                             (source . "vscode")))))
+              "\n{\"type\":\"event_msg\"}\n"))))
+
+(ert-deftest my/project-agent-command-resumes ()
+  "pi continues always, starting anew when it has nothing to continue;
+Codex resumes only an interactive session of this project, since without
+one `codex resume --last' exits at once."
+  (let* ((my/codex-sessions-dir (make-temp-file "codex-sessions" t))
+         (root "/tmp/proj/"))
+    (unwind-protect
+        (progn
+          (should (equal (my/project-agent-command "pi" root) "pi --continue"))
+          (should (equal (my/project-agent-command "pi-local" root) "pi-local --continue"))
+          (should (equal (my/project-agent-command "aider" root) "aider"))
+          (should (equal (my/project-agent-command "codex" root) "codex"))
+          ;; A helper's codex exec, a subagent, another project: none counts
+          (my/test-codex-session my/codex-sessions-dir "rollout-1.jsonl" "/tmp/proj"
+                                 :originator "codex_exec")
+          (my/test-codex-session my/codex-sessions-dir "rollout-2.jsonl" "/tmp/proj"
+                                 :thread-source "subagent")
+          (my/test-codex-session my/codex-sessions-dir "rollout-3.jsonl" "/tmp/other")
+          (should (equal (my/project-agent-command "codex" root) "codex"))
+          (my/test-codex-session my/codex-sessions-dir "rollout-4.jsonl" "/tmp/proj")
+          (should (equal (my/project-agent-command "codex" root) "codex resume --last")))
+      (delete-directory my/codex-sessions-dir t))))
+
+(ert-deftest my/codex-has-session-skips-an-unreadable-one ()
+  "A session file it can't read is said, and the others still count."
+  (let* ((my/codex-sessions-dir (make-temp-file "codex-sessions" t))
+         (warned nil))
+    (unwind-protect
+        (cl-letf (((symbol-function 'display-warning)
+                   (lambda (_type message &rest _) (push message warned))))
+          (my/test-codex-session my/codex-sessions-dir "rollout-1.jsonl" "/tmp/proj")
+          (with-temp-file (expand-file-name "2026/12/20/rollout-2.jsonl" my/codex-sessions-dir)
+            (insert "not json\n"))
+          (should (my/codex-has-session-p "/tmp/proj/"))
+          (should (string-match-p "rollout-2.jsonl" (car warned))))
+      (delete-directory my/codex-sessions-dir t))))
+
+(ert-deftest my/project-show-agent-runs-its-command ()
+  (let (opened)
+    (cl-letf (((symbol-function 'my/project-ghostel)
+               (lambda (name &optional command) (push (list name command) opened)))
+              ((symbol-function 'project-current) (lambda (&rest _) '(transient . "/tmp/proj/")))
+              ((symbol-function 'project-root) (lambda (_) "/tmp/proj/")))
+      (my/project-show-agent "pi-local")
+      (should (equal (car opened) '("pi-local" "pi-local --continue"))))))

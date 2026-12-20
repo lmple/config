@@ -244,7 +244,7 @@ up their conversations again.
 
 | Where | After an Emacs restart |
 | --- | --- |
-| A project's agent and shell (`C-c p p`) | `C-c p p` again; Claude continues its latest conversation, `pi --continue` and `codex resume` pick theirs |
+| A project's agent and shell (`C-c p p`) | `C-c p p` again: the agent continues the project's latest conversation (Codex: its latest interactive one) |
 | `main` and `org` shells | opened again at start |
 | Ghostty (`Super Return`) | unaffected: it runs outside Emacs |
 | `C-c o s` ssh shells | `C-c o s` again, a new login |

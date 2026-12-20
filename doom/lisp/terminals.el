@@ -248,6 +248,54 @@ Asks nothing when `my/project-agents' holds no other agent."
          nil t nil nil my/project-agent)
       my/project-agent)))
 
+(defvar my/codex-sessions-dir
+  (expand-file-name "sessions" (or (getenv "CODEX_HOME") "~/.codex"))
+  "Where Codex keeps its sessions, one .jsonl file each, under the day's
+directory.")
+
+(defun my/codex--session-header (file)
+  "Return the header of Codex session FILE, its first line, parsed; nil
+when it can't be read, which is said.  The header is about 20 kB, the
+conversation after it can be large: only the start is read."
+  (with-temp-buffer
+    (insert-file-contents file nil 0 262144)
+    (goto-char (point-min))
+    (condition-case err
+        (json-parse-string (buffer-substring (point) (line-end-position))
+                           :object-type 'plist)
+      (error (display-warning 'codex (format "Unreadable Codex session %s: %s"
+                                             file (error-message-string err)))
+             nil))))
+
+(defun my/codex-has-session-p (dir)
+  "Return non-nil when Codex has an interactive session started in DIR.
+Interactive: Codex's own TUI (originator codex-tui), started by you
+(thread_source user), as `codex resume --last' picks; a helper's `codex
+exec' or a subagent doesn't count.  The newest are read first."
+  (let ((dir (directory-file-name (expand-file-name dir))))
+    (and (file-directory-p my/codex-sessions-dir)
+         (seq-some
+          (lambda (file)
+            (let ((payload (plist-get (my/codex--session-header file) :payload)))
+              (and (equal (plist-get payload :originator) "codex-tui")
+                   (equal (plist-get payload :thread_source) "user")
+                   (stringp (plist-get payload :cwd))
+                   (equal (directory-file-name (expand-file-name (plist-get payload :cwd)))
+                          dir))))
+          (sort (directory-files-recursively my/codex-sessions-dir "\\.jsonl\\'")
+                #'string>)))))
+
+(defun my/project-agent-command (agent root)
+  "Return the command that starts AGENT in project ROOT, on its last session.
+pi continues the latest session of ROOT, or starts one when there is none.
+Codex resumes its own when ROOT has one (`my/codex-has-session-p'): with
+none, `codex resume --last' would exit at once.  Any other agent starts
+as it is."
+  (pcase agent
+    ((or "pi" "pi-local") (concat agent " --continue"))
+    ("codex" (if (my/codex-has-session-p root) "codex resume --last" "codex"))
+    (_ agent)))
+
 (defun my/claude-ide-buffer-name (directory &optional instance)
   "Return \"<project> :: claude-ide\" for DIRECTORY, \":INSTANCE\" appended.
 A `claude-code-ide-buffer-name-function', in the same \"<project> :: NAME\"
@@ -376,7 +424,8 @@ the space it shares with the shell.
 Every terminal ends with Emacs.  Claude runs in claude-code-ide: switching
 back shows the running session, and after a restart it starts again on the
 project's latest conversation (`my/project-claude-ide').  The other agents
-are typed into a terminal, where they are resumed by hand."
+are typed into a terminal, on their last session too
+(`my/project-agent-command')."
   (interactive)
   (let* ((default-directory (or dir default-directory))
          (file (progn
@@ -416,10 +465,13 @@ after."
 (defun my/project-show-agent (agent)
   "Show AGENT in the selected window: a buffer, or the name of an agent.
 \"claude\" is its claude-code-ide session (`my/project-claude-ide'); any
-other name, a terminal running it."
+other name, a terminal running it on its last session
+(`my/project-agent-command')."
   (cond ((bufferp agent) (switch-to-buffer agent nil t))
         ((equal agent "claude") (my/project-claude-ide))
-        (t (my/project-ghostel agent agent))))
+        (t (my/project-ghostel
+            agent (my/project-agent-command
+                   agent (project-root (project-current t)))))))
 
 (defun my/project-layout (file agent)
   "Lay out the project at `default-directory': FILE, AGENT, the shell, treemacs.
