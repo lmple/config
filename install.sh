@@ -29,7 +29,9 @@ link() {
 merge_json() {
   local src="$REPO_DIR/$1" dest="$2" tmp
   if [[ ! -e "$dest" ]]; then
-    install -D -m 644 "$src" "$dest"
+    # mkdir, then install: macOS's install has no -D
+    mkdir -p "$(dirname "$dest")"
+    install -m 644 "$src" "$dest"
   else
     tmp="$(mktemp "$dest.XXXXXX")"
     jq --slurp '.[0] * .[1]' "$dest" "$src" >"$tmp" || {
