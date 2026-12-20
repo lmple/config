@@ -5,22 +5,22 @@
 # hand. "~/" becomes the home directory: Codex wants absolute paths.
 
 # The sandbox every command runs in: the workspace writable, no network, and
-# the credential paths unreadable, as Claude Code's deny rules in
-# agents/claude-settings.json (test_merge_toml.py keeps the two lists the
-# same). Codex has no file-reading tool of its own, it reads through the
-# shell, and these rules hold for whatever a command reads. A command you
-# let run outside the sandbox isn't covered: the secrets hook
-# (agents/codex/hooks.json) still reads its text.
+# the credential paths out of reach, read or write, as Claude Code's deny
+# rules in agents/claude-settings.json (test_merge_toml.py keeps the two
+# lists the same). Codex has no file-reading tool of its own, it reads
+# through the shell, and these rules hold for whatever a command does. A
+# command you let run outside the sandbox isn't covered, nor Codex's own
+# edits (apply_patch): the secrets hook (agents/codex/hooks.json) reads
+# those. Paths only, no patterns such as **/*.gpg: Codex expands a pattern
+# by scanning the workspace as the sandbox starts, and won't start where a
+# directory can't be read (paru's build folders under ~). Encrypted files
+# and .env files are left to the hook, as they are to Claude's.
 default_permissions = "agents"
 
 [permissions.agents]
 extends = ":workspace"
 
 [permissions.agents.filesystem]
-# On Linux the "**" patterns below are expanded when the sandbox starts, by
-# scanning the project this deep: a file made later, or deeper, isn't
-# covered (the secrets hook still refuses a command naming an encrypted file)
-glob_scan_max_depth = 6
 "~/org/secrets" = "deny"
 "~/.ssh" = "deny"
 "~/.gnupg" = "deny"
@@ -31,13 +31,6 @@ glob_scan_max_depth = 6
 "~/.extra_config" = "deny"
 "~/.authinfo" = "deny"
 "~/.netrc" = "deny"
-
-# Inside the project, wherever they are
-[permissions.agents.filesystem.":workspace_roots"]
-"**/*.gpg" = "deny"
-"**/*.age" = "deny"
-"**/.env" = "deny"
-"**/.env.*" = "deny"
 
 # No telemetry: Statsig usage metrics, OpenTelemetry export, /feedback
 # uploads

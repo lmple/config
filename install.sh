@@ -148,3 +148,8 @@ link agents/AGENTS.md "$HOME/.codex/AGENTS.md"
 link agents/codex/hooks.json "$HOME/.codex/hooks.json"
 link agents/hooks/secrets-guard.sh "$HOME/.codex/hooks/secrets-guard.sh"
 merge_toml agents/codex/config.toml "$HOME/.codex/config.toml"
+# Codex's sandbox already guards ~/.aws when it runs in ~, with a folder of its
+# own there; the deny rule on a missing ~/.aws asks for a file in the same
+# place, and the sandbox won't start. An empty folder keeps both happy
+# (test_merge_toml.py checks every such path is made here).
+install -d -m 700 "$HOME/.aws"

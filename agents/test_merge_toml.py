@@ -117,17 +117,28 @@ def test_codex_sends_no_telemetry() -> None:
 
 
 def test_codex_denies_what_claude_code_denies() -> None:
-    """Every Read deny rule in claude-settings.json has its sandbox rule."""
+    """Every Read deny rule in claude-settings.json on a path has its sandbox
+    rule; those on a pattern (encrypted files, .env) are left to the hook."""
     claude = json.loads((HERE / "claude-settings.json").read_text())
-    profile = CODEX["permissions"][CODEX["default_permissions"]]
-    filesystem = profile["filesystem"]
-    workspace = filesystem[":workspace_roots"]
-    assert isinstance(filesystem["glob_scan_max_depth"], int)
+    filesystem = CODEX["permissions"][CODEX["default_permissions"]]["filesystem"]
     for rule in claude["permissions"]["deny"]:
-        if not rule.startswith("Read("):
-            continue
         path = rule.removeprefix("Read(").removesuffix(")")
-        if path.startswith("//**/"):
-            assert workspace.get(path.removeprefix("//")) == "deny", rule
-        else:
+        if rule.startswith("Read(") and not path.startswith("//**/"):
             assert filesystem.get(path.removesuffix("/**")) == "deny", rule
+
+
+def test_codex_denies_no_pattern() -> None:
+    """Codex expands a pattern by scanning the workspace when its sandbox
+    starts, and fails to start on a directory it can't read."""
+    filesystem = CODEX["permissions"][CODEX["default_permissions"]]["filesystem"]
+    assert all(not isinstance(v, dict) and "*" not in k for k, v in filesystem.items())
+
+
+def test_install_makes_the_denied_paths_codex_guards_itself() -> None:
+    """Codex guards these at a workspace's root on its own; a deny rule on
+    one that doesn't exist clashes with that when Codex runs in ~."""
+    install = (HERE.parent / "install.sh").read_text()
+    filesystem = CODEX["permissions"][CODEX["default_permissions"]]["filesystem"]
+    for name in (".aws", ".codex", ".agents", ".git"):
+        if f"~/{name}" in filesystem:
+            assert f'install -d -m 700 "$HOME/{name}"' in install, name
