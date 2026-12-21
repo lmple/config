@@ -19,8 +19,8 @@ participant Terminal
 participant Emacs
 Desktop -> Theme: theme/build.py (on every reload)
 Theme -> Theme: check the palette's contrast
-Theme -> Desktop: hypr/colors.lua, waybar/colors.css, mako/config
-Theme -> Terminal: ghostty/theme, prompt
+Theme -> Desktop: desktop/hypr/colors.lua, desktop/waybar/colors.css, desktop/mako/config
+Theme -> Terminal: terminal/ghostty/theme, prompt
 Theme -> Emacs: doom/themes/<palette>-theme.el
 Desktop -> Desktop: reload Waybar and mako
 Desktop -> Terminal: Ghostty rereads its config (SIGUSR2)

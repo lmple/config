@@ -584,11 +584,11 @@ def _wsl(system: System, probe: Probe) -> list[Action]:
         # wslview: links open in Windows' browser (zshrc's BROWSER, Emacs)
         *([] if system.distro == "arch" else [_apt("wslu")]),
         *install_file(
-            probe, probe.repo / "wsl/wsl.conf", Path("/etc/wsl.conf"), sudo=True
+            probe, probe.repo / "system/wsl/wsl.conf", Path("/etc/wsl.conf"), sudo=True
         ),
         *install_file(
             probe,
-            probe.repo / "wsl/wslconfig",
+            probe.repo / "system/wsl/wslconfig",
             windows_profile(probe) / ".wslconfig",
             sudo=False,
         ),

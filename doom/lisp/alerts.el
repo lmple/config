@@ -34,7 +34,7 @@ its Microsoft kernel says so in OSRELEASE, as installer/system.py reads it."
 (defconst my/alerts-style-here (my/alerts-style system-type (my/alerts--osrelease))
   "Alert's style on this machine (`my/alerts-style').")
 
-;; Ordinary alerts go after a while (mako/config.in: 5 s): the agents list
+;; Ordinary alerts go after a while (desktop/mako/config.in: 5 s): the agents list
 ;; and the mode line keep what still waits
 (after! alert
   (if (assq my/alerts-style-here alert-styles)

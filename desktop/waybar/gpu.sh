@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Waybar's custom/gpu module (waybar/config.jsonc): usage and VRAM of each
+# Waybar's custom/gpu module (desktop/waybar/config.jsonc): usage and VRAM of each
 # NVIDIA or AMD GPU, hidden on a machine without one. VRAM is shown in the
 # bar, not only usage, because llama-server keeps its model there: it says
 # whether another model or program still fits.

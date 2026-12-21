@@ -237,8 +237,11 @@ def test_wsl_instead_of_firefox(tmp_path: Path) -> None:
     plan = text(actions)
     assert "Firefox policies" not in plan
     assert "apt install wslu" in plan
-    assert f"sudo install -m 644 {REPO}/wsl/wsl.conf /etc/wsl.conf" in plan
-    assert f"+ install -m 644 {REPO}/wsl/wslconfig /mnt/c/Users/me/.wslconfig" in plan
+    assert f"sudo install -m 644 {REPO}/system/wsl/wsl.conf /etc/wsl.conf" in plan
+    assert (
+        f"+ install -m 644 {REPO}/system/wsl/wslconfig /mnt/c/Users/me/.wslconfig"
+        in plan
+    )
 
 
 def test_wsl_on_arch_needs_no_wslu(tmp_path: Path) -> None:

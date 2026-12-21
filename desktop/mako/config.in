@@ -1,5 +1,5 @@
 # mako: notification popups for the Hyprland session (started by hyprland.lua).
-# The template for mako/config, which theme/build.py writes (gitignored):
+# The template for desktop/mako/config, which theme/build.py writes (gitignored):
 # edit this file, then run the build. The colours come from the active
 # theme, the font from Waybar, the radius from hyprland.lua's rounding.
 # The border is the palette's accent; critical ones are red.
@@ -21,7 +21,7 @@ default-timeout=5000
 # END theme:critical
 default-timeout=0
 
-# Battery alerts (hypr/battery-notify.sh) go above fullscreen windows, which
+# Battery alerts (desktop/hypr/battery-notify.sh) go above fullscreen windows, which
 # cover the default top layer; everything else stays hidden under a video
 [app-name=battery]
 layer=overlay

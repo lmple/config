@@ -2,12 +2,12 @@
 
 ;;; LLM ────────────────────────────────────────────────────────────────────────
 ;; gptel talks to a local llama-server, run in router mode by the
-;; llama-server@home or llama-server@work user service (systemd/, see README)
+;; llama-server@home or llama-server@work user service (llama/, see README)
 ;; with that machine's presets (llama/home.ini or llama/work.ini), through
 ;; the OpenAI-compatible API it exposes. The model list comes from the server,
 ;; so the presets file is the only list to edit.
 (defconst my/gptel-llama-host "localhost:9091"
-  "Where llama-server listens, as set in systemd/llama-server@.service.")
+  "Where llama-server listens, as set in llama/llama-server@.service.")
 
 (defconst my/gptel-llama-key-file "~/.config/llama-server/api-key"
   "File holding the API key llama-server requires (see README).

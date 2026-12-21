@@ -81,9 +81,9 @@ One palette (=theme/palettes/*.toml=) is the only source of colour;
 [[file:architecture-desktop.svg]]
 
 The Hyprland session. =hyprland.lua= is the hub: it starts Waybar, mako and
-the Emacs daemon ([[file:../hypr/hyprland.lua::46][hyprland.lua:46]]), binds Ghostty to Super+Return, and
+the Emacs daemon ([[file:../desktop/hypr/hyprland.lua::46][hyprland.lua:46]]), binds Ghostty to Super+Return, and
 on every reload rebuilds the theme and tells Waybar and mako to reload
-([[file:../hypr/hyprland.lua::59][hyprland.lua:59]]).
+([[file:../desktop/hypr/hyprland.lua::59][hyprland.lua:59]]).
 
 - *Pitfall*: Hyprland 0.57+ reads only Lua; a =hyprland.conf= is ignored.
   hyprlock and hypridle still use =.conf=.
@@ -109,7 +109,7 @@ outlives its window unless =tmux= is started by hand.
 
 - An Emacs terminal is a ghostel buffer running the same =zshrc=. Emacs can
   hand it a command in =MY_TERMINAL_RUN=, which =zshrc= types at the first
-  prompt ([[file:../zshrc::192][zshrc:192]]): it lands in history, and quitting it leaves a shell.
+  prompt ([[file:../terminal/zshrc::192][zshrc:192]]): it lands in history, and quitting it leaves a shell.
 - Ghostty and the prompt take their colours from the theme build.
 
 * Emacs
@@ -303,7 +303,7 @@ llama.cpp servers as systemd user services, both started by =serve.sh=.
 
 - The chat server runs in router mode with the machine's presets: the
   service instance picks them (=llama-server@home= reads =home.ini=)
-  ([[file:../systemd/llama-server@.service::13][llama-server@.service:13]]).
+  ([[file:../llama/llama-server@.service::13][llama-server@.service:13]]).
 - Embeddings run on a server of their own, not a preset: the router keeps
   one model loaded, so loading the embedding model would unload the chat
   model (and offer itself as one). It runs on the CPU, so it never takes the

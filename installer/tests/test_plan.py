@@ -84,7 +84,7 @@ def test_a_dry_run_of_the_links_prints_them(
     item = LinkConfigs(System("macos", False), Probe(repo=Path("/repo"), home=tmp_path))
     assert item.execute(dry_run=True) == 0
     out = capsys.readouterr().out
-    assert f"would link {tmp_path}/.zshrc -> zshrc" in out
+    assert f"would link {tmp_path}/.zshrc -> terminal/zshrc" in out
     assert not (tmp_path / ".zshrc").exists()
 
 

@@ -1,6 +1,6 @@
 # The console's 16 colours from the active theme, set before the login
 # screen (greetd, tuigreet) draws: installed by `./bootstrap.py --greeter`, which
-# copies console/vtrgb (theme/build.py) to /etc/vtrgb. docs/setup.org, "Login screen".
+# copies desktop/greetd/vtrgb (theme/build.py) to /etc/vtrgb. docs/setup.org, "Login screen".
 [Unit]
 Description=Console colours from the active theme
 Before=greetd.service

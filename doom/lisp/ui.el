@@ -7,7 +7,7 @@
 
 ;; JetBrains Mono: a tall x-height and open shapes, easy to read over
 ;; hours; Iosevka, tried first, was too narrow and small to read.  Ghostty
-;; uses it too (ghostty/config.ghostty).
+;; uses it too (terminal/ghostty/config.ghostty).
 (setq doom-font (font-spec :family "JetBrainsMono Nerd Font" :size 14)
       doom-big-font (font-spec :family "JetBrainsMono Nerd Font" :size 22))
 

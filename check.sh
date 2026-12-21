@@ -40,7 +40,7 @@ while IFS= read -r test; do
 done < <(files '*/test/*-test.sh')
 
 run "shellcheck" . shellcheck_all
-run "zsh -n zshrc" . zsh -n zshrc
+run "zsh -n terminal/zshrc" . zsh -n terminal/zshrc
 run "pi tests" . node --test pi/test/
 run "theme: pytest" theme pytest --quiet
 run "theme: ruff" theme ruff check .

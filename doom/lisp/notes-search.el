@@ -3,7 +3,7 @@
 ;; Search the notes by meaning, not just by regex as search_org does (README,
 ;; "Memory and search by meaning"). Each note is cut at its headings, each
 ;; piece is turned into a vector by an embedding model on the local
-;; llama-embed service (systemd/llama-embed.service), and a query matches
+;; llama-embed service (llama/llama-embed.service), and a query matches
 ;; the pieces whose vectors point the same way. The index lives in Emacs's
 ;; own SQLite and is brought up to date before each search, re-embedding only
 ;; the files that changed.
@@ -16,7 +16,7 @@
 (declare-function org-fold-show-context "org-fold")
 
 (defconst my/notes-embed-host "127.0.0.1:9092"
-  "Where the llama-embed service listens, as in systemd/llama-embed.service.")
+  "Where the llama-embed service listens, as in llama/llama-embed.service.")
 
 (defconst my/notes-dimensions 256
   "How much of each 768-dimension embedding to keep.

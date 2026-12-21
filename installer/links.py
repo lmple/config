@@ -94,15 +94,20 @@ def plan(system: System, probe: Probe) -> list[Action]:
     claude = home / ".claude"
     codex = home / ".codex"
     actions: list[Action] = [
-        Link("zshrc", home / ".zshrc"),
-        Link("starship.toml", config / "starship.toml"),
+        Link("terminal/zshrc", home / ".zshrc"),
+        Link("terminal/starship.toml", config / "starship.toml"),
         # The whole directory: Ghostty reads config.ghostty and the generated
         # theme next to it
-        Link("ghostty", config / "ghostty"),
+        Link("terminal/ghostty", config / "ghostty"),
     ]
     if system.distro == "macos":
         # config.ghostty's os.ghostty is macOS's settings (README, "macOS")
-        actions.append(Link("ghostty/macos.ghostty", probe.repo / "ghostty/os.ghostty"))
+        actions.append(
+            Link(
+                "terminal/ghostty/macos.ghostty",
+                probe.repo / "terminal/ghostty/os.ghostty",
+            )
+        )
     actions.append(Link("doom", config / "doom"))
     if system.linux:
         # The Linux desktop, the systemd services and the desktop's link
@@ -110,19 +115,22 @@ def plan(system: System, probe: Probe) -> list[Action]:
         user_units = config / "systemd/user"
         actions += [
             # Hyprland session (picked at the login screen)
-            Link("hypr", config / "hypr"),
-            Link("waybar", config / "waybar"),
-            Link("mako", config / "mako"),
+            Link("desktop/hypr", config / "hypr"),
+            Link("desktop/waybar", config / "waybar"),
+            Link("desktop/mako", config / "mako"),
             # llama-server's presets and its service (enabled per machine,
             # docs/setup.org), and the embedding server for the notes' search
             Link("llama", config / "llama"),
-            Link("systemd/llama-server@.service", user_units / "llama-server@.service"),
-            Link("systemd/llama-embed.service", user_units / "llama-embed.service"),
+            Link("llama/llama-server@.service", user_units / "llama-server@.service"),
+            Link("llama/llama-embed.service", user_units / "llama-embed.service"),
             # The notes' backup (README, "Second brain"): its timer is
             # enabled once per machine
-            Link("systemd/org-backup.sh", home / ".local/bin/org-backup"),
-            Link("systemd/org-backup.service", user_units / "org-backup.service"),
-            Link("systemd/org-backup.timer", user_units / "org-backup.timer"),
+            Link("system/org-backup/org-backup.sh", home / ".local/bin/org-backup"),
+            Link(
+                "system/org-backup/org-backup.service",
+                user_units / "org-backup.service",
+            ),
+            Link("system/org-backup/org-backup.timer", user_units / "org-backup.timer"),
             # org-protocol links (Firefox's capture bookmarks) go to the
             # Emacs daemon
             Link(
@@ -199,7 +207,7 @@ def plan(system: System, probe: Probe) -> list[Action]:
         # directories private first, since gpg warns about a ~/.gnupg others
         # can read
         PrivateDirs((home / ".gnupg", home / "org/secrets")),
-        Link("gnupg/gpg-agent.conf", home / ".gnupg/gpg-agent.conf"),
+        Link("system/gnupg/gpg-agent.conf", home / ".gnupg/gpg-agent.conf"),
     ]
     # A running agent rereads its cache times; without GnuPG (a fresh Mac,
     # before the base set) no agent runs either

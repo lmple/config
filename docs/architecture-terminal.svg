@@ -20,10 +20,10 @@
 <g id="node1" class="node">
 <title>terminal/ghostty</title>
 <g id="a_node1"><a xlink:title="The terminal: font, colours">
-<path fill="none" stroke="#8b949e" d="M423.95,-138.76C423.95,-138.76 321.35,-138.76 321.35,-138.76 315.35,-138.76 309.35,-132.76 309.35,-126.76 309.35,-126.76 309.35,-111.24 309.35,-111.24 309.35,-105.24 315.35,-99.24 321.35,-99.24 321.35,-99.24 423.95,-99.24 423.95,-99.24 429.95,-99.24 435.95,-105.24 435.95,-111.24 435.95,-111.24 435.95,-126.76 435.95,-126.76 435.95,-132.76 429.95,-138.76 423.95,-138.76"/>
+<path fill="none" stroke="#8b949e" d="M424.7,-138.76C424.7,-138.76 320.6,-138.76 320.6,-138.76 314.6,-138.76 308.6,-132.76 308.6,-126.76 308.6,-126.76 308.6,-111.24 308.6,-111.24 308.6,-105.24 314.6,-99.24 320.6,-99.24 320.6,-99.24 424.7,-99.24 424.7,-99.24 430.7,-99.24 436.7,-105.24 436.7,-111.24 436.7,-111.24 436.7,-126.76 436.7,-126.76 436.7,-132.76 430.7,-138.76 424.7,-138.76"/>
 <text xml:space="preserve" text-anchor="start" x="352.77" y="-123.55" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">ghostty</text>
 <text xml:space="preserve" text-anchor="start" x="320.15" y="-114.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">The terminal: font, colours</text>
-<text xml:space="preserve" text-anchor="start" x="334.4" y="-106.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">ghostty/config.ghostty</text>
+<text xml:space="preserve" text-anchor="start" x="319.4" y="-106.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">terminal/ghostty/config.ghostty</text>
 </a>
 </g>
 </g>
@@ -36,7 +36,7 @@
 <text xml:space="preserve" text-anchor="start" x="321.27" y="-49.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">The shell: runs an Emacs</text>
 <text xml:space="preserve" text-anchor="start" x="306.65" y="-40.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">terminal&#39;s command, aliases like</text>
 <text xml:space="preserve" text-anchor="start" x="357.65" y="-31.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">pi&#45;local</text>
-<text xml:space="preserve" text-anchor="start" x="363.65" y="-23.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">zshrc</text>
+<text xml:space="preserve" text-anchor="start" x="348.65" y="-23.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">terminal/zshrc</text>
 </a>
 </g>
 </g>
@@ -55,7 +55,7 @@
 <!-- terminal/zshrc&#45;&gt;pi -->
 <g id="edge3" class="edge">
 <title>terminal/zshrc&#45;&gt;pi</title>
-<g id="a_edge3"><a xlink:title="calls: pi&#45;local (zshrc:132)">
+<g id="a_edge3"><a xlink:title="calls: pi&#45;local (terminal/zshrc:132)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M449.87,-45C472.62,-45 497.54,-45 520.21,-45"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="520.14,-47.45 527.14,-45 520.14,-42.55 520.14,-47.45"/>
 </a>
@@ -69,7 +69,7 @@
 <path fill="none" stroke="#8b949e" d="M416.45,-203.76C416.45,-203.76 328.85,-203.76 328.85,-203.76 322.85,-203.76 316.85,-197.76 316.85,-191.76 316.85,-191.76 316.85,-176.24 316.85,-176.24 316.85,-170.24 322.85,-164.24 328.85,-164.24 328.85,-164.24 416.45,-164.24 416.45,-164.24 422.45,-164.24 428.45,-170.24 428.45,-176.24 428.45,-176.24 428.45,-191.76 428.45,-191.76 428.45,-197.76 422.45,-203.76 416.45,-203.76"/>
 <text xml:space="preserve" text-anchor="start" x="353.52" y="-188.55" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">prompt</text>
 <text xml:space="preserve" text-anchor="start" x="327.65" y="-179.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">The prompt&#39;s template</text>
-<text xml:space="preserve" text-anchor="start" x="346.02" y="-171.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">starship.toml.in</text>
+<text xml:space="preserve" text-anchor="start" x="331.02" y="-171.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">terminal/starship.toml.in</text>
 </a>
 </g>
 </g>
@@ -89,8 +89,8 @@
 <g id="edge2" class="edge">
 <title>theme&#45;&gt;terminal/ghostty</title>
 <g id="a_edge2"><a xlink:title="data: colours (theme/build.py:637)">
-<path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M161.8,-175.79C205.16,-164.06 258.61,-149.59 300.72,-138.19"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="301.24,-140.59 307.36,-136.4 299.96,-135.86 301.24,-140.59"/>
+<path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M161.8,-175.79C204.85,-164.14 257.85,-149.8 299.81,-138.44"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="300.31,-140.85 306.42,-136.65 299.03,-136.12 300.31,-140.85"/>
 </a>
 </g>
 <text xml:space="preserve" text-anchor="middle" x="230.35" y="-168.48" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">colours</text>
@@ -111,9 +111,9 @@
 <!-- desktop&#45;&gt;terminal/ghostty -->
 <g id="edge1" class="edge">
 <title>desktop&#45;&gt;terminal/ghostty</title>
-<g id="a_edge1"><a xlink:title="calls: Super+Return (hypr/hyprland.lua:181)">
-<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M163.71,-119C206.54,-119 258.8,-119 300.21,-119"/>
-<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="300.18,-121.45 307.18,-119 300.18,-116.55 300.18,-121.45"/>
+<g id="a_edge1"><a xlink:title="calls: Super+Return (desktop/hypr/hyprland.lua:181)">
+<path fill="none" stroke="#8b949e" stroke-width="1.3" d="M163.71,-119C206.23,-119 258.04,-119 299.31,-119"/>
+<polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="299.25,-121.45 306.25,-119 299.25,-116.55 299.25,-121.45"/>
 </a>
 </g>
 <text xml:space="preserve" text-anchor="middle" x="230.35" y="-120.2" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Super+Return</text>

@@ -9,14 +9,14 @@ doom/custom.el
 __pycache__/
 # Written by theme/build.py from this machine's active palette (README, "Theme")
 theme/theme.local
-ghostty/theme
-# Linked by bootstrap.py to this machine's OS settings (ghostty/macos.ghostty)
-ghostty/os.ghostty
-waybar/colors.css
-hypr/colors.conf
-hypr/colors.lua
-zsh-theme.zsh
-starship.toml
-mako/config
-console/vtrgb
-greetd/config.toml
+terminal/ghostty/theme
+# Linked by bootstrap.py to this machine's OS settings (terminal/ghostty/macos.ghostty)
+terminal/ghostty/os.ghostty
+terminal/zsh-theme.zsh
+terminal/starship.toml
+desktop/waybar/colors.css
+desktop/hypr/colors.conf
+desktop/hypr/colors.lua
+desktop/mako/config
+desktop/greetd/vtrgb
+desktop/greetd/config.toml

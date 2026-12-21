@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pi on the local llama-server (systemd/llama-server@.service), with the tool
+# pi on the local llama-server (llama/llama-server@.service), with the tool
 # rules gptel has in Emacs (pi/guard.ts). Run by zshrc's `pi-local`;
 # arguments go to pi.
 #
@@ -13,7 +13,7 @@
 # without the presets' flags.
 set -euo pipefail
 
-readonly HOST=127.0.0.1:9091 # systemd/llama-server@.service
+readonly HOST=127.0.0.1:9091 # llama/llama-server@.service
 readonly KEY_FILE="$HOME/.config/llama-server/api-key"
 readonly WAIT_SECONDS=60
 HERE="$(dirname "$(realpath "$0")")"

@@ -48,11 +48,11 @@ end)
 
 -- ─── Theme ───────────────────────────────────────────────────────────────────
 -- theme/build.py turns the palette theme/theme names into every app's
--- colours, this file's included (hypr/colors.lua). It runs on every load, so
+-- colours, this file's included (desktop/hypr/colors.lua). It runs on every load, so
 -- `hyprctl reload` applies a switch or a palette change. Its exit status can't
 -- be read here (Hyprland reaps its children first), so success is no output.
 -- On a failure it writes nothing, and the last good colours stay in use.
-local repo = '"$(dirname "$(realpath "$HOME/.config/hypr")")"'
+local repo = '"$(dirname "$(dirname "$(realpath "$HOME/.config/hypr")")")"'
 local function build_theme()
     -- An error raised here would stop the rest of this file loading, keys
     -- included, so a failure is reported instead

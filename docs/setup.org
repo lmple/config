@@ -207,7 +207,7 @@ another session or shut down.
   =sudo systemctl disable greetd && sudo systemctl enable sddm=.
 - After switching themes, rerun =./bootstrap.py --greeter=: the greeter user can't
   read =~=, so its colours are copies in =/etc=.
-- The login password still unlocks the GNOME keyring and KWallet (=greetd/pam=).
+- The login password still unlocks the GNOME keyring and KWallet (=desktop/greetd/pam=).
 - For a quiet boot before it, add =quiet loglevel=3 systemd.show_status=auto
   rd.udev.log_level=3= to =/etc/kernel/cmdline=, then =sudo
   reinstall-kernels= (EndeavourOS; =sudo kernel-install add= elsewhere). Not
@@ -221,8 +221,8 @@ another session or shut down.
 On a WSL2 install (Ubuntu at work), =./bootstrap.py --base= adds a WSL step: WSL's
 defaults made the shell and Emacs slow.
 
-- =wsl/wsl.conf= becomes =/etc/wsl.conf= (no Windows PATH, systemd for the
-  user services) and =wsl/wslconfig= Windows' =%UserProfile%\.wslconfig=
+- =system/wsl/wsl.conf= becomes =/etc/wsl.conf= (no Windows PATH, systemd for the
+  user services) and =system/wsl/wslconfig= Windows' =%UserProfile%\.wslconfig=
   (mirrored networking, memory given back, a disk that shrinks). Neither
   replaces a file with other settings: the step stops and shows both, to
   merge by hand. Memory and processors are left commented, per machine.

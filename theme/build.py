@@ -635,28 +635,28 @@ user = "greeter"
 
 
 WHOLE = {
-    "ghostty/theme": ghostty,
-    "console/vtrgb": vtrgb,
-    "greetd/config.toml": greetd,
-    "waybar/colors.css": waybar,
-    "hypr/colors.conf": hyprlock,
-    "hypr/colors.lua": hyprland,
-    "zsh-theme.zsh": zsh,
+    "terminal/ghostty/theme": ghostty,
+    "desktop/greetd/vtrgb": vtrgb,
+    "desktop/greetd/config.toml": greetd,
+    "desktop/waybar/colors.css": waybar,
+    "desktop/hypr/colors.conf": hyprlock,
+    "desktop/hypr/colors.lua": hyprland,
+    "terminal/zsh-theme.zsh": zsh,
 }
 # Generated file: (its template, the blocks to fill in)
 TEMPLATES = {
-    "starship.toml": ("starship.toml.in", starship),
-    "mako/config": ("mako/config.in", mako),
+    "terminal/starship.toml": ("terminal/starship.toml.in", starship),
+    "desktop/mako/config": ("desktop/mako/config.in", mako),
 }
 # The Linux desktop's outputs, which a Mac has no use for (README, "macOS")
 LINUX_ONLY = frozenset(
     {
-        "console/vtrgb",
-        "greetd/config.toml",
-        "waybar/colors.css",
-        "hypr/colors.conf",
-        "hypr/colors.lua",
-        "mako/config",
+        "desktop/greetd/vtrgb",
+        "desktop/greetd/config.toml",
+        "desktop/waybar/colors.css",
+        "desktop/hypr/colors.conf",
+        "desktop/hypr/colors.lua",
+        "desktop/mako/config",
     }
 )
 # The Emacs themes are committed, one per palette; the other outputs depend

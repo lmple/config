@@ -96,7 +96,7 @@ def test_greeter_replaces_sddm(tmp_path: Path) -> None:
     actions = extras.greeter(System("arch", False), with_sddm)
     plan = text(actions)
     assert f"+ {REPO}/theme/build.py" in plan
-    assert f"sudo install -Dm644 {REPO}/greetd/pam /etc/pam.d/greetd" in plan
+    assert f"sudo install -Dm644 {REPO}/desktop/greetd/pam /etc/pam.d/greetd" in plan
     assert plan.index("disable sddm") < plan.index("enable greetd.service")
     assert (
         "sddm"

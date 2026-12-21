@@ -52,7 +52,7 @@ doesn't offer them.
 - The agents' alerts are macOS notifications.
 - Firefox comes from Homebrew. Its policies (the capture bookmarks) go
   inside `Firefox.app`: `./bootstrap.py --base` again if an update removes them.
-- Ghostty also reads `ghostty/macos.ghostty`: font size 14, a title bar,
+- Ghostty also reads `terminal/ghostty/macos.ghostty`: font size 14, a title bar,
   the left Option as Alt.
 - After switching palettes, restart Ghostty and Emacs.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for systemd/org-backup.sh, against temporary repositories:
-#   systemd/test/org-backup-test.sh
+# Tests for system/org-backup/org-backup.sh, against temporary repositories:
+#   system/org-backup/test/org-backup-test.sh
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"

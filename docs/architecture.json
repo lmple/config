@@ -71,22 +71,22 @@
       "modules": [
         {
           "id": "hyprland",
-          "path": "hypr/hyprland.lua",
+          "path": "desktop/hypr/hyprland.lua",
           "role": "Keys, startup, rebuilds the theme on reload"
         },
         {
           "id": "waybar",
-          "path": "waybar",
+          "path": "desktop/waybar",
           "role": "The bar and its modules"
         },
         {
           "id": "mako",
-          "path": "mako",
+          "path": "desktop/mako",
           "role": "Notifications"
         },
         {
           "id": "greetd",
-          "path": "greetd",
+          "path": "desktop/greetd",
           "role": "The login screen"
         },
         {
@@ -103,17 +103,17 @@
       "modules": [
         {
           "id": "ghostty",
-          "path": "ghostty/config.ghostty",
+          "path": "terminal/ghostty/config.ghostty",
           "role": "The terminal: font, colours"
         },
         {
           "id": "zshrc",
-          "path": "zshrc",
+          "path": "terminal/zshrc",
           "role": "The shell: runs an Emacs terminal's command, aliases like pi-local"
         },
         {
           "id": "prompt",
-          "path": "starship.toml.in",
+          "path": "terminal/starship.toml.in",
           "role": "The prompt's template"
         }
       ]
@@ -181,7 +181,7 @@
         },
         {
           "id": "backup",
-          "path": "systemd/org-backup.sh",
+          "path": "system/org-backup/org-backup.sh",
           "role": "Commits ~/org and pushes it to its own remote, hourly"
         },
         {
@@ -381,12 +381,12 @@
         },
         {
           "id": "chat",
-          "path": "systemd/llama-server@.service",
+          "path": "llama/llama-server@.service",
           "role": "The chat server, a user service"
         },
         {
           "id": "embed",
-          "path": "systemd/llama-embed.service",
+          "path": "llama/llama-embed.service",
           "role": "The embedding server for notes search"
         }
       ]
@@ -438,33 +438,33 @@
       "from": "desktop/hyprland",
       "to": "theme/build",
       "kind": "calls",
-      "evidence": "hypr/hyprland.lua:59",
+      "evidence": "desktop/hypr/hyprland.lua:59",
       "label": "rebuilds on reload"
     },
     {
       "from": "desktop/hyprland",
       "to": "desktop/waybar",
       "kind": "calls",
-      "evidence": "hypr/hyprland.lua:40"
+      "evidence": "desktop/hypr/hyprland.lua:40"
     },
     {
       "from": "desktop/hyprland",
       "to": "desktop/mako",
       "kind": "calls",
-      "evidence": "hypr/hyprland.lua:43"
+      "evidence": "desktop/hypr/hyprland.lua:43"
     },
     {
       "from": "desktop/hyprland",
       "to": "terminal/ghostty",
       "kind": "calls",
-      "evidence": "hypr/hyprland.lua:181",
+      "evidence": "desktop/hypr/hyprland.lua:181",
       "label": "Super+Return"
     },
     {
       "from": "desktop/hyprland",
       "to": "emacs/config",
       "kind": "calls",
-      "evidence": "hypr/hyprland.lua:46",
+      "evidence": "desktop/hypr/hyprland.lua:46",
       "label": "starts the daemon"
     },
     {
@@ -518,7 +518,7 @@
       "from": "terminal/zshrc",
       "to": "pi/local",
       "kind": "calls",
-      "evidence": "zshrc:132",
+      "evidence": "terminal/zshrc:132",
       "label": "pi-local"
     },
     {
@@ -602,13 +602,13 @@
       "from": "local-llm/chat",
       "to": "local-llm/serve",
       "kind": "calls",
-      "evidence": "systemd/llama-server@.service:13"
+      "evidence": "llama/llama-server@.service:13"
     },
     {
       "from": "local-llm/embed",
       "to": "local-llm/serve",
       "kind": "calls",
-      "evidence": "systemd/llama-embed.service:16"
+      "evidence": "llama/llama-embed.service:16"
     },
     {
       "from": "pi/local",

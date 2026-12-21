@@ -44,12 +44,12 @@ def test_linux_gets_the_desktop_and_the_services(tmp_path: Path) -> None:
     found = dests(links.plan(ARCH, probe(tmp_path)))
     assert str(tmp_path / ".config/hypr") in found
     assert str(tmp_path / ".config/systemd/user/org-backup.timer") in found
-    assert str(REPO / "ghostty/os.ghostty") not in found
+    assert str(REPO / "terminal/ghostty/os.ghostty") not in found
 
 
 def test_a_mac_gets_its_ghostty_settings_and_no_desktop(tmp_path: Path) -> None:
     found = dests(links.plan(MAC, probe(tmp_path)))
-    assert str(REPO / "ghostty/os.ghostty") in found
+    assert str(REPO / "terminal/ghostty/os.ghostty") in found
     assert not any("hypr" in d or "systemd" in d for d in found)
 
 
@@ -130,8 +130,8 @@ def test_running_it_again_changes_nothing(tmp_path: Path) -> None:
 def test_a_symlink_is_replaced(tmp_path: Path) -> None:
     dest = tmp_path / "zshrc"
     dest.symlink_to(tmp_path / "elsewhere")
-    links.apply([Link("zshrc", dest)], REPO, lambda _: None)
-    assert dest.resolve() == REPO / "zshrc"
+    links.apply([Link("terminal/zshrc", dest)], REPO, lambda _: None)
+    assert dest.resolve() == REPO / "terminal/zshrc"
 
 
 def test_a_real_file_stops_everything(tmp_path: Path) -> None:
@@ -140,7 +140,9 @@ def test_a_real_file_stops_everything(tmp_path: Path) -> None:
     after = tmp_path / "starship.toml"
     with pytest.raises(LinkError, match="is not a symlink"):
         links.apply(
-            [Link("zshrc", taken), Link("starship.toml", after)], REPO, lambda _: None
+            [Link("terminal/zshrc", taken), Link("terminal/starship.toml", after)],
+            REPO,
+            lambda _: None,
         )
     assert taken.read_text() == "mine"
     assert not after.exists()

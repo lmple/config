@@ -151,7 +151,7 @@ def llama(system: System, probe: Probe) -> list[Action]:
 
 
 def hyprland(system: System, probe: Probe) -> list[Action]:
-    """Everything hypr/ and waybar/ start or bind: the compositor, its lock
+    """Everything desktop/hypr/ and desktop/waybar/ start or bind: the compositor, its lock
     and idle daemons, the bar, the launcher and power menu (wofi),
     screenshots (grim, slurp; wl-clipboard is in the base set), the wifi tray
     applet, a polkit agent, Super+Shift+E's COSMIC Files and Super+B's
@@ -163,7 +163,7 @@ def hyprland(system: System, probe: Probe) -> list[Action]:
     Fonts: JetBrainsMono Nerd Font for Waybar, mako and hyprlock (in the base
     set too), and Noto Sans as Waybar's fallback. lua-language-server: Emacs's
     completion and checks in hyprland.lua (doom/lisp/lang-lua.el). Arch only: Debian and
-    Ubuntu package Hyprland late or not at all, and hypr/hyprland.lua needs
+    Ubuntu package Hyprland late or not at all, and desktop/hypr/hyprland.lua needs
     0.57+ (the Lua config)."""
     return [
         _pacman(
@@ -206,16 +206,19 @@ def greeter(system: System, probe: Probe) -> list[Action]:
     actions: list[Action] = [
         # kbd: setvtrgb, which sets the console's colours
         _pacman("greetd", "greetd-tuigreet", "kbd"),
-        # console/vtrgb and greetd/config.toml, from the active palette
+        # desktop/greetd/vtrgb and config.toml, from the active palette
         Cmd((str(repo / "theme/build.py"),)),
-        install("greetd/config.toml", "/etc/greetd/config.toml"),
-        install("greetd/pam", "/etc/pam.d/greetd"),
-        install("console/vtrgb", "/etc/vtrgb"),
-        install("systemd/setvtrgb.service", "/etc/systemd/system/setvtrgb.service"),
+        install("desktop/greetd/config.toml", "/etc/greetd/config.toml"),
+        install("desktop/greetd/pam", "/etc/pam.d/greetd"),
+        install("desktop/greetd/vtrgb", "/etc/vtrgb"),
+        install(
+            "desktop/greetd/setvtrgb.service", "/etc/systemd/system/setvtrgb.service"
+        ),
         # greetd waits for the boot to finish and has VT1 to itself: no lag,
         # no boot lines over the login screen
         install(
-            "systemd/greetd-tty.conf", "/etc/systemd/system/greetd.service.d/tty.conf"
+            "desktop/greetd/greetd-tty.conf",
+            "/etc/systemd/system/greetd.service.d/tty.conf",
         ),
         # --remember's cache, which tuigreet writes as the greeter user
         Cmd(
