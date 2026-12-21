@@ -7,7 +7,7 @@ from __future__ import annotations
 import subprocess
 import sys
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from installer import base, commands, extras, firefox, links, steps
 from installer.steps import Probe
@@ -66,13 +66,16 @@ class Install:
     step: str
     system: System
     probe: Probe
+    # The links step runs before this one
+    after_links: bool = False
 
     def __str__(self) -> str:
         return f"install: {steps.BY_NAME[self.step].label}"
 
     def execute(self, dry_run: bool) -> int:
         try:
-            actions = INSTALLERS[self.step](self.system, self.probe)
+            probe = replace(self.probe, links_planned=dry_run and self.after_links)
+            actions = INSTALLERS[self.step](self.system, probe)
             commands.apply(actions, dry_run)
         except commands.PlanError as err:
             print(f"error: {err}", file=sys.stderr)
@@ -91,7 +94,11 @@ def plan(selected: Iterable[str], system: System, probe: Probe) -> list[Item]:
     items: list[Item] = []
     if "links" in chosen:
         items.append(LinkConfigs(system, probe))
-    items += [Install(name, system, probe) for name in INSTALLERS if name in chosen]
+    items += [
+        Install(name, system, probe, after_links="links" in chosen)
+        for name in INSTALLERS
+        if name in chosen
+    ]
     # The second pass does what needed the base set's tools (README, "Setup")
     if "links" in chosen and len(items) > 1:
         items.append(LinkConfigs(system, probe))

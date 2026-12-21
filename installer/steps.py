@@ -39,6 +39,9 @@ class Probe:
     env: Mapping[str, str] = field(default_factory=dict)
     check: Callable[[Sequence[str]], bool] = _no
     output: Callable[[Sequence[str]], str] = _nothing
+    # A dry run whose links step only printed its links: a plan that needs
+    # them takes them as made
+    links_planned: bool = False
 
     def under_root(self, path: str) -> Path:
         return self.root / path.lstrip("/")

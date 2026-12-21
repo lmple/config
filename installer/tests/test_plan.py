@@ -88,6 +88,18 @@ def test_a_dry_run_of_the_links_prints_them(
     assert not (tmp_path / ".zshrc").exists()
 
 
+def test_a_dry_run_plans_doom_after_the_links_it_did_not_make(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    probe = Probe(repo=Path("/repo"), home=tmp_path)
+    linked = plan({"links", "doom"}, ARCH, probe)[1]
+    assert linked.execute(dry_run=True) == 0
+    assert "doom install" in capsys.readouterr().out
+    # For real, or without the links step, the link must be there
+    assert linked.execute(dry_run=False) == 1
+    assert plan({"doom"}, ARCH, probe)[0].execute(dry_run=True) == 1
+
+
 def test_a_link_in_the_way_fails_the_item(tmp_path: Path) -> None:
     (tmp_path / ".zshrc").write_text("mine")
     item = LinkConfigs(System("macos", False), Probe(repo=Path("/repo"), home=tmp_path))

@@ -257,7 +257,8 @@ def doom(system: System, probe: Probe) -> list[Action]:
     default config of its own into ~/.config/doom."""
     home = probe.home
     config = probe.under_root(str(home / ".config/doom"))
-    if config.resolve() != (probe.repo / "doom").resolve():
+    linked = config.resolve() == (probe.repo / "doom").resolve()
+    if not linked and not probe.links_planned:
         raise PlanError(
             f"{home}/.config/doom does not point at {probe.repo}/doom;"
             " run ./bootstrap.py --links first"
