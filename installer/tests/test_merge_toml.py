@@ -132,17 +132,6 @@ def test_codex_reads_claude_md() -> None:
     assert CODEX["project_doc_fallback_filenames"] == ["CLAUDE.md"]
 
 
-def test_codex_denies_what_claude_code_denies() -> None:
-    """Every Read deny rule in claude-settings.json on a path has its sandbox
-    rule; those on a pattern (encrypted files, .env) are left to the hook."""
-    claude = json.loads((AGENTS / "claude-settings.json").read_text())
-    filesystem = CODEX["permissions"][CODEX["default_permissions"]]["filesystem"]
-    for rule in claude["permissions"]["deny"]:
-        path = rule.removeprefix("Read(").removesuffix(")")
-        if rule.startswith("Read(") and not path.startswith("//**/"):
-            assert filesystem.get(path.removesuffix("/**")) == "deny", rule
-
-
 def test_the_agents_logins_are_denied() -> None:
     claude = json.loads((AGENTS / "claude-settings.json").read_text())
     for login in (

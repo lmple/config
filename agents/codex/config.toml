@@ -7,8 +7,8 @@
 
 # The sandbox every command runs in: the workspace writable, the network on,
 # and the credential paths out of reach, read or write, as Claude Code's deny
-# rules in agents/claude-settings.json (installer/tests/test_merge_toml.py
-# keeps the two lists the same). Codex has no file-reading tool of its own,
+# rules in agents/claude-settings.json (installer/tests/test_protected_paths.py
+# keeps the lists the same). Codex has no file-reading tool of its own,
 # it reads through the shell, and these rules hold for whatever a command does. A
 # command you let run outside the sandbox isn't covered, nor Codex's own
 # edits (apply_patch): the secrets hook (agents/codex/hooks.json) reads

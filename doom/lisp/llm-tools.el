@@ -17,8 +17,9 @@
     "~/.claude/" "~/.codex/auth.json" "~/.pi/agent/auth.json"
     "~/.local/share/keyrings/")
   "Files, and directories (ending in /), that the tools refuse.
-They hold keys and credentials.  Keep in sync with DENIED_PATHS in
-agents/pi/extensions/lib/paths.ts, which gives pi on the local model the same rules.")
+They hold keys and credentials.  The same as DENIED_PATHS in
+agents/pi/extensions/lib/paths.ts, which gives pi on the local model the same rules:
+installer/tests/test_protected_paths.py fails when they differ.")
 
 (defconst my/gptel-tool-denied-regexp "\\.\\(gpg\\|age\\)\\'"
   "File names the tools refuse: encrypted files.

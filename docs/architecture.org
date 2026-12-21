@@ -258,8 +258,8 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
   atomically, for Emacs to deliver ([[file:../agents/agent-helper::154][agent-helper:154]]).
 - =codex/= sets Codex up like Claude Code, merged into
   =~/.codex/config.toml= ([[file:../installer/links.py::222][links.py:222]]). Its sandbox denies the same
-  credential paths Claude's Read rules do, and a test keeps the two lists
-  equal; paths only, because a pattern makes Codex scan the workspace at
+  credential paths Claude's Read rules do, and a test keeps every agent's list
+  the same ([[file:../installer/tests/test_protected_paths.py::1][test_protected_paths.py]]); paths only, because a pattern makes Codex scan the workspace at
   start and fail on any unreadable directory. The patterns (encrypted files,
   =.env=) are left to the secrets hook, which also reads Codex's patches
   ([[file:../agents/codex/hooks.json::9][hooks.json:9]]). *Pitfall*: Codex runs a hook only once you trust it,
