@@ -76,10 +76,9 @@ def _arch(probe: Probe) -> list[Action]:
         # Doom's other fonts: nerd-icons draws its icons with Symbols Nerd
         # Font Mono, and (emoji +unicode) needs a colour emoji font
         _pacman("ttf-nerd-fonts-symbols-mono", "noto-fonts-emoji"),
-        # Terminal git UI, alongside magit; gh for GitHub (pull requests,
-        # issues, releases), which the agents use too. Log in per machine:
-        # gh auth login
-        _pacman("lazygit", "github-cli"),
+        # gh for GitHub (pull requests, issues, releases), which the agents
+        # use too. Log in per machine: gh auth login
+        _pacman("github-cli"),
         # GUI file manager, without KDE: Super+Shift+E in Hyprland (Super+E is
         # Emacs's dired), and the default for opening a folder from other apps
         _pacman("cosmic-files"),
@@ -183,9 +182,9 @@ def _apt_packages(distro: str, probe: Probe) -> list[Action]:
         # emoji font
         *_nerd_font(probe, "NerdFontsSymbolsOnly", "NerdFontsSymbolsOnly"),
         _apt("fonts-noto-color-emoji"),
-        # emacs-pgtk is for Wayland, swap in emacs-gtk on X11; lazygit is a
-        # terminal git UI; gh is GitHub's CLI (log in per machine: gh auth login)
-        _apt("emacs-pgtk", "lazygit", "gh"),
+        # emacs-pgtk is for Wayland, swap in emacs-gtk on X11; gh is GitHub's
+        # CLI (log in per machine: gh auth login)
+        _apt("emacs-pgtk", "gh"),
         # Browser: Super+B in Hyprland opens it. Debian packages only the ESR;
         # Ubuntu's firefox deb installs the snap.
         _apt("firefox-esr" if distro == "debian" else "firefox"),
@@ -246,7 +245,7 @@ def _homebrew(probe: Probe) -> list[Action]:
             "font-symbols-only-nerd-font",
             "firefox",
         ),
-        _brew("lazygit", "gh"),
+        _brew("gh"),
         # Emacs: emacs-plus's prebuilt app (native compilation, Apple Silicon
         # on macOS 15+), from its own tap, which Homebrew 6 only loads once
         # trusted
