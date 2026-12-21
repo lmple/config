@@ -1,5 +1,7 @@
 // Copied from pi 1.8.0's examples/extensions/plan-mode/utils.ts (MIT, github.com/earendil-works/pi).
-// Unchanged.
+// Changed: isSafeCommand checks every command of a line, and its arguments (readonly.ts).
+
+import { argumentsOnlyRead, simpleCommands } from "./readonly.ts";
 
 /**
  * Pure utility functions for plan mode.
@@ -98,9 +100,13 @@ const SAFE_PATTERNS = [
 ];
 
 export function isSafeCommand(command: string): boolean {
-	const isDestructive = DESTRUCTIVE_PATTERNS.some((p) => p.test(command));
-	const isSafe = SAFE_PATTERNS.some((p) => p.test(command));
-	return !isDestructive && isSafe;
+	if (DESTRUCTIVE_PATTERNS.some((p) => p.test(command))) return false;
+	const commands = simpleCommands(command);
+	return (
+		commands !== undefined &&
+		commands.length > 0 &&
+		commands.every((words) => SAFE_PATTERNS.some((p) => p.test(words.join(" "))) && argumentsOnlyRead(words))
+	);
 }
 
 export interface TodoItem {
