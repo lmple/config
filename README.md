@@ -109,6 +109,17 @@ agent working in that repository:
 | `C-c l l` | go to a pending comment; `C-u C-c l l` the last review sent |
 | `C-c l s` | send the review, with an optional note |
 
+### Pull requests and issues
+
+Forge, in magit, with `gh`'s login: no token of its own.
+
+| Key | |
+|---|---|
+| `C-c g '` | Forge's menu; `/ a` once per repository to track it, `f f` to fetch |
+| `C-c g l p`, `C-c g l i` | list the pull requests, the issues |
+| `C-c g f p` | open a pull request; `C-c g c p` create one |
+| `c r` in Forge's menu | review a pull request, comments posted to GitHub |
+
 ### Helpers that report back
 
 `agent-helper start [--read-only] claude|pi|pi-local|codex "TASK"` hands a

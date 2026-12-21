@@ -34,7 +34,7 @@ What you run once per machine, or rarely. The [[file:../README.md][README]] has 
    the terminal's colours. The choice lives in =~/.claude.json=, outside the
    repo.
 4. =gh auth login=: the agents use GitHub's CLI too, for pull requests and
-   issues.
+   issues, and Forge in Emacs its login.
 5. The Lean MCP server (=lean-lsp=, registered by the base set) needs
    =lake build= run once in a project before it answers.
 

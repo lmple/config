@@ -146,6 +146,8 @@ still resolves FILE against this file's directory."
 ;; After lisp/agents, whose list it heads
 (my/load! "lisp/agent-quota")
 (my/load! "lisp/agent-review")
+;; Forge's pull requests and issues, with gh's login (README, "Pull requests")
+(my/load! "lisp/forge-gh")
 ;; C-c o m: the project's architecture map (README, "Project docs and map")
 (my/load! "lisp/project-map")
 (my/load! "lisp/remote")

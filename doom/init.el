@@ -61,7 +61,7 @@
  lookup
  llm
  lsp
- magit
+ (magit +forge)
  make
  pass
  pdf

@@ -203,6 +203,12 @@ Where the coding agents live inside Emacs.
   ([[file:../doom/lisp/agent-review.el::420][agent-review.el:420]]). Pending comments live in the repository's git
   directory, so a crash keeps them and the repo's changes never include
   them; a comment shows only while its line still says the same.
+- =forge-gh.el= gives Forge (magit's pull requests and issues) gh's login
+  instead of a token of its own in =~/.authinfo.gpg=: it advises ghub's
+  token and user-name lookups for github.com, asking gh each time, so the
+  token never sits in an Emacs variable ([[file:../doom/lisp/forge-gh.el::24][forge-gh.el:24]]). *Pitfall*: those
+  are ghub's internal functions; a test checks the installed ghub still has
+  them with the same arguments.
 - =project-map.el= (=C-c o m=) draws this map with the skill's renderer.
 
 * Emacs × LLMs

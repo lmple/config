@@ -222,6 +222,11 @@
           "role": "Comments on magit diff lines, sent to an agent as one review"
         },
         {
+          "id": "forge",
+          "path": "doom/lisp/forge-gh.el",
+          "role": "Forge's pull requests and issues in magit, with gh's login"
+        },
+        {
           "id": "project-map",
           "path": "doom/lisp/project-map.el",
           "role": "C-c o m: this map, clickable"
