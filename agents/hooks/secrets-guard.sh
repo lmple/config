@@ -5,7 +5,7 @@
 # tools by path, Codex's sandbox (agents/codex/config.toml) what its
 # commands read; this adds what they can't see:
 # - symlinks into the directory, resolved before the check;
-# - Bash commands that name it, an encrypted file or gpg: while gpg-agent
+# - Bash commands that name it, by a relative path too, an encrypted file or gpg: while gpg-agent
 #   holds the passphrase, gpg decrypts for any process without asking;
 # - `emacsclient -e`, which could read a decrypted note out of an open
 #   buffer without naming any file;
@@ -66,17 +66,62 @@ resolve() {
 # compared to the directory; any encrypted file name counts too. Its callers
 # test it, which turns set -e off inside, so a failed resolve exits here.
 secret_path_p() {
-  local path=$1 real secrets
-  case "$path" in
-    \~) path=$HOME ;;
-    \~/*) path="$HOME/${path:2}" ;;
-    /*) ;;
-    *) path="${cwd:-$PWD}/$path" ;;
-  esac
+  local path real
+  path=$(absolute "$1" "${cwd:-$PWD}")
   real=$(resolve "$path") || exit 1
+  in_secrets_p "$path" ||
+    [[ "$real" == *.gpg || "$real" == *.age || "$path" == *.gpg || "$path" == *.age ]]
+}
+
+# PATH made absolute from directory BASE
+absolute() {
+  case "$1" in
+    \~) printf '%s\n' "$HOME" ;;
+    \~/*) printf '%s\n' "$HOME/${1:2}" ;;
+    /*) printf '%s\n' "$1" ;;
+    *) printf '%s\n' "$2/$1" ;;
+  esac
+}
+
+# Whether absolute PATH is the directory or inside it
+in_secrets_p() {
+  local real secrets
+  real=$(resolve "$1") || exit 1
   secrets=$(resolve "$SECRETS_DIR") || exit 1
-  [[ "$real" == "$secrets" || "$real" == "$secrets"/* ||
-    "$real" == *.gpg || "$real" == *.age || "$path" == *.gpg || "$path" == *.age ]]
+  [[ "$real" == "$secrets" || "$real" == "$secrets"/* ]]
+}
+
+# Whether COMMAND names the directory by a path relative to where it runs or
+# to a directory it goes to (cd, pushd, git -C): `cd ~/org && cat secrets/a`.
+# Its words are checked from each of those; only the words holding the
+# directory's name, since each check resolves a path.
+relative_secret_p() {
+  local text=$1 here="${cwd:-$PWD}" word base going=0
+  local -a bases
+  in_secrets_p "$here" && return 0
+  bases=("$here")
+  # shellcheck disable=SC2016 # the command's own text, unexpanded
+  text=${text//'${HOME}'/$HOME}
+  # shellcheck disable=SC2016
+  text=${text//'$HOME'/$HOME}
+  while IFS= read -r word; do
+    [[ -n "$word" ]] || continue
+    if ((going)); then
+      [[ "$word" != -* ]] || continue # cd -P DIR
+      going=0
+      here=$(absolute "$word" "$here")
+      in_secrets_p "$here" && return 0
+      bases+=("$here")
+    elif [[ "$word" == cd || "$word" == pushd || "$word" == -C ]]; then
+      going=1
+      continue
+    fi
+    [[ "$word" == *"${SECRETS_DIR##*/}"* ]] || continue
+    for base in "${bases[@]}"; do
+      in_secrets_p "$(absolute "$word" "$base")" && return 0
+    done
+  done < <(tr -s '[:space:];&|()<>"\047`=' '\n' <<<"$text")
+  return 1
 }
 
 check_path() {
@@ -100,6 +145,7 @@ case "$tool" in
         refuse "this command names gpg, an encrypted file, the secrets directory or emacsclient --eval"
       fi
     done
+    ! relative_secret_p "$command" || refuse "this command reaches the secrets directory"
     ;;
   Read | Edit | Write | MultiEdit)
     check_path "$(jq -r '.tool_input.file_path // ""' <<<"$payload")"

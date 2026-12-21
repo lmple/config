@@ -41,6 +41,22 @@ allows 'Read elsewhere' "$(read_file "$WORK/org/notes.org")"
 refuses 'Bash naming the secrets' "$(bash_command 'cat ~/org/secrets/a.org')"
 allows 'Bash elsewhere' "$(bash_command 'ls ~/org')"
 
+# The directory by a relative path, from where the command runs or goes
+bash_in() { jq -cn --arg d "$1" --arg c "$2" '{tool_name: "Bash", cwd: $d, tool_input: {command: $c}}'; }
+mkdir -p "$WORK/org/secrets" "$WORK/proj/secrets"
+ln -s "$WORK/org/secrets" "$WORK/proj/notes"
+refuses 'Bash after a cd next to them' "$(bash_command 'cd ~/org && cat secrets/a.org')"
+# shellcheck disable=SC2016 # the command as written
+refuses 'Bash after a cd by $HOME' "$(bash_command 'cd "$HOME/org"; cat ./secrets/a.org')"
+refuses 'Bash after two cds' "$(bash_in "$WORK" 'cd org; cd secrets; cat a.org')"
+refuses 'Bash next to them' "$(bash_in "$WORK/org" 'cat secrets/a.org')"
+refuses 'Bash in them' "$(bash_in "$WORK/org/secrets" 'cat a.org')"
+refuses 'Bash with -C' "$(bash_in "$WORK" 'git -C org log -- secrets/a.org')"
+refuses 'Bash after a cd through a link' "$(bash_in "$WORK/proj" 'cd notes && cat a.org')"
+allows "Bash in a project's own secrets" "$(bash_in "$WORK/proj" 'cat secrets/x.yml')"
+allows 'Bash saying the word elsewhere' "$(bash_in "$WORK/proj" 'cd ~/proj && echo "no secrets here"')"
+refuses 'Bash naming it bare' "$(bash_in "$WORK/org" 'grep -r token secrets')"
+
 refuses 'a patch updating a secret' "$(patch "$WORK" "*** Begin Patch
 *** Update File: $WORK/org/secrets/a.org
 @@
