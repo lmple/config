@@ -38,5 +38,6 @@ reporting a task done. While working, run the narrowest one:
   from `theme/palettes/`: change those, never an output
 - secrets-guard refuses any Bash command naming gpg, a `.gpg`/`.age` file
   or `org/secrets`, commit messages included: write the message to a file
-  and `git commit -F` it
+  and `git commit -F` it. It follows `cd` and `-C` too, so in `~/org` the bare
+  word `secrets` is refused
 - No `.venv` here: ruff, mypy and pytest are the system ones

@@ -168,7 +168,7 @@ Claude Code writes JavaScript that makes several tool calls in one step;
 
 | In pi | |
 | --- | --- |
-| `Shift+Tab`, `/plan` | plan mode, then a plan to approve; `/plan-steps` its progress |
+| `Shift+Tab`, `/plan` | plan mode, then a plan to approve; `/plan-steps` its progress; shell commands only if every one on the line just reads, no `$(…)` or `xargs` |
 | `Alt+T` | cycle the thinking level |
 | `/todos` | the model's todo list |
 | `/implement`, `/scout-and-plan`, `/implement-and-review` | workflows over the subagents |

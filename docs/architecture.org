@@ -222,7 +222,8 @@ Models inside Emacs, and Emacs as tools for the agents.
 - gptel talks to the local llama-server ([[file:../doom/lisp/llm.el::9][llm.el:9]]); its tools
   read freely but ask before every write. Because reading never asks, a
   prompt injected into a file could ask for credentials, so no tool touches
-  remote files or sensitive paths. The one exception is the encrypted notes,
+  remote files or sensitive paths, and a search is refused when it would
+  read one inside the directory it is given. The one exception is the encrypted notes,
   decrypted read-only, and only while the request goes to the local model.
 - =llm-memory.el= keeps facts across chats in =~/org/memory.org=, shared
   with pi-local; =notes-search.el= embeds the notes on the embedding server
@@ -291,8 +292,12 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 pi's own setup, on a cloud model or the local one.
 
 - Every pi loads the extensions: the secrets guard, a confirmation before
-  risky shell commands, and status reports in OSC 7501, so the agents list
+  risky shell commands, pushes and PRs, and status reports in OSC 7501, so the agents list
   sees pi as it sees Claude ([[file:../agents/pi/extensions/status.ts::36][status.ts:36]]).
+- Plan mode, and a read-only helper, run a shell line only when every command
+  on it is on the allowlist, with no option that writes a file or runs
+  another program (=extensions/plan-mode/readonly.ts=). What it can't follow,
+  such as =$(...)=, is refused. A guard rail, not a sandbox.
 - =local.sh= (=pi-local=) points pi at the local llama-server
   ([[file:../agents/pi/local.sh::94][local.sh:94]]) and adds =guard.ts=, gptel's tool rules, since a small
   local model is easier to mislead; it shares gptel's memory file.
