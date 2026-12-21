@@ -42,11 +42,11 @@
 <!-- agents/settings -->
 <g id="node3" class="node">
 <title>agents/settings</title>
-<g id="a_node3"><a xlink:title="Claude Code&#39;s model, permissions, hooks">
+<g id="a_node3"><a xlink:title="Claude Code&#39;s model, permissions, sandbox, hooks">
 <path fill="none" stroke="#8b949e" d="M480.2,-695.02C480.2,-695.02 338.6,-695.02 338.6,-695.02 332.6,-695.02 326.6,-689.02 326.6,-683.02 326.6,-683.02 326.6,-658.5 326.6,-658.5 326.6,-652.5 332.6,-646.5 338.6,-646.5 338.6,-646.5 480.2,-646.5 480.2,-646.5 486.2,-646.5 492.2,-652.5 492.2,-658.5 492.2,-658.5 492.2,-683.02 492.2,-683.02 492.2,-689.02 486.2,-695.02 480.2,-695.02"/>
 <text xml:space="preserve" text-anchor="start" x="388.4" y="-679.81" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">settings</text>
 <text xml:space="preserve" text-anchor="start" x="337.4" y="-670.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Claude Code&#39;s model, permissions,</text>
-<text xml:space="preserve" text-anchor="start" x="397.02" y="-661.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">hooks</text>
+<text xml:space="preserve" text-anchor="start" x="377.52" y="-661.71" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">sandbox, hooks</text>
 <text xml:space="preserve" text-anchor="start" x="361.4" y="-653.66" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">agents/claude&#45;settings.json</text>
 </a>
 </g>
@@ -66,7 +66,7 @@
 <!-- agents/settings&#45;&gt;agents/hooks -->
 <g id="edge7" class="edge">
 <title>agents/settings&#45;&gt;agents/hooks</title>
-<g id="a_edge7"><a xlink:title="events: PreToolUse (agents/claude&#45;settings.json:27)">
+<g id="a_edge7"><a xlink:title="events: PreToolUse (agents/claude&#45;settings.json:82)">
 <path fill="none" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="1,5" d="M472.24,-646.12C479.22,-642.38 486.02,-638.25 492.2,-633.76 595.9,-558.32 679.55,-427.32 714.91,-366.52"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.6" points="717,-367.8 718.37,-360.51 712.75,-365.36 717,-367.8"/>
 </a>

@@ -293,7 +293,7 @@
         {
           "id": "settings",
           "path": "agents/claude-settings.json",
-          "role": "Claude Code's model, permissions, hooks"
+          "role": "Claude Code's model, permissions, sandbox, hooks"
         },
         {
           "id": "hooks",
@@ -436,7 +436,7 @@
       "from": "setup/base",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "installer/base.py:408",
+      "evidence": "installer/base.py:414",
       "label": "registers Emacs's MCP server"
     },
     {
@@ -579,7 +579,7 @@
       "from": "agents/settings",
       "to": "agents/hooks",
       "kind": "events",
-      "evidence": "agents/claude-settings.json:49",
+      "evidence": "agents/claude-settings.json:82",
       "label": "PreToolUse"
     },
     {
@@ -701,7 +701,7 @@
       "from": "setup/base",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "installer/base.py:392",
+      "evidence": "installer/base.py:398",
       "label": "installs Codex"
     },
     {
@@ -729,7 +729,7 @@
       "from": "setup/base",
       "to": "desktop/firefox",
       "kind": "data",
-      "evidence": "installer/base.py:547",
+      "evidence": "installer/base.py:553",
       "label": "policies in /etc"
     },
     {

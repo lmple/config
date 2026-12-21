@@ -252,3 +252,10 @@ def test_wsl_on_arch_needs_no_wslu(tmp_path: Path) -> None:
 def test_wsl_without_windows(tmp_path: Path) -> None:
     with pytest.raises(PlanError, match="is this WSL"):
         base.plan(WSL, machine(tmp_path))
+
+
+@pytest.mark.parametrize("system", [ARCH, UBUNTU, DEBIAN], ids=lambda s: s.distro)
+def test_claude_s_sandbox_has_its_programs(system: System, tmp_path: Path) -> None:
+    """Without them Claude Code runs its commands outside the sandbox."""
+    plan = text(base.plan(system, machine(tmp_path)))
+    assert "bubblewrap socat" in plan

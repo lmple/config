@@ -42,7 +42,7 @@ Gets a machine from nothing to this config, safely re-runnable.
 - =installer/base.py= plans the base set per system, leaving out what is
   already there, so a dry run shows only what would still run; it also
   registers Emacs's MCP server with Claude Code and pi
-  ([[file:../installer/base.py::408][base.py:408]]). A policies file with other settings stops it while
+  ([[file:../installer/base.py::414][base.py:414]]). A policies file with other settings stops it while
   planning, before anything runs. =installer/extras.py= plans the optional
   steps (=--doom=, =--llama=, =--hyprland=...) the same way.
 - A config the app also writes to (Codex's =config.toml=, pi's
@@ -249,9 +249,19 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 - =claude-settings.json= is linked as =~/.claude/settings.json= and Claude
   Code writes to it too: review its =git diff=. The repo is public, so no key
   ever goes in it.
-- The hooks keep Claude out of =~/org/secrets= ([[file:../agents/claude-settings.json::59][claude-settings.json:59]]),
+- The hooks keep Claude out of =~/org/secrets= ([[file:../agents/claude-settings.json::92][claude-settings.json:92]]),
   ask before any =git push= or PR, Code Mode's included
-  ([[file:../agents/claude-settings.json::49][claude-settings.json:49]]), and run rtk's command rewrite.
+  ([[file:../agents/claude-settings.json::82][claude-settings.json:82]]), and run rtk's command rewrite.
+- Claude's shell commands run in a sandbox
+  ([[file:../agents/claude-settings.json::33][claude-settings.json:33]]): they write in the project and the
+  package caches, reach the package registries, and can't read what the Read
+  rules deny. The hooks and the MCP servers, Emacs's included, run outside it.
+  So do =git=, =gh=, =emacsclient= and =agent-helper=, excluded by name: they need
+  =~/.ssh=, the keyring or Emacs's socket, and on Linux unix sockets open all
+  together or not at all, systemd's included, which would run anything
+  outside. What the sandbox stops Claude may ask to run outside, reviewed by
+  auto mode: a guard rail, not a wall. *Pitfall*: an excluded command after
+  a =cd=, or chained to another that isn't excluded, stays in the sandbox.
 - =agent-helper= hands side work to a headless helper: it records the task
   and asks Emacs to run it, failing loudly when no daemon answers
   ([[file:../agents/agent-helper::84][agent-helper:84]]); its report lands in =done/=

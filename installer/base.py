@@ -69,6 +69,9 @@ def _arch(probe: Probe) -> list[Action]:
         # fuzzy search in Emacs; jq reads JSON for agent-helper and the
         # agents' hooks
         _pacman("zsh", "starship", "pyenv", "direnv", "fzf", "ripgrep", "fd", "jq"),
+        # The sandbox Claude Code runs its shell commands in; without them it
+        # runs them outside
+        _pacman("bubblewrap", "socat"),
         # Terminal: Ghostty and Doom use JetBrainsMono Nerd Font, as Waybar,
         # mako and hyprlock do (--hyprland); tmux, by hand, for a session that
         # must outlive its window
@@ -168,6 +171,9 @@ def _apt_packages(distro: str, probe: Probe) -> list[Action]:
         _apt("zsh", "starship", "pyenv", "direnv", "fzf", "ripgrep", "fd-find", "jq"),
         Cmd(("mkdir", "-p", str(probe.home / ".local/bin"))),
         Sh('ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"'),
+        # The sandbox Claude Code runs its shell commands in; without them it
+        # runs them outside
+        _apt("bubblewrap", "socat"),
         # Terminal: Ghostty isn't in Debian's or Ubuntu's archive, so it's
         # left to you. It and Doom use JetBrainsMono Nerd Font, which is not
         # packaged either, so it's installed per user

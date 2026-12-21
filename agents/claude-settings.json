@@ -30,6 +30,39 @@
     ],
     "defaultMode": "auto"
   },
+  "sandbox": {
+    "enabled": true,
+    "excludedCommands": [
+      "gh *",
+      "rtk gh *",
+      "git *",
+      "rtk git *",
+      "emacsclient *",
+      "agent-helper *"
+    ],
+    "filesystem": {
+      "allowWrite": [
+        "~/.npm",
+        "~/.cache/uv",
+        "~/.cache/pip",
+        "~/.cargo/registry",
+        "~/.cargo/git",
+        "~/.config/godot",
+        "~/.local/share/godot",
+        "~/.cache/godot"
+      ]
+    },
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "pypi.org",
+        "files.pythonhosted.org",
+        "index.crates.io",
+        "static.crates.io",
+        "release.lean-lang.org"
+      ]
+    }
+  },
   "hooks": {
     "PreToolUse": [
       {
