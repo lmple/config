@@ -85,6 +85,8 @@ class Note:
 
 Action = Link | MergeJson | MergeToml | PrivateDirs | Run | Note
 
+EMACS_CLIENT_APP = "/Applications/Emacs Client.app"
+
 
 def plan(system: System, probe: Probe) -> list[Action]:
     """Every link and merge for this SYSTEM, in order."""
@@ -108,6 +110,16 @@ def plan(system: System, probe: Probe) -> list[Action]:
                 probe.repo / "terminal/ghostty/os.ghostty",
             )
         )
+        # Firefox hands org-protocol links (its capture bookmarks) to the
+        # system's handler: emacs-plus's Emacs Client.app, which the cask
+        # installs and registers. Without it a bookmark does nothing.
+        if not probe.under_root(EMACS_CLIENT_APP).is_dir():
+            actions.append(
+                Note(
+                    f"no {EMACS_CLIENT_APP}: Firefox's capture bookmarks need it"
+                    " (./bootstrap.py --base installs emacs-plus-app)"
+                )
+            )
     actions.append(Link("doom", config / "doom"))
     if system.linux:
         # The Linux desktop, the systemd services and the desktop's link

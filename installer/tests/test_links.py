@@ -53,6 +53,21 @@ def test_a_mac_gets_its_ghostty_settings_and_no_desktop(tmp_path: Path) -> None:
     assert not any("hypr" in d or "systemd" in d for d in found)
 
 
+def test_a_mac_without_emacs_client_app_is_told(tmp_path: Path) -> None:
+    """Firefox hands org-protocol links to the system's handler, which on
+    macOS is emacs-plus's Emacs Client.app."""
+
+    def told(actions: list[links.Action]) -> bool:
+        return any(
+            isinstance(a, Note) and "Emacs Client.app" in a.text for a in actions
+        )
+
+    assert told(links.plan(MAC, probe(tmp_path)))
+    (tmp_path / "Applications/Emacs Client.app").mkdir(parents=True)
+    assert not told(links.plan(MAC, probe(tmp_path)))
+    assert not told(links.plan(ARCH, probe(tmp_path)))
+
+
 def test_xdg_mime_once_it_is_installed(tmp_path: Path) -> None:
     before = links.plan(ARCH, probe(tmp_path))
     assert any(isinstance(a, Note) and "xdg-mime" in a.text for a in before)

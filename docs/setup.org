@@ -147,7 +147,8 @@ nvidia-smi --query-gpu=memory.used,memory.total --format=csv
    encrypted secrets are backed up too: keep an offline copy of your GPG key,
    without which they can't be read.
 5. Capture from Firefox: =./bootstrap.py --links= makes Emacs the handler of
-   =org-protocol= links, and =./bootstrap.py --base= puts the two bookmarks on Firefox's
+   =org-protocol= links (on macOS, emacs-plus's =Emacs Client.app= is; the
+   links step says when it's missing), and =./bootstrap.py --base= puts the two bookmarks on Firefox's
    toolbar (=/etc/firefox/policies/policies.json=, then restart Firefox;
    =about:policies= lists them). The first time on a site, Firefox asks
    whether it may open the link: tick "Always allow".
