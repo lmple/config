@@ -7,6 +7,7 @@ winning. Planned as data, then applied: a dry run prints the plan."""
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -70,9 +71,11 @@ class PrivateDirs:
 @dataclass(frozen=True)
 class Run:
     argv: tuple[str, ...]
+    # What the plan says in place of a command it can't show readably
+    label: str = ""
 
     def __str__(self) -> str:
-        return "run " + " ".join(self.argv)
+        return self.label or "run " + " ".join(self.argv)
 
 
 @dataclass(frozen=True)
@@ -86,6 +89,81 @@ class Note:
 Action = Link | MergeJson | MergeToml | PrivateDirs | Run | Note
 
 EMACS_CLIENT_APP = "/Applications/Emacs Client.app"
+
+# Windows' side of WSL, from the distro: by full path, as zshrc's PATH has
+# no Windows directory once wsl.conf is in effect
+WSLG = "/mnt/c/Program Files/WSL/wslg.exe"
+POWERSHELL = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+REG_EXE = "/mnt/c/Windows/System32/reg.exe"
+HANDLER_KEY = r"HKCU\Software\Classes\org-protocol\shell\open\command"
+
+
+def org_protocol_command(distro: str, runtime_dir: str) -> str:
+    """Windows' command for an org-protocol link: doom/org-protocol.desktop's
+    emacsclient, in DISTRO. wslg.exe, unlike wsl.exe, opens no console
+    window; --exec runs no shell, so the link's & stay as they are. Nor does
+    it set XDG_RUNTIME_DIR, without which emacsclient misses the daemon's
+    socket and starts a second daemon: RUNTIME_DIR is the daemon's."""
+    return (
+        r'"C:\Program Files\WSL\wslg.exe"'
+        f' -d "{distro}" --exec /usr/bin/env XDG_RUNTIME_DIR={runtime_dir}'
+        ' emacsclient --no-wait --reuse-frame --alternate-editor= "%1"'
+    )
+
+
+def powershell_quote(text: str) -> str:
+    """TEXT as a PowerShell single-quoted string, which expands nothing."""
+    return "'" + text.replace("'", "''") + "'"
+
+
+def _windows_org_protocol(probe: Probe) -> list[Action]:
+    """Under WSL the browser is Windows' Firefox: it hands org-protocol
+    links (the capture bookmarks) to the handler registered for the Windows
+    user (HKCU, no admin rights). Written by PowerShell's -EncodedCommand:
+    WSL passes base64 to Windows as it is, where the command's own quotes
+    would depend on how WSL quotes arguments for Windows."""
+    distro = probe.env.get("WSL_DISTRO_NAME")
+    runtime_dir = probe.env.get("XDG_RUNTIME_DIR")
+    if not distro or not runtime_dir:
+        return [
+            Note(
+                "WSL_DISTRO_NAME or XDG_RUNTIME_DIR is unset: Firefox's capture"
+                " links aren't handed to Emacs"
+            )
+        ]
+    missing = [
+        path for path in (WSLG, POWERSHELL, REG_EXE) if not probe.executable(path)
+    ]
+    if missing:
+        return [
+            Note(
+                f"no {', '.join(missing)}: for Firefox's capture links, run"
+                " 'wsl --update' in Windows (wslg.exe), then ./bootstrap.py --links"
+            )
+        ]
+    command = org_protocol_command(distro, runtime_dir)
+    query = (REG_EXE, "query", HANDLER_KEY, "/ve")
+    if probe.check(query) and command in probe.output(query):
+        return []
+    key = "'HKCU:\\Software\\Classes\\org-protocol'"
+    script = "\n".join(
+        (
+            "$ErrorActionPreference = 'Stop'",
+            f"$key = {key}",
+            'New-Item -Path "$key\\shell\\open\\command" -Force | Out-Null',
+            "Set-ItemProperty -Path $key -Name '(default)' -Value 'URL:Org Protocol'",
+            "Set-ItemProperty -Path $key -Name 'URL Protocol' -Value ''",
+            'Set-ItemProperty -Path "$key\\shell\\open\\command" -Name'
+            f" '(default)' -Value {powershell_quote(command)}",
+        )
+    )
+    encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+    return [
+        Run(
+            (POWERSHELL, "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded),
+            label=f"register Windows' org-protocol handler: {command}",
+        )
+    ]
 
 
 def plan(system: System, probe: Probe) -> list[Action]:
@@ -167,6 +245,8 @@ def plan(system: System, probe: Probe) -> list[Action]:
                 " base set, for org-protocol links"
             )
         )
+        if system.wsl:
+            actions += _windows_org_protocol(probe)
     # Firefox's preferences (README, "Firefox"), in the profile it opens,
     # which Firefox makes on its first start
     profile = firefox.find(home, system)

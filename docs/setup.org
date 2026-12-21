@@ -231,6 +231,12 @@ defaults made the shell and Emacs slow.
   =powershell=, =wsl=, =clip=; =wslview= opens links in Windows' browser.
 - WSL reads them at its next start: in Windows =wsl --shutdown=, reopen the
   distro, then =doom env= and restart the Emacs daemon.
+- Capture from Windows' Firefox: =./bootstrap.py --links= registers, for
+  your Windows user, a handler that passes =org-protocol= links to the
+  distro's Emacs daemon (through =wslg.exe=: =wsl --update= if it's
+  missing). Firefox there has no policies from this repo, so add the two
+  bookmarks by hand, their URLs from =firefox/policies.json=, and tick
+  "Always allow" the first time Firefox asks.
 - Keep projects in =~=: anything under =/mnt/c= crosses into Windows on every
   file access. If IT allows it, excluding WSL's virtual disk from Windows
   Defender's scans helps too.
