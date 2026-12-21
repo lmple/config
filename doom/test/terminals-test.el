@@ -32,9 +32,12 @@
        ,@body)))
 
 (defmacro my/test-with-project (var &rest body)
-  "Run BODY with VAR bound to a new project's root, a git repository."
+  "Run BODY with VAR bound to a new project's root, a git repository.
+project.el remembers it in a list of its own, not in the user's."
   (declare (indent 1))
-  `(let ((,var (file-name-as-directory (make-temp-file "myproj" t))))
+  `(let* ((,var (file-name-as-directory (make-temp-file "myproj" t)))
+          (project-list-file (make-temp-name (expand-file-name "projects" ,var)))
+          (project--list 'unset))
      (unwind-protect
          (progn (make-directory (expand-file-name ".git" ,var))
                 ,@body)
