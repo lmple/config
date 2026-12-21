@@ -8,12 +8,23 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
+// As agents/hooks/push-guard.sh finds a push: a word, its quoted parts whole,
+// and git's options, some with a value, between git and push
+const WORD = String.raw`(?:"[^"]*"|'[^']*'|[^\s"'])+`;
+const PUSH = new RegExp(
+  String.raw`(?:^|[^\w.-])git(?:\s+(?:-[Cc]|--(?:git-dir|work-tree|namespace|config-env))\s+${WORD}|\s+-${WORD})*\s+push(?![\w-])`,
+);
+const GH_OPTIONS = String.raw`(?:\s+(?:-R|--repo)\s+${WORD}|\s+-${WORD})*`;
+const PR = new RegExp(String.raw`(?:^|[^\w.-])gh${GH_OPTIONS}\s+pr${GH_OPTIONS}\s+(?:create|merge)(?![\w-])`);
+
 // What each pattern means, shown when it asks
 const RISKY: [RegExp, string][] = [
   [/\brm\s+(-[a-zA-Z]*[rRf]|--recursive|--force)/, "deletes recursively or by force"],
   [/\bsudo\b|\bdoas\b|\bpkexec\b/, "runs as root"],
   [/\b(chmod|chown)\b.*\b(777|-R)\b/, "changes permissions widely"],
   [/\bgit\s+push\b.*(\s-f\b|--force|\s\+\S)/, "force-pushes"],
+  [PUSH, "pushes"],
+  [PR, "opens or merges a pull request"],
   [/\bgit\s+(reset\s+--hard|clean\s+-[a-zA-Z]*f|checkout\s+--\s|restore\s)/, "discards uncommitted work"],
   [/\bgit\s+(branch\s+-D|stash\s+(drop|clear)|filter-branch|rebase\b)/, "rewrites or drops git history"],
   [/\b(dd|mkfs(\.\w+)?|wipefs|shred|truncate)\b/, "overwrites data in place"],
@@ -32,7 +43,9 @@ export const DONT_WORK_AROUND =
 
 // Why COMMAND needs the user's approval, or undefined if it doesn't
 export function risk(command: string): string | undefined {
-  return RISKY.find(([pattern]) => pattern.test(command))?.[1];
+  // A line continued with a backslash is one line
+  const joined = command.replace(/\\\n/g, " ");
+  return RISKY.find(([pattern]) => pattern.test(joined))?.[1];
 }
 
 export default function (pi: ExtensionAPI) {

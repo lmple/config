@@ -249,7 +249,7 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
   Code writes to it too: review its =git diff=. The repo is public, so no key
   ever goes in it.
 - The hooks keep Claude out of =~/org/secrets= ([[file:../agents/claude-settings.json::37][claude-settings.json:37]]),
-  ask before any =git push=, Code Mode's included
+  ask before any =git push= or PR, Code Mode's included
   ([[file:../agents/claude-settings.json::27][claude-settings.json:27]]), and run rtk's command rewrite.
 - =agent-helper= hands side work to a headless helper: it records the task
   and asks Emacs to run it, failing loudly when no daemon answers
