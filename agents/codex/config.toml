@@ -43,6 +43,9 @@ enabled = true
 "~/.extra_config" = "deny"
 "~/.authinfo" = "deny"
 "~/.netrc" = "deny"
+"~/.claude/.credentials.json" = "deny"
+"~/.codex/auth.json" = "deny"
+"~/.pi/agent/auth.json" = "deny"
 # Godot's editor settings, its data and its shader cache: without them it
 # only runs with XDG_DATA_HOME moved to /tmp
 "~/.config/godot" = "write"
@@ -78,6 +81,9 @@ extends = ":read-only"
 "~/.extra_config" = "deny"
 "~/.authinfo" = "deny"
 "~/.netrc" = "deny"
+"~/.claude/.credentials.json" = "deny"
+"~/.codex/auth.json" = "deny"
+"~/.pi/agent/auth.json" = "deny"
 
 # Inline, as Claude Code runs: on the alternate screen Codex also tracks the
 # mouse, so a terminal in Emacs (ghostel) has no scrollback to select from

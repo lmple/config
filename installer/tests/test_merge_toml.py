@@ -143,6 +143,16 @@ def test_codex_denies_what_claude_code_denies() -> None:
             assert filesystem.get(path.removesuffix("/**")) == "deny", rule
 
 
+def test_the_agents_logins_are_denied() -> None:
+    claude = json.loads((AGENTS / "claude-settings.json").read_text())
+    for login in (
+        "~/.claude/.credentials.json",
+        "~/.codex/auth.json",
+        "~/.pi/agent/auth.json",
+    ):
+        assert f"Read({login})" in claude["permissions"]["deny"], login
+
+
 def test_codex_read_only_denies_the_same() -> None:
     """agent-helper's read-only codex: the read-only profile its config
     selects only reads, offline, and denies what the default one does."""

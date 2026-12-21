@@ -13,11 +13,12 @@
 (defconst my/gptel-tool-denied-paths
   '("~/.ssh/" "~/.gnupg/" "~/.password-store/" "~/.aws/"
     "~/.config/llama-server/" "~/.extra_config" "~/.authinfo" "~/.netrc"
-    ;; Claude Code's login token, and the desktop keyring's stored passwords
-    "~/.claude/" "~/.local/share/keyrings/")
+    ;; The agents' logins, and the desktop keyring's stored passwords
+    "~/.claude/" "~/.codex/auth.json" "~/.pi/agent/auth.json"
+    "~/.local/share/keyrings/")
   "Files, and directories (ending in /), that the tools refuse.
 They hold keys and credentials.  Keep in sync with DENIED_PATHS in
-agents/pi/guard.ts, which gives pi on the local model the same rules.")
+agents/pi/extensions/lib/paths.ts, which gives pi on the local model the same rules.")
 
 (defconst my/gptel-tool-denied-regexp "\\.\\(gpg\\|age\\)\\'"
   "File names the tools refuse: encrypted files.
@@ -123,9 +124,27 @@ Otherwise a missing file would abort the whole request."
         (apply fn args)
       (error (format "Error: %s" (error-message-string err))))))
 
+(defun my/gptel-denied-inside (target)
+  "Return the denied path that rg would read when searching TARGET, or nil.
+`my/gptel-tool-denied-p' only looks at TARGET itself.  One under a hidden
+directory of TARGET doesn't count: rg skips those, so ~ can be searched,
+but not ~/.config, which holds llama-server's key."
+  (let ((root (file-name-as-directory (file-truename target))))
+    (seq-find (lambda (denied)
+                (let ((path (file-truename (expand-file-name denied))))
+                  (and (string-prefix-p root path)
+                       (file-exists-p path)
+                       (not (string-match-p "\\(?:\\`\\|/\\)\\."
+                                            (substring path (length root)))))))
+              my/gptel-tool-denied-paths)))
+
 (defun my/gptel-rg (pattern target &rest flags)
   "Search TARGET for PATTERN with ripgrep, adding FLAGS.
-Return matches as path:line:text, capped by `my/gptel-tool-cap'."
+Return matches as path:line:text, capped by `my/gptel-tool-cap'.
+Signal an error when that would read a denied path inside TARGET."
+  (when-let* ((inside (my/gptel-denied-inside target)))
+    (error "Searching %s would read %s, which holds credentials: search a narrower directory"
+           target inside))
   (with-temp-buffer
     (pcase (apply #'call-process "rg" nil t nil
                   ;; rg drops the path for a single file unless asked, so

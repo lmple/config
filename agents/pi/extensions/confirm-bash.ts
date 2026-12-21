@@ -31,7 +31,7 @@ const RISKY: [RegExp, string][] = [
   [/\b(curl|wget)\b[^|]*\|\s*(sudo\s+)?(ba|z|da)?sh\b/, "runs a downloaded script"],
   [/\b(systemctl|loginctl)(\s+--?\S+)*\s+(poweroff|reboot|suspend|stop|disable|mask)\b|\b(reboot|shutdown|poweroff)\b/, "stops the system or a service"],
   [/\bkill(all)?\s+-9\b|\bpkill\b/, "kills processes"],
-  [/(^|[\s'"=:])(~|\$HOME|\/home\/[^/\s]+)\/(\.ssh|\.gnupg|\.aws|\.password-store|\.config\/llama-server|\.extra_config|\.authinfo|\.netrc|\.claude|\.local\/share\/keyrings)\b/, "reaches credentials"],
+  [/(^|[\s'"=:])(~|\$HOME|\/home\/[^/\s]+)\/(\.ssh|\.gnupg|\.aws|\.password-store|\.config\/llama-server|\.extra_config|\.authinfo|\.netrc|\.claude|\.codex\/auth\.json|\.pi\/agent\/auth\.json|\.local\/share\/keyrings)\b/, "reaches credentials"],
   [/\/proc\/[^\s/]+\/environ\b/, "reads a process's environment"],
   [/\b(npm|pnpm|yarn)\s+publish\b|\bgh\s+(release\s+create|repo\s+(delete|edit))\b/, "publishes or changes something outside this machine"],
 ];

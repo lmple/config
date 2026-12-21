@@ -83,7 +83,10 @@
       "Read(~/.local/share/keyrings/**)",
       "Read(~/.extra_config)",
       "Read(~/.authinfo)",
-      "Read(~/.netrc)"
+      "Read(~/.netrc)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.codex/auth.json)",
+      "Read(~/.pi/agent/auth.json)"
     ]
   },
   "statusLine": {

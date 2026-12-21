@@ -149,7 +149,8 @@ Claude Code, pi and gptel read the running Emacs through the MCP server
 - Codex runs inline, like Claude Code: its conversation stays in the
   terminal's scrollback, to select and copy.
 - Every `git push`, `gh pr create` and `gh pr merge` asks first.
-  `~/org/secrets`, encrypted files and credentials are off limits to every agent.
+  `~/org/secrets`, encrypted files and credentials, the agents' own logins
+  included, are off limits to every agent.
 - No telemetry from any agent. Keys go in `~/.extra_config`, never here:
   the repo is public.
 

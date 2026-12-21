@@ -15,7 +15,8 @@ import { fileURLToPath } from "node:url";
 export const DENIED_PATHS = [
   "~/.ssh/", "~/.gnupg/", "~/.password-store/", "~/.aws/",
   "~/.config/llama-server/", "~/.extra_config", "~/.authinfo", "~/.netrc",
-  "~/.claude/", "~/.local/share/keyrings/", "/proc/",
+  "~/.claude/", "~/.codex/auth.json", "~/.pi/agent/auth.json",
+  "~/.local/share/keyrings/", "/proc/",
 ];
 // Same as my/gptel-tool-denied-regexp: encrypted files. gptel makes one
 // exception, ~/org/secrets with the local backend, by decrypting in Emacs;
