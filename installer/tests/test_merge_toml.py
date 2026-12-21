@@ -123,6 +123,11 @@ def test_codex_sends_no_telemetry() -> None:
     }
 
 
+def test_codex_runs_inline() -> None:
+    """The conversation stays in the terminal's scrollback, selectable."""
+    assert CODEX["tui"] == {"alternate_screen": "never"}
+
+
 def test_codex_reads_claude_md() -> None:
     assert CODEX["project_doc_fallback_filenames"] == ["CLAUDE.md"]
 

@@ -79,6 +79,12 @@ extends = ":read-only"
 "~/.authinfo" = "deny"
 "~/.netrc" = "deny"
 
+# Inline, as Claude Code runs: on the alternate screen Codex also tracks the
+# mouse, so a terminal in Emacs (ghostel) has no scrollback to select from
+# and hands a drag to Codex instead of selecting
+[tui]
+alternate_screen = "never"
+
 # No telemetry: Statsig usage metrics, OpenTelemetry export, /feedback
 # uploads
 [analytics]

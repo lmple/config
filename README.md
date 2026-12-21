@@ -133,6 +133,8 @@ Claude Code, pi and gptel read the running Emacs through the MCP server
 | `agents/subagents/` | `implementer`, on Sonnet, for small specified tasks |
 | `agents/statusline.sh` | Claude's status line: context used, plan usage |
 
+- Codex runs inline, like Claude Code: its conversation stays in the
+  terminal's scrollback, to select and copy.
 - Every `git push` asks first. `~/org/secrets`, encrypted files and
   credentials are off limits to every agent.
 - No telemetry from any agent. Keys go in `~/.extra_config`, never here:
