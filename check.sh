@@ -41,7 +41,7 @@ done < <(files '*/test/*-test.sh')
 
 run "shellcheck" . shellcheck_all
 run "zsh -n terminal/zshrc" . zsh -n terminal/zshrc
-run "pi tests" . node --test pi/test/
+run "pi tests" . node --test agents/pi/test/
 run "theme: pytest" theme pytest --quiet
 run "theme: ruff" theme ruff check .
 run "theme: ruff format" theme ruff format --check .

@@ -292,9 +292,9 @@ pi's own setup, on a cloud model or the local one.
 
 - Every pi loads the extensions: the secrets guard, a confirmation before
   risky shell commands, and status reports in OSC 7501, so the agents list
-  sees pi as it sees Claude ([[file:../pi/extensions/status.ts::36][status.ts:36]]).
+  sees pi as it sees Claude ([[file:../agents/pi/extensions/status.ts::36][status.ts:36]]).
 - =local.sh= (=pi-local=) points pi at the local llama-server
-  ([[file:../pi/local.sh::94][local.sh:94]]) and adds =guard.ts=, gptel's tool rules, since a small
+  ([[file:../agents/pi/local.sh::94][local.sh:94]]) and adds =guard.ts=, gptel's tool rules, since a small
   local model is easier to mislead; it shares gptel's memory file.
 - =settings.json= holds what every machine shares, today the compaction
   for the local models' small windows. =bootstrap.py= merges it into

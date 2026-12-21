@@ -22,7 +22,7 @@
 (load (expand-file-name "../lisp/notes-search.el" my/test-dir) nil t)
 (require 'gptel)
 
-(defconst my/test-enc (concat "." "gpg") "Spelled apart, as in pi/test.")
+(defconst my/test-enc (concat "." "gpg") "Spelled apart, as in agents/pi/test.")
 (defconst my/test-notes-dir (file-name-as-directory (make-temp-file "notes-test-md" t)))
 
 (defun my/test-write (file text)

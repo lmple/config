@@ -19,7 +19,7 @@
 (load (expand-file-name "../lisp/secrets.el" my/test-dir) nil t)
 (load (expand-file-name "../lisp/emacs-tools.el" my/test-dir) nil t)
 
-(defconst my/test-enc (concat "." "gpg") "Spelled apart, as in pi/test.")
+(defconst my/test-enc (concat "." "gpg") "Spelled apart, as in agents/pi/test.")
 
 (defun my/test-documented-fn (a &optional b)
   "Return A and B. A test function."

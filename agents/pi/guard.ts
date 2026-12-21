@@ -1,4 +1,4 @@
-// pi extension loaded by pi/local.sh only: it gives pi on the local model the
+// pi extension loaded by agents/pi/local.sh only: it gives pi on the local model the
 // tool rules gptel has in Emacs (doom/lisp/llm-tools.el). pi itself never
 // asks before a tool runs, and a small local model is easy to steer through
 // a prompt injected into any file it reads. So, as for gptel:
@@ -8,7 +8,7 @@
 // - no other tool runs, whatever --tools lets through (bash above all), nor
 //   any tool an extension adds (subagent and web tools included: pi-local
 //   stays on this machine).
-// The paths are shared with pi/extensions/secrets.ts, which every pi loads.
+// The paths are shared with agents/pi/extensions/secrets.ts, which every pi loads.
 // Only type imports from pi, so plain node can load this file to test it.
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";

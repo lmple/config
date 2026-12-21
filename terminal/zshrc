@@ -132,7 +132,7 @@ export GIT_EDITOR="$EDITOR"
 
 # Aliases
 alias ll='ls -lah'
-# pi on the local model (pi/local.sh)
+# pi on the local model (agents/pi/local.sh)
 alias pi-local='~/.config/pi/local.sh'
 
 # extra_config for special variables for personnal or job configs

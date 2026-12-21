@@ -42,7 +42,7 @@ the size, for little loss.")
 (defun my/notes-dirs ()
   "Return the note directories that exist, as (DIRECTORY . FILE-REGEXP).
 `org-directory' for org notes, and MY_NOTES_DIR (or ~/notes) for Markdown:
-the folder pi-local answers from (pi/local.sh)."
+the folder pi-local answers from (agents/pi/local.sh)."
   (seq-filter
    (lambda (entry) (file-directory-p (car entry)))
    (list (cons (file-name-as-directory (expand-file-name org-directory)) "\\.org\\'")

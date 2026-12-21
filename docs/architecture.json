@@ -334,37 +334,37 @@
       "modules": [
         {
           "id": "models",
-          "path": "pi/models.json",
+          "path": "agents/pi/models.json",
           "role": "The models pi may use"
         },
         {
           "id": "settings",
-          "path": "pi/settings.json",
+          "path": "agents/pi/settings.json",
           "role": "What every machine shares: compaction for the local models"
         },
         {
           "id": "extensions",
-          "path": "pi/extensions",
+          "path": "agents/pi/extensions",
           "role": "Guards, status reports, plan mode, todos, subagents"
         },
         {
           "id": "subagents",
-          "path": "pi/agents",
+          "path": "agents/pi/agents",
           "role": "pi's subagents"
         },
         {
           "id": "prompts",
-          "path": "pi/prompts",
+          "path": "agents/pi/prompts",
           "role": "Workflows for the subagents"
         },
         {
           "id": "local",
-          "path": "pi/local.sh",
+          "path": "agents/pi/local.sh",
           "role": "pi on the local model, with gptel's tool rules"
         },
         {
           "id": "guard",
-          "path": "pi/guard.ts",
+          "path": "agents/pi/guard.ts",
           "role": "Tool rules for the local model"
         }
       ]
@@ -619,20 +619,20 @@
       "from": "pi/local",
       "to": "local-llm/chat",
       "kind": "calls",
-      "evidence": "pi/local.sh:94"
+      "evidence": "agents/pi/local.sh:94"
     },
     {
       "from": "pi/local",
       "to": "emacs-llm/memory",
       "kind": "data",
-      "evidence": "pi/local.sh:76",
+      "evidence": "agents/pi/local.sh:76",
       "label": "memory.org"
     },
     {
       "from": "pi/extensions",
       "to": "emacs-agents/agents",
       "kind": "events",
-      "evidence": "pi/extensions/status.ts:36",
+      "evidence": "agents/pi/extensions/status.ts:36",
       "label": "OSC 7501 status"
     },
     {

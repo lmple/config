@@ -1,7 +1,7 @@
 // pi extension, loaded by every pi: asks before a bash command that is hard
 // to undo or reaches credentials, the way Claude Code's auto mode stops for
 // them. Adapted from pi's examples/extensions/permission-gate.ts, with more
-// patterns. pi-local has no bash (pi/guard.ts), so this is for cloud pi.
+// patterns. pi-local has no bash (agents/pi/guard.ts), so this is for cloud pi.
 // With no terminal to ask in (print mode, a subagent), the command is
 // refused. It goes by what a command says: a guard rail, not a sandbox.
 // Only type imports from pi, so plain node can load this file to test it.

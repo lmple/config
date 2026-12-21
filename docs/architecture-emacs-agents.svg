@@ -308,7 +308,7 @@
 <!-- pi&#45;&gt;emacs&#45;agents/agents -->
 <g id="edge8" class="edge">
 <title>pi&#45;&gt;emacs&#45;agents/agents</title>
-<g id="a_edge8"><a xlink:title="events: OSC 7501 status (pi/extensions/status.ts:36)">
+<g id="a_edge8"><a xlink:title="events: OSC 7501 status (agents/pi/extensions/status.ts:36)">
 <path fill="none" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="1,5" d="M436.9,-599.93C441.98,-597.03 446.75,-593.67 450.95,-589.76 471.42,-570.7 455.28,-550.85 475.95,-532.01 516.38,-495.16 546.33,-522.39 592.95,-493.76 606.34,-485.54 606.02,-478.99 617.95,-468.76 627.12,-460.89 637.29,-452.93 647.2,-445.54"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.6" points="648.57,-447.57 652.75,-441.44 645.67,-443.62 648.57,-447.57"/>
 </a>

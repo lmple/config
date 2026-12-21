@@ -5,7 +5,7 @@
 `~/.pi` and `~/.codex` (AGENTS.md, hooks) are symlinks into this repo:
 editing them edits the repo, and a change to `agents/claude-settings.json`
 applies to the running session. pi's settings.json and Codex's config.toml
-are merged instead, from `pi/settings.json` and `agents/codex/config.toml`:
+are merged instead, from `agents/pi/settings.json` and `agents/codex/config.toml`:
 re-run `./bootstrap.py --links` after changing those.
 
 # Checks
@@ -20,7 +20,7 @@ reporting a task done. While working, run the narrowest one:
   `bash system/org-backup/test/org-backup-test.sh`;
   they also cover the macOS paths, by stubbing macOS's tools
 - Shell lint: `git ls-files '*.sh' agents/agent-helper | xargs shellcheck`
-- pi: `node --test pi/test/`
+- pi: `node --test agents/pi/test/`
 - Theme, in `theme/`: `pytest`, `ruff check .`, `ruff format --check .`,
   `mypy build.py test_build.py`; `theme/build.py --check` fails when an
   output is out of date

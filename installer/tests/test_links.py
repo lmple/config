@@ -124,7 +124,7 @@ def test_a_fresh_home_gets_everything(tmp_path: Path) -> None:
     )
     assert stat.S_IMODE((home / ".gnupg").stat().st_mode) == 0o700
     assert json.loads((home / ".pi/agent/settings.json").read_text()) == json.loads(
-        (REPO / "pi/settings.json").read_text()
+        (REPO / "agents/pi/settings.json").read_text()
     )
     assert (home / ".codex/config.toml").exists()
     assert (home / ".codex/rules/push.rules").resolve() == (

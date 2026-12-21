@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Codex hook on each event that changes what Codex is doing: reports it to
 # Codex's terminal with OSC 7501, as Claude Code does itself and
-# pi/extensions/status.ts does for pi. ghostel reads it (Emacs's agents
+# agents/pi/extensions/status.ts does for pi. ghostel reads it (Emacs's agents
 # list): Codex shows as working, waiting for your approval, or done.
 #
 # Codex runs each hook in a session of its own, with no terminal, so

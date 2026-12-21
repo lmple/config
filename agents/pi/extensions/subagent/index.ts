@@ -1,5 +1,5 @@
 // Copied from pi 1.8.0's examples/extensions/subagent/index.ts (MIT, github.com/earendil-works/pi).
-// Unchanged. Agents are in pi/agents (~/.pi/agent/agents), workflows in pi/prompts.
+// Unchanged. Agents are in agents/pi/agents (~/.pi/agent/agents), workflows in agents/pi/prompts.
 
 /**
  * Subagent Tool - Delegate tasks to specialized agents

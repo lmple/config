@@ -1,13 +1,14 @@
-// Tests for the pi extensions and guard: node --test pi/test/
+// Tests for the pi extensions and guard: node --test agents/pi/test/
 // (built-in runner, nothing to install). The secrets checks run the real
 // agents/hooks/secrets-guard.sh, as pi does.
 
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { test } from "node:test";
 import { decide as guard } from "../guard.ts";
 import { risk } from "../extensions/confirm-bash.ts";
-import { asClaudeCalls, decide as secrets, hookBlock } from "../extensions/secrets.ts";
+import { HOOK, asClaudeCalls, decide as secrets, hookBlock } from "../extensions/secrets.ts";
 import { promptKind, sequence } from "../extensions/status.ts";
 
 const cwd = `${homedir()}/sources/config`;
@@ -50,6 +51,11 @@ test("secrets: ordinary work goes through", () => {
   assert.equal(secrets("bash", { command: "git status --short" }, cwd), undefined);
   assert.equal(secrets("todo", { action: "list" }, cwd), undefined);
   assert.equal(secrets("web_search", { query: "ghostel OSC 7501" }, cwd), undefined);
+});
+
+test("secrets: the repo's hook is where the extension looks", () => {
+  // A wrong path fails closed, every tool refused, so nothing else shows it
+  assert.ok(existsSync(HOOK), HOOK);
 });
 
 test("secrets: fails closed when the hook can't run", () => {

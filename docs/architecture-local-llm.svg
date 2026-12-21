@@ -127,7 +127,7 @@
 <!-- pi&#45;&gt;local&#45;llm/chat -->
 <g id="edge5" class="edge">
 <title>pi&#45;&gt;local&#45;llm/chat</title>
-<g id="a_edge5"><a xlink:title="calls: pi/local.sh:94 (pi/local.sh:94)">
+<g id="a_edge5"><a xlink:title="calls: agents/pi/local.sh:94 (agents/pi/local.sh:94)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M152.55,-98.41C190.08,-100.34 237.36,-102.78 277.11,-104.82"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="276.91,-107.27 284.03,-105.18 277.17,-102.37 276.91,-107.27"/>
 </a>

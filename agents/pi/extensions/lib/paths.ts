@@ -1,5 +1,5 @@
-// The paths no pi may touch with its file tools, shared by pi/guard.ts
-// (pi-local) and pi/extensions/secrets.ts (every pi). A directory without an
+// The paths no pi may touch with its file tools, shared by agents/pi/guard.ts
+// (pi-local) and agents/pi/extensions/secrets.ts (every pi). A directory without an
 // index.ts, so pi doesn't load it as an extension. Only node imports, so
 // plain node can load it to test it.
 

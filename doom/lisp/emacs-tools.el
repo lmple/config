@@ -8,7 +8,7 @@
 ;;
 ;; The same functions serve every agent: gptel calls them as tools (below),
 ;; pi and Claude Code over MCP, through mcp-server-lib's emacsclient script
-;; (`my/emacs-mcp-script'). pi-local can't use them: pi/guard.ts refuses
+;; (`my/emacs-mcp-script'). pi-local can't use them: agents/pi/guard.ts refuses
 ;; every tool but its file tools.
 ;;
 ;; The secrets rules (lisp/secrets.el) hold here too: no tool reads a secret

@@ -1,7 +1,7 @@
 // pi extension, loaded by every pi (~/.pi/agent/extensions, linked by
 // bootstrap.py): keeps it out of ~/org/secrets and encrypted files, which are
 // for the local model through Emacs only (README, "Secrets"), and keeps its
-// file tools out of the credential directories pi/guard.ts lists.
+// file tools out of the credential directories agents/pi/guard.ts lists.
 //
 // The secrets rules are Claude Code's own: each tool call goes, in Claude's
 // form, to agents/hooks/secrets-guard.sh, so one script decides for both
@@ -20,7 +20,7 @@ import { pathBlock } from "./lib/paths.ts";
 
 // The repo's hook, found from this file's real path (the extensions
 // directory is a link into the repo)
-export const HOOK = join(dirname(realpathSync(fileURLToPath(import.meta.url))), "../../agents/hooks/secrets-guard.sh");
+export const HOOK = join(dirname(realpathSync(fileURLToPath(import.meta.url))), "../../hooks/secrets-guard.sh");
 
 type ClaudeCall = { tool_name: string; tool_input: Record<string, unknown> };
 

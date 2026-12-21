@@ -262,17 +262,17 @@ def plan(system: System, probe: Probe) -> list[Action]:
         # holds its logins, the provider, the extensions, the subagents and
         # their workflows, the keys (Shift+Tab: plan mode, as in Claude
         # Code) and the orchestrator's rules
-        Link("pi", config / "pi"),
-        Link("pi/models.json", pi / "models.json"),
-        Link("pi/extensions", pi / "extensions"),
-        Link("pi/agents", pi / "agents"),
-        Link("pi/prompts", pi / "prompts"),
-        Link("pi/keybindings.json", pi / "keybindings.json"),
-        Link("pi/APPEND_SYSTEM.md", pi / "APPEND_SYSTEM.md"),
+        Link("agents/pi", config / "pi"),
+        Link("agents/pi/models.json", pi / "models.json"),
+        Link("agents/pi/extensions", pi / "extensions"),
+        Link("agents/pi/agents", pi / "agents"),
+        Link("agents/pi/prompts", pi / "prompts"),
+        Link("agents/pi/keybindings.json", pi / "keybindings.json"),
+        Link("agents/pi/APPEND_SYSTEM.md", pi / "APPEND_SYSTEM.md"),
         # Also holds each machine's default model and pi's own markers: what
         # every machine shares is merged over it. A key taken out of the
         # repo's stays in the local file until removed there.
-        MergeJson("pi/settings.json", pi / "settings.json"),
+        MergeJson("agents/pi/settings.json", pi / "settings.json"),
         # One set of coding rules for every agent, in each agent's own
         # directory, which also holds its logins and sessions: the file is
         # linked, not the directory. Claude Code reads CLAUDE.md, which

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # pi on the local llama-server (llama/llama-server@.service), with the tool
-# rules gptel has in Emacs (pi/guard.ts). Run by zshrc's `pi-local`;
+# rules gptel has in Emacs (agents/pi/guard.ts). Run by zshrc's `pi-local`;
 # arguments go to pi.
 #
 # pi's built-in llama.cpp provider counts as set up once LLAMA_BASE_URL is
-# set; its key comes from pi/models.json (linked into ~/.pi/agent by
+# set; its key comes from agents/pi/models.json (linked into ~/.pi/agent by
 # bootstrap.py), which reads the key file, so the key is never in the
 # environment. A `/login llama.cpp` in pi would store a key that wins over
 # the file, so don't. This also picks the model, as gptel does

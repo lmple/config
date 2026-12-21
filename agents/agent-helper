@@ -109,7 +109,7 @@ command_for() {
       ;;
     pi | pi-local)
       # Read-only as the subagents of a pi in plan mode are
-      # (pi/extensions/plan-mode): no edit or write, bash on its allowlist,
+      # (agents/pi/extensions/plan-mode): no edit or write, bash on its allowlist,
       # told to research and report. --plan would make it plan the task
       # instead of doing it. An assignment, for env in run()
       cmd=()

@@ -197,7 +197,7 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 	});
 
 	// pi reserves Shift+Tab for cycling the thinking level and refuses it to an
-	// extension while that action holds it: pi/keybindings.json moves it to Alt+T.
+	// extension while that action holds it: agents/pi/keybindings.json moves it to Alt+T.
 	pi.registerShortcut("shift+tab", {
 		description: "Toggle plan mode",
 		handler: async (ctx) => togglePlanMode(ctx),

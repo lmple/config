@@ -2,13 +2,13 @@
 
 ;; What the models remember across chats (README, "Memory and search by
 ;; meaning"): one org file of facts, one per line, that every gptel request
-;; gets with its system prompt, and that pi-local gets too (pi/local.sh).
+;; gets with its system prompt, and that pi-local gets too (agents/pi/local.sh).
 ;; It's plain text you can read and edit, so it only ever holds what a chat
 ;; without secrets said: `remember' refuses in one that read a secret note.
 
 (defvar my/gptel-memory-file (expand-file-name "memory.org" org-directory)
   "The facts the models remember, one org list item each.
-Keep in sync with pi/local.sh, which gives it to pi-local.")
+Keep in sync with agents/pi/local.sh, which gives it to pi-local.")
 
 (defconst my/gptel-memory-max-chars 6000
   "Cap on the memory file, ~1.5k tokens of the local model's 16k context.

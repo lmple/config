@@ -54,7 +54,7 @@ work GitHub Copilot, at home none, so the agent menu offers it at work only.
    =~/.pi/agent/settings.json=), which is what makes the menu offer =pi=.
 
 That file isn't linked: it holds this machine's default model. What every
-machine shares is =pi/settings.json=, which =./bootstrap.py --links= merges into
+machine shares is =agents/pi/settings.json=, which =./bootstrap.py --links= merges into
 it; re-run it after changing that file.
 
 * Codex

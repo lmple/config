@@ -23,7 +23,7 @@
 <path fill="none" stroke="#8b949e" d="M442.7,-55.76C442.7,-55.76 351.35,-55.76 351.35,-55.76 345.35,-55.76 339.35,-49.76 339.35,-43.76 339.35,-43.76 339.35,-28.24 339.35,-28.24 339.35,-22.24 345.35,-16.24 351.35,-16.24 351.35,-16.24 442.7,-16.24 442.7,-16.24 448.7,-16.24 454.7,-22.24 454.7,-28.24 454.7,-28.24 454.7,-43.76 454.7,-43.76 454.7,-49.76 448.7,-55.76 442.7,-55.76"/>
 <text xml:space="preserve" text-anchor="start" x="377.9" y="-40.55" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">models</text>
 <text xml:space="preserve" text-anchor="start" x="350.15" y="-31.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">The models pi may use</text>
-<text xml:space="preserve" text-anchor="start" x="371.9" y="-23.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">pi/models.json</text>
+<text xml:space="preserve" text-anchor="start" x="358.77" y="-23.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">agents/pi/models.json</text>
 </a>
 </g>
 </g>
@@ -35,7 +35,7 @@
 <text xml:space="preserve" text-anchor="start" x="376.02" y="-391.05" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">settings</text>
 <text xml:space="preserve" text-anchor="start" x="339.65" y="-381.95" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">What every machine shares:</text>
 <text xml:space="preserve" text-anchor="start" x="332.52" y="-372.95" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">compaction for the local models</text>
-<text xml:space="preserve" text-anchor="start" x="371.15" y="-364.9" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">pi/settings.json</text>
+<text xml:space="preserve" text-anchor="start" x="358.02" y="-364.9" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">agents/pi/settings.json</text>
 </a>
 </g>
 </g>
@@ -47,7 +47,7 @@
 <text xml:space="preserve" text-anchor="start" x="368.52" y="-188.05" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">extensions</text>
 <text xml:space="preserve" text-anchor="start" x="327.65" y="-178.95" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Guards, status reports, plan mode,</text>
 <text xml:space="preserve" text-anchor="start" x="362.15" y="-169.95" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">todos, subagents</text>
-<text xml:space="preserve" text-anchor="start" x="374.15" y="-161.9" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">pi/extensions</text>
+<text xml:space="preserve" text-anchor="start" x="361.02" y="-161.9" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">agents/pi/extensions</text>
 </a>
 </g>
 </g>
@@ -67,7 +67,7 @@
 <!-- pi/extensions&#45;&gt;emacs&#45;agents -->
 <g id="edge5" class="edge">
 <title>pi/extensions&#45;&gt;emacs&#45;agents</title>
-<g id="a_edge5"><a xlink:title="events: OSC 7501 status (pi/extensions/status.ts:36)">
+<g id="a_edge5"><a xlink:title="events: OSC 7501 status (agents/pi/extensions/status.ts:36)">
 <path fill="none" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="1,5" d="M477.5,-180.12C512.41,-180.62 553.6,-181.2 589.73,-181.71"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.6" points="589.35,-184.16 596.38,-181.81 589.42,-179.26 589.35,-184.16"/>
 </a>
@@ -81,7 +81,7 @@
 <path fill="none" stroke="#8b949e" d="M425.07,-267.76C425.07,-267.76 368.97,-267.76 368.97,-267.76 362.97,-267.76 356.97,-261.76 356.97,-255.76 356.97,-255.76 356.97,-240.24 356.97,-240.24 356.97,-234.24 362.97,-228.24 368.97,-228.24 368.97,-228.24 425.07,-228.24 425.07,-228.24 431.07,-228.24 437.07,-234.24 437.07,-240.24 437.07,-240.24 437.07,-255.76 437.07,-255.76 437.07,-261.76 431.07,-267.76 425.07,-267.76"/>
 <text xml:space="preserve" text-anchor="start" x="369.65" y="-252.55" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">subagents</text>
 <text xml:space="preserve" text-anchor="start" x="367.77" y="-243.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">pi&#39;s subagents</text>
-<text xml:space="preserve" text-anchor="start" x="380.9" y="-235.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">pi/agents</text>
+<text xml:space="preserve" text-anchor="start" x="367.77" y="-235.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">agents/pi/agents</text>
 </a>
 </g>
 </g>
@@ -92,7 +92,7 @@
 <path fill="none" stroke="#8b949e" d="M453.2,-332.76C453.2,-332.76 340.85,-332.76 340.85,-332.76 334.85,-332.76 328.85,-326.76 328.85,-320.76 328.85,-320.76 328.85,-305.24 328.85,-305.24 328.85,-299.24 334.85,-293.24 340.85,-293.24 340.85,-293.24 453.2,-293.24 453.2,-293.24 459.2,-293.24 465.2,-299.24 465.2,-305.24 465.2,-305.24 465.2,-320.76 465.2,-320.76 465.2,-326.76 459.2,-332.76 453.2,-332.76"/>
 <text xml:space="preserve" text-anchor="start" x="374.9" y="-317.55" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">prompts</text>
 <text xml:space="preserve" text-anchor="start" x="339.65" y="-308.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Workflows for the subagents</text>
-<text xml:space="preserve" text-anchor="start" x="378.65" y="-300.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">pi/prompts</text>
+<text xml:space="preserve" text-anchor="start" x="365.52" y="-300.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">agents/pi/prompts</text>
 </a>
 </g>
 </g>
@@ -104,7 +104,7 @@
 <text xml:space="preserve" text-anchor="start" x="384.65" y="-114.05" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">local</text>
 <text xml:space="preserve" text-anchor="start" x="344.52" y="-104.95" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">pi on the local model, with</text>
 <text xml:space="preserve" text-anchor="start" x="364.02" y="-95.95" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">gptel&#39;s tool rules</text>
-<text xml:space="preserve" text-anchor="start" x="379.77" y="-87.9" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">pi/local.sh</text>
+<text xml:space="preserve" text-anchor="start" x="366.65" y="-87.9" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">agents/pi/local.sh</text>
 </a>
 </g>
 </g>
@@ -123,7 +123,7 @@
 <!-- pi/local&#45;&gt;emacs&#45;llm -->
 <g id="edge4" class="edge">
 <title>pi/local&#45;&gt;emacs&#45;llm</title>
-<g id="a_edge4"><a xlink:title="data: memory.org (pi/local.sh:76)">
+<g id="a_edge4"><a xlink:title="data: memory.org (agents/pi/local.sh:76)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M460.74,-105C497.86,-105 545.59,-105 587.08,-105"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="586.87,-107.45 593.87,-105 586.87,-102.55 586.87,-107.45"/>
 </a>
@@ -145,7 +145,7 @@
 <!-- pi/local&#45;&gt;local&#45;llm -->
 <g id="edge3" class="edge">
 <title>pi/local&#45;&gt;local&#45;llm</title>
-<g id="a_edge3"><a xlink:title="calls: pi/local.sh:94 (pi/local.sh:94)">
+<g id="a_edge3"><a xlink:title="calls: agents/pi/local.sh:94 (agents/pi/local.sh:94)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M460.74,-88.58C498.7,-78.64 547.75,-65.79 589.89,-54.76"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="590.44,-57.15 596.59,-53.01 589.2,-52.41 590.44,-57.15"/>
 </a>
@@ -158,7 +158,7 @@
 <path fill="none" stroke="#8b949e" d="M454.32,-470.76C454.32,-470.76 339.72,-470.76 339.72,-470.76 333.72,-470.76 327.72,-464.76 327.72,-458.76 327.72,-458.76 327.72,-443.24 327.72,-443.24 327.72,-437.24 333.72,-431.24 339.72,-431.24 339.72,-431.24 454.32,-431.24 454.32,-431.24 460.32,-431.24 466.32,-437.24 466.32,-443.24 466.32,-443.24 466.32,-458.76 466.32,-458.76 466.32,-464.76 460.32,-470.76 454.32,-470.76"/>
 <text xml:space="preserve" text-anchor="start" x="381.65" y="-455.55" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#768390">guard</text>
 <text xml:space="preserve" text-anchor="start" x="338.52" y="-446.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Tool rules for the local model</text>
-<text xml:space="preserve" text-anchor="start" x="378.65" y="-438.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">pi/guard.ts</text>
+<text xml:space="preserve" text-anchor="start" x="365.52" y="-438.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">agents/pi/guard.ts</text>
 </a>
 </g>
 </g>
