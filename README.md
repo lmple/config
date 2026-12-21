@@ -150,7 +150,7 @@ Claude Code, pi and gptel read the running Emacs through the MCP server
   terminal's scrollback, to select and copy.
 - Every `git push`, `gh pr create` and `gh pr merge` asks first.
   `~/org/secrets`, encrypted files and credentials, the agents' own logins
-  included, are off limits to every agent.
+  included, are off limits to every agent; so are pi's saved sessions.
 - Claude's shell commands run in a sandbox, except `git`, `gh`, `emacsclient`
   and `agent-helper`: `/sandbox` shows it and turns it off for a project. On
   Linux it needs `bubblewrap` and `socat`, which `--base` installs.

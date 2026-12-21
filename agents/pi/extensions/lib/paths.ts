@@ -17,6 +17,7 @@ export const DENIED_PATHS = [
   "~/.ssh/", "~/.gnupg/", "~/.password-store/", "~/.aws/",
   "~/.config/llama-server/", "~/.extra_config", "~/.authinfo", "~/.netrc",
   "~/.claude/", "~/.codex/auth.json", "~/.pi/agent/auth.json",
+  "~/.pi/agent/sessions/", // what the local model was told, as plain text
   "~/.local/share/keyrings/", "/proc/",
 ];
 // Same as my/gptel-tool-denied-regexp: encrypted files. gptel makes one

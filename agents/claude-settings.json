@@ -26,7 +26,8 @@
       "Read(~/.netrc)",
       "Read(~/.claude/.credentials.json)",
       "Read(~/.codex/auth.json)",
-      "Read(~/.pi/agent/auth.json)"
+      "Read(~/.pi/agent/auth.json)",
+      "Read(~/.pi/agent/sessions/**)"
     ],
     "defaultMode": "auto"
   },

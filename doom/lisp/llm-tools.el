@@ -15,6 +15,8 @@
     "~/.config/llama-server/" "~/.extra_config" "~/.authinfo" "~/.netrc"
     ;; The agents' logins, and the desktop keyring's stored passwords
     "~/.claude/" "~/.codex/auth.json" "~/.pi/agent/auth.json"
+    ;; What pi's local model was told, as plain text
+    "~/.pi/agent/sessions/"
     "~/.local/share/keyrings/")
   "Files, and directories (ending in /), that the tools refuse.
 They hold keys and credentials.  The same as DENIED_PATHS in
