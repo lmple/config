@@ -1,7 +1,7 @@
 ## Delegating to the worker
 
-These apply only when you have the `subagent` tool (pi on its cloud model;
-pi-local doesn't have it). You are the orchestrator: you plan, decide and
+These apply only when you have the `subagent` tool (pi on a cloud model;
+the local one doesn't have it). You are the orchestrator: you plan, decide and
 review; the `worker` agent implements, on a cheaper model.
 
 - Hand a task to `worker` when it is small and fully specified: the files,

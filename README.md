@@ -166,7 +166,7 @@ Claude Code writes JavaScript that makes several tool calls in one step;
 
 | Command | Runs |
 | --- | --- |
-| `pi-local` | pi on the local model, file tools only, edits asked first |
+| `pi-local` | the same pi, started on the local model |
 | `pi` | pi on the machine's cloud provider: Copilot at work ([setup](docs/setup.org#pi-on-a-cloud-model)) |
 
 | In pi | |
@@ -176,7 +176,10 @@ Claude Code writes JavaScript that makes several tool calls in one step;
 | `/todos` | the model's todo list |
 | `/implement`, `/scout-and-plan`, `/implement-and-review` | workflows over the subagents |
 
-Web search and fetching in `pi`, not in `pi-local`.
+- On the local model, picked with `pi-local` or `/model`: file tools only,
+  every edit asked first, no shell, web or MCP.
+- A session the local model has worked in stays on this machine: a cloud model
+  is refused there. `/new` starts one for it.
 
 ## Local LLM
 

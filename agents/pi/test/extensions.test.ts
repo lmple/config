@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { test } from "node:test";
-import { decide as guard } from "../guard.ts";
+import localModel, { LOCAL_PROVIDER, decide as guard, notesHint, memoryHint, usedLocal } from "../extensions/local-model.ts";
 import { risk } from "../extensions/confirm-bash.ts";
 import { HOOK, asClaudeCalls, decide as secrets, hookBlock } from "../extensions/secrets.ts";
 import { promptKind, sequence } from "../extensions/status.ts";
@@ -65,7 +65,7 @@ test("secrets: fails closed when the hook can't run", () => {
   assert.match(hookBlock({ tool_name: "Bash", tool_input: { command: "ls" } }, cwd, "/nonexistent/hook.sh") ?? "", /refused/);
 });
 
-test("guard (pi-local): refuses every tool but the file tools, extension tools included", () => {
+test("local model: refuses every tool but the file tools, extension tools included", () => {
   for (const tool of ["bash", "todo", "subagent", "web_search", "fetch_content"]) {
     assert.deepEqual(guard(tool, {}, cwd), { block: `The ${tool} tool isn't available with the local model.` });
   }
@@ -202,4 +202,122 @@ test("plan mode: subagents inherit it only while it is on", async () => {
   assert.equal(process.env[main.READ_ONLY_ENV], "1");
   await main.toggle();
   assert.equal(process.env[main.READ_ONLY_ENV], undefined);
+});
+
+// A fake pi holding the local-model extension's handlers. MODEL is the active
+// one; ENTRIES what the session already holds.
+async function loadLocalModel(provider: string, entries: unknown[] = []) {
+  const handlers = new Map<string, (event: unknown, ctx: unknown) => Promise<unknown>>();
+  const marks: string[] = [];
+  const notices: string[] = [];
+  let active = ["read", "bash", "edit", "write", "subagent", "codemode"];
+  let aborted = 0;
+  const ctx = {
+    cwd,
+    hasUI: true,
+    model: { provider, id: "m" },
+    abort: () => { aborted++; },
+    sessionManager: { getEntries: () => entries },
+    ui: { notify: (text: string) => notices.push(text), confirm: async () => true },
+  };
+  const emit = async (event: string, data: Record<string, unknown> = {}) => handlers.get(event)?.({ type: event, ...data }, ctx);
+  const select = async (next: string) => {
+    const previousModel = ctx.model;
+    ctx.model = { provider: next, id: "m" };
+    await emit("model_select", { model: ctx.model, previousModel, source: "set" });
+  };
+  localModel({
+    on: (event: string, h: (event: unknown, ctx: unknown) => Promise<unknown>) => handlers.set(event, h),
+    getActiveTools: () => active,
+    setActiveTools: (tools: string[]) => { active = tools; },
+    appendEntry: (type: string) => marks.push(type),
+    setModel: async (model: { provider: string }) => { await select(model.provider); return true; },
+  } as never);
+  await emit("session_start");
+  const run = async () => {
+    const systemPromptOptions = { sections: {} as Record<string, string> };
+    await emit("before_agent_start", { systemPromptOptions });
+    return systemPromptOptions.sections;
+  };
+  return { ctx, emit, select, run, marks, notices, active: () => active, aborted: () => aborted };
+}
+
+const answer = (provider: string) => ({ type: "message", message: { role: "assistant", provider, content: [] } });
+
+test("local model: its rules follow the model, not the command that started pi", async () => {
+  const cloud = await loadLocalModel("github-copilot");
+  assert.deepEqual(await cloud.run(), {}); // no memory, no notes for a cloud model
+  assert.ok(cloud.active().includes("bash"));
+  assert.equal(await cloud.emit("tool_call", { toolName: "bash", input: { command: "ls" } }), undefined);
+
+  await cloud.select(LOCAL_PROVIDER);
+  assert.ok("memory" in (await cloud.run()));
+  assert.deepEqual([...cloud.active()].sort(), ["edit", "find", "grep", "ls", "read", "write"]);
+  assert.equal(((await cloud.emit("tool_call", { toolName: "bash", input: { command: "ls" } })) as { block: boolean }).block, true);
+});
+
+test("local model: plan mode's missing edit and write stay missing", async () => {
+  const local = await loadLocalModel(LOCAL_PROVIDER);
+  local.active().splice(0, 6, "read", "bash", "grep");
+  await local.run();
+  assert.deepEqual([...local.active()].sort(), ["find", "grep", "ls", "read"]);
+});
+
+test("local model: an edit is asked first, and refused with nobody to ask", async () => {
+  const local = await loadLocalModel(LOCAL_PROVIDER);
+  const edit = { toolName: "edit", input: { path: "a.txt", edits: [{}] } };
+  assert.equal(await local.emit("tool_call", edit), undefined); // confirmed
+  local.ctx.hasUI = false;
+  assert.equal(((await local.emit("tool_call", edit)) as { block: boolean }).block, true);
+});
+
+test("private session: what the local model was told never goes to a cloud one", async () => {
+  const local = await loadLocalModel(LOCAL_PROVIDER);
+  await local.run();
+  assert.equal(local.marks.length, 1); // kept in the session file, for a later --continue
+  await local.run();
+  assert.equal(local.marks.length, 1);
+
+  await local.select("github-copilot");
+  assert.equal(local.ctx.model.provider, LOCAL_PROVIDER); // switched back
+  assert.match(local.notices.join("\n"), /\/new/);
+});
+
+test("private session: every way to a request is closed when the switch back fails", async () => {
+  for (const entries of [[answer(LOCAL_PROVIDER)], [{ type: "custom", customType: "local-model" }]]) {
+    // As pi --continue does when the local server is gone
+    const resumed = await loadLocalModel("github-copilot", entries);
+    assert.deepEqual(await resumed.emit("input", { text: "go on" }), { action: "handled" });
+    assert.deepEqual(await resumed.emit("session_before_compact"), { cancel: true });
+    assert.deepEqual(await resumed.emit("session_before_tree"), { cancel: true });
+    const context = (await resumed.emit("context", { messages: [{ role: "user", content: "my secret" }] })) as { messages: unknown[] };
+    assert.ok(!JSON.stringify(context.messages).includes("my secret"));
+    assert.deepEqual(await resumed.emit("before_provider_request", { payload: { messages: ["my secret"] } }), {});
+    assert.ok(resumed.aborted() > 0);
+    assert.equal(((await resumed.emit("tool_call", { toolName: "bash", input: { command: "ls" } })) as { block: boolean }).block, true);
+  }
+});
+
+test("private session: a session only the cloud model used is left alone", async () => {
+  const cloud = await loadLocalModel("github-copilot", [answer("github-copilot")]);
+  assert.equal(await cloud.emit("input", { text: "go on" }), undefined);
+  assert.equal(await cloud.emit("before_provider_request", { payload: {} }), undefined);
+  assert.equal(await cloud.emit("context", { messages: [] }), undefined);
+  assert.equal(await cloud.emit("session_before_compact"), undefined);
+  await cloud.select("anthropic");
+  assert.equal(cloud.ctx.model.provider, "anthropic");
+  assert.equal(usedLocal([answer("anthropic")] as never), false);
+});
+
+test("local model: the memory is cut by characters, and missing files are left out", async () => {
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(`${tmpdir()}/pi-test-`);
+  assert.equal(notesHint(`${dir}/none`), undefined);
+  assert.match(notesHint(dir) ?? "", /never the home directory/);
+  assert.ok(!memoryHint(`${dir}/none.org`, "2026-12-22").includes("Facts you remember"));
+  writeFileSync(`${dir}/memory.org`, "é".repeat(7000));
+  const hint = memoryHint(`${dir}/memory.org`, "2026-12-22");
+  assert.equal(hint.split("é").length - 1, 6000);
+  assert.match(hint, /\[2026-12-22\]/);
 });

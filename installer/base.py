@@ -409,7 +409,7 @@ def _agents(probe: Probe) -> list[Action]:
         )
     # The running Emacs as tools for both agents (doom/lisp/emacs-tools.el):
     # mcp-server-lib's emacsclient script, which the daemon copies to this
-    # fixed path at start. pi-local can't use them (agents/pi/guard.ts).
+    # fixed path at start. The local model can't use them (pi's local-model.ts).
     emacs_mcp = str(home / ".local/share/emacs-mcp/emacs-mcp-stdio.sh")
     actions += [
         # pi's web search and page fetching (README, "pi"), pinned:

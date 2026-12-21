@@ -204,8 +204,8 @@ login (`my/codex-login-p').")
 
 (defun my/pi-cloud-p ()
   "Non-nil when plain pi has a default provider other than the local one.
-pi without one would start nowhere useful: at home pi-local is the only
-pi, at work `/login github-copilot' and `/model' set it."
+pi without one starts on any provider the environment holds a key for, so
+the menu doesn't offer it: at home pi-local is there, at work `/login github-copilot' and `/model' set it."
   (let ((file (expand-file-name my/pi-settings-file)))
     (when (file-readable-p file)
       (let ((provider (gethash "defaultProvider"

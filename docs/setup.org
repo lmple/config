@@ -45,6 +45,8 @@ What you run once per machine, or rarely. The [[file:../README.md][README]] has 
 
 Plain =pi= uses the provider set up on each machine, never in the repo: at
 work GitHub Copilot, at home none, so the agent menu offers it at work only.
+With no default it starts on any provider the environment holds a key for,
+OpenAI's included: save one, the local model too, as in step 2.
 
 1. =pi=, then =/login github-copilot= (leave the domain blank for
    github.com) and enter the code it shows on GitHub. The login goes to

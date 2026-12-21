@@ -308,9 +308,18 @@ pi's own setup, on a cloud model or the local one.
   on it is on the allowlist, with no option that writes a file or runs
   another program (=extensions/plan-mode/readonly.ts=). What it can't follow,
   such as =$(...)=, is refused. A guard rail, not a sandbox.
-- =local.sh= (=pi-local=) points pi at the local llama-server
-  ([[file:../agents/pi/local.sh::94][local.sh:94]]) and adds =guard.ts=, gptel's tool rules, since a small
-  local model is easier to mislead; it shares gptel's memory file.
+- =local-model.ts= holds while the active model is the local one, however pi
+  was started: gptel's tool rules ([[file:../agents/pi/extensions/local-model.ts::40][local-model.ts:40]]), since a small
+  local model is easier to mislead, and gptel's memory file and the notes
+  folder in its prompt.
+- *Invariant*: a session the local model has worked in never goes to a cloud
+  model, since it may hold notes and memory. pi carries on when a handler
+  throws, so several stand in the way: the switch is undone, the prompt
+  refused, and last the request emptied
+  ([[file:../agents/pi/extensions/local-model.ts::170][local-model.ts:170]]). A mark in the session file keeps it so when
+  resumed.
+- =local.sh= (=pi-local=) only starts pi on the local llama-server
+  ([[file:../agents/pi/local.sh::59][local.sh:59]]): it waits for the server and picks the preset.
 - =settings.json= holds what every machine shares, today the compaction
   for the local models' small windows. =bootstrap.py= merges it into
   each machine's own settings rather than linking it ([[file:../installer/links.py::175][links.py:175]]), since

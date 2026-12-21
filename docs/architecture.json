@@ -360,12 +360,12 @@
         {
           "id": "local",
           "path": "agents/pi/local.sh",
-          "role": "pi on the local model, with gptel's tool rules"
+          "role": "Starts pi on the local model"
         },
         {
-          "id": "guard",
-          "path": "agents/pi/guard.ts",
-          "role": "Tool rules for the local model"
+          "id": "local-model",
+          "path": "agents/pi/extensions/local-model.ts",
+          "role": "The local model's tool rules; its sessions stay here"
         }
       ]
     },
@@ -619,13 +619,13 @@
       "from": "pi/local",
       "to": "local-llm/chat",
       "kind": "calls",
-      "evidence": "agents/pi/local.sh:94"
+      "evidence": "agents/pi/local.sh:59"
     },
     {
-      "from": "pi/local",
+      "from": "pi/local-model",
       "to": "emacs-llm/memory",
       "kind": "data",
-      "evidence": "agents/pi/local.sh:76",
+      "evidence": "agents/pi/extensions/local-model.ts:118",
       "label": "memory.org"
     },
     {

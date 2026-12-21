@@ -1,7 +1,7 @@
 // pi extension, loaded by every pi (~/.pi/agent/extensions, linked by
 // bootstrap.py): keeps it out of ~/org/secrets and encrypted files, which are
 // for the local model through Emacs only (README, "Secrets"), and keeps its
-// file tools out of the credential directories agents/pi/guard.ts lists.
+// file tools out of the credential directories lib/paths.ts lists.
 //
 // The secrets rules are Claude Code's own: each tool call goes, in Claude's
 // form, to agents/hooks/secrets-guard.sh, so one script decides for both
