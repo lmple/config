@@ -132,6 +132,10 @@ then a change not staged: two → 2, four added."
       (goto-char (point-min))
       (should-error (my/agent-review--location-at-point) :type 'user-error))))
 
+(defun my/test-should-name-the-key (err)
+  "Check that ERR's message has its command's key, not \\\\=[command]."
+  (should-not (string-search "\\[" (error-message-string err))))
+
 (ert-deftest my/agent-review-comment-edit-delete ()
   (my/test-with-repo
     (with-current-buffer (magit-diff-unstaged)
@@ -159,7 +163,8 @@ then a change not staged: two → 2, four added."
       (should (equal (my/test-comments-shown) '("Why?")))
       (should-error (my/agent-review-delete) :type 'user-error)
       (my/test-commenting "   "
-        (should-error (my/agent-review-comment) :type 'user-error)))))
+        (my/test-should-name-the-key
+         (should-error (my/agent-review-comment) :type 'user-error))))))
 
 (ert-deftest my/agent-review-comments-follow-their-diff ()
   "A comment shows in the diffs of the same lines, a commit's only in that
@@ -296,7 +301,8 @@ alist of target to state, `ready' when missing."
     (my/test-with-agents nil
       (with-current-buffer (magit-diff-unstaged)
         ;; Nothing to send
-        (should-error (my/agent-review-send) :type 'user-error)
+        (my/test-should-name-the-key
+         (should-error (my/agent-review-send) :type 'user-error))
         (my/test-comment-two)
         ;; No agent in this repository: the comments stay
         (my/test-commenting ""

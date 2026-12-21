@@ -247,7 +247,8 @@ The comment waits, with the others, for \\[my/agent-review-send]."
                                      (plist-get here :line))
                              (plist-get old :comment)))))
     (when (string-empty-p text)
-      (user-error "Empty comment: \\[my/agent-review-delete] deletes one"))
+      (user-error "%s" (substitute-command-keys
+                        "Empty comment: \\[my/agent-review-delete] deletes one")))
     (let ((new (append here (list :comment text))))
       (my/agent-review--save root (if old
                                       (mapcar (lambda (c) (if (eq c old) new c))
@@ -449,7 +450,8 @@ works or you type to it; once delivered, its comments are cleared."
   (interactive)
   (let ((root (my/agent-review--root)))
     (unless (my/agent-review-comments root)
-      (user-error "No comments to send: \\[my/agent-review-comment] makes one"))
+      (user-error "%s" (substitute-command-keys
+                        "No comments to send: \\[my/agent-review-comment] makes one")))
     (when (seq-find (lambda (review) (equal (plist-get review :root) root))
                     my/agent-review--pending)
       (user-error "A review of %s already waits for its agent"
