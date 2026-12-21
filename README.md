@@ -129,6 +129,7 @@ Claude Code, pi and gptel read the running Emacs through the MCP server
 | `agents/AGENTS.md` | rules for every agent (Claude: through `agents/CLAUDE.md`) |
 | `agents/claude-settings.json` | Claude Code's settings; it writes there too: check `git diff` |
 | `agents/codex/config.toml` | Codex's, merged into `~/.codex/config.toml`: `./bootstrap.py --links` |
+| `agents/codex/rules/push.rules` | Codex asks before `git push`, `gh pr create`, `gh pr merge` |
 | `agents/subagents/` | `implementer`, on Sonnet, for small specified tasks |
 | `agents/statusline.sh` | Claude's status line: context used, plan usage |
 

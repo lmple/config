@@ -1,0 +1,20 @@
+# Codex asks before anything leaves the machine, as Claude's push-guard does:
+# the sandbox has network, so nothing else stops a push. Codex splits a plain
+# "zsh -lc 'a && b'" chain and checks each command, the strictest rule
+# winning over the prefixes it saved as allowed. A push inside a script or a
+# substitution isn't seen.
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "Pushing leaves the machine: ask first",
+    match = ["git push", "git push -u origin main"],
+    not_match = ["git status"],
+)
+
+prefix_rule(
+    pattern = ["gh", "pr", ["create", "merge"]],
+    decision = "prompt",
+    justification = "Opening or merging a PR leaves the machine: ask first",
+    match = ["gh pr create --fill", "gh pr merge 3"],
+    not_match = ["gh pr list", "gh pr view 3"],
+)

@@ -257,6 +257,14 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
   =.env=) are left to the secrets hook, which also reads Codex's patches
   ([[file:../agents/codex/hooks.json::9][hooks.json:9]]). *Pitfall*: Codex runs a hook only once you trust it,
   and asks again whenever it changes.
+- Codex's sandbox has the network on, for gh, git and Godot (its window's
+  Wayland socket and its co-op tests' localhost go through the same switch),
+  and Godot's folders are writable. Since a hook can't ask, an approval rule
+  stops pushes and PRs instead (=codex/rules/push.rules=). *Pitfall*: SSH
+  can't run in the sandbox, which shows root's =/etc/ssh= files under another
+  owner, so Codex's git rewrites SSH remotes to HTTPS and takes gh's login
+  through =GIT_CONFIG_*= variables; an =https://= remote still goes to SSH
+  through =~/.gitconfig=.
 - =hooks/codex-status.sh= gives Codex the status Claude Code and pi report
   themselves (OSC 7501). Codex runs hooks with no terminal, so it writes to
   the nearest ancestor's, the TUI's pane ([[file:../agents/hooks/codex-status.sh::49][codex-status.sh:49]]).

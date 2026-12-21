@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import datetime
 import json
+import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -138,12 +140,68 @@ def test_codex_denies_what_claude_code_denies() -> None:
 
 def test_codex_read_only_denies_the_same() -> None:
     """agent-helper's read-only codex: the read-only profile its config
-    selects only reads, and denies what the default one does."""
+    selects only reads, offline, and denies what the default one does."""
     read_only = tomllib.loads((AGENTS / "codex" / "read-only.config.toml").read_text())
     profiles = CODEX["permissions"]
     profile = profiles[read_only["default_permissions"]]
+    default = profiles[CODEX["default_permissions"]]["filesystem"]
     assert profile["extends"] == ":read-only"
-    assert profile["filesystem"] == profiles[CODEX["default_permissions"]]["filesystem"]
+    assert "network" not in profile
+    assert profile["filesystem"] == {k: v for k, v in default.items() if v == "deny"}
+
+
+def test_codex_reaches_the_network() -> None:
+    """gh and git reach GitHub; Godot its Wayland window and the localhost
+    sockets of its co-op tests, which the same switch lets through."""
+    profile = CODEX["permissions"][CODEX["default_permissions"]]
+    assert profile["network"] == {"enabled": True}
+
+
+def test_codex_writes_godot_s_folders() -> None:
+    filesystem = CODEX["permissions"][CODEX["default_permissions"]]["filesystem"]
+    writes = {k for k, v in filesystem.items() if v == "write"}
+    assert writes == {"~/.config/godot", "~/.local/share/godot", "~/.cache/godot"}
+
+
+def test_codex_pushes_over_https_with_gh() -> None:
+    """SSH can't run in the sandbox and ~/.ssh is denied: Codex's git turns
+    GitHub's SSH remotes into HTTPS and takes gh's login."""
+    env = CODEX["shell_environment_policy"]["set"]
+    count = int(env["GIT_CONFIG_COUNT"])
+    pairs = {
+        env[f"GIT_CONFIG_KEY_{i}"]: env[f"GIT_CONFIG_VALUE_{i}"] for i in range(count)
+    }
+    assert pairs == {
+        "url.https://github.com/.insteadOf": "git@github.com:",
+        "credential.https://github.com.helper": "!gh auth git-credential",
+    }
+    assert len([k for k in env if k.startswith("GIT_CONFIG_KEY_")]) == count
+
+
+PUSH_RULES = AGENTS / "codex" / "rules" / "push.rules"
+
+
+@pytest.mark.skipif(shutil.which("codex") is None, reason="Codex isn't installed")
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        (["git", "push", "origin", "main"], "prompt"),
+        (["gh", "pr", "create", "--fill"], "prompt"),
+        (["gh", "pr", "merge", "3"], "prompt"),
+        (["git", "status"], None),
+        (["gh", "pr", "list"], None),
+    ],
+)
+def test_codex_asks_before_a_push(command: list[str], decision: str | None) -> None:
+    """Codex loads the rules (and checks their match examples) as it would
+    at startup, and says what it decides for the command."""
+    out = subprocess.run(
+        ["codex", "execpolicy", "check", "--rules", str(PUSH_RULES), *command],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert json.loads(out.stdout).get("decision") == decision
 
 
 def test_codex_denies_no_pattern() -> None:

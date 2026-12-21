@@ -112,6 +112,9 @@ def test_a_fresh_home_gets_everything(tmp_path: Path) -> None:
         (REPO / "pi/settings.json").read_text()
     )
     assert (home / ".codex/config.toml").exists()
+    assert (home / ".codex/rules/push.rules").resolve() == (
+        REPO / "agents/codex/rules/push.rules"
+    )
     assert [argv[0] for argv in execute.ran] == [
         "xdg-mime",
         str(REPO / "theme/build.py"),

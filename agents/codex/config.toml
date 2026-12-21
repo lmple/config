@@ -1,11 +1,12 @@
 # Codex's settings for every machine. ./bootstrap.py --links merges this
 # file into ~/.codex/config.toml (installer/merge_toml.py), which Codex
 # writes to as well (trusted projects, its own flags), so it isn't linked:
-# re-run ./bootstrap.py --links after changing it. A key taken out of here stays there until removed by
-# hand. "~/" becomes the home directory: Codex wants absolute paths.
+# re-run ./bootstrap.py --links after changing it. A key taken out of here
+# stays there until removed by hand. "~/" becomes the home directory: Codex
+# wants absolute paths.
 
-# The sandbox every command runs in: the workspace writable, no network, and
-# the credential paths out of reach, read or write, as Claude Code's deny
+# The sandbox every command runs in: the workspace writable, the network on,
+# and the credential paths out of reach, read or write, as Claude Code's deny
 # rules in agents/claude-settings.json (installer/tests/test_merge_toml.py
 # keeps the two lists the same). Codex has no file-reading tool of its own,
 # it reads through the shell, and these rules hold for whatever a command does. A
@@ -24,6 +25,13 @@ project_doc_fallback_filenames = ["CLAUDE.md"]
 [permissions.agents]
 extends = ":workspace"
 
+# gh and git reach GitHub, and Godot its window and the localhost sockets its
+# co-op tests open: the network switch covers unix sockets too, the Wayland
+# one included. Pushes and PRs still ask first: agents/codex/rules/push.rules.
+# Approving a command to run outside the sandbox doesn't turn this on.
+[permissions.agents.network]
+enabled = true
+
 [permissions.agents.filesystem]
 "~/org/secrets" = "deny"
 "~/.ssh" = "deny"
@@ -35,8 +43,25 @@ extends = ":workspace"
 "~/.extra_config" = "deny"
 "~/.authinfo" = "deny"
 "~/.netrc" = "deny"
+# Godot's editor settings, its data and its shader cache: without them it
+# only runs with XDG_DATA_HOME moved to /tmp
+"~/.config/godot" = "write"
+"~/.local/share/godot" = "write"
+"~/.cache/godot" = "write"
 
-# The same, read-only: for agent-helper's --read-only codex, through
+# git over HTTPS with gh's login, for Codex's commands only: SSH can't work in
+# the sandbox, which shows root's /etc/ssh files under another owner, and
+# ~/.ssh stays denied. The first pair turns a git@github.com: remote into
+# HTTPS; an https:// one still goes through ~/.gitconfig's rewrite to SSH,
+# which wins the tie, so a clone Codex pushes from needs an SSH remote.
+[shell_environment_policy.set]
+GIT_CONFIG_COUNT = "2"
+GIT_CONFIG_KEY_0 = "url.https://github.com/.insteadOf"
+GIT_CONFIG_VALUE_0 = "git@github.com:"
+GIT_CONFIG_KEY_1 = "credential.https://github.com.helper"
+GIT_CONFIG_VALUE_1 = "!gh auth git-credential"
+
+# The same denies, read-only and offline: for agent-helper's --read-only codex, through
 # read-only.config.toml (codex exec -p read-only). -s read-only won't do: Codex
 # refuses it along with default_permissions
 [permissions.agents-read-only]

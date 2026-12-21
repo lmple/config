@@ -218,11 +218,12 @@ def plan(system: System, probe: Probe) -> list[Action]:
         # a new clone has none until this runs
         Run((str(probe.repo / "theme/build.py"), "--verbose")),
         Link("agents/AGENTS.md", pi / "AGENTS.md"),
-        # Codex: the shared rules, its hooks (no push-guard: Codex refuses an
-        # "ask" from a hook, and its sandbox has no network anyway), the
-        # read-only profile agent-helper uses, and the settings every machine
-        # shares, merged into the config.toml Codex writes to as well
+        # Codex: the shared rules, its hooks, its approval rule for pushes
+        # (in place of the push-guard: Codex refuses an "ask" from a hook),
+        # the read-only profile agent-helper uses, and the settings every
+        # machine shares, merged into the config.toml Codex writes to as well
         Link("agents/AGENTS.md", codex / "AGENTS.md"),
+        Link("agents/codex/rules/push.rules", codex / "rules/push.rules"),
         Link("agents/codex/hooks.json", codex / "hooks.json"),
         Link("agents/hooks/secrets-guard.sh", codex / "hooks/secrets-guard.sh"),
         Link("agents/hooks/codex-status.sh", codex / "hooks/codex-status.sh"),
