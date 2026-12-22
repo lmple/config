@@ -34,6 +34,20 @@ def test_godot_s_folders_are_writable_as_in_codex() -> None:
     assert writes <= set(SANDBOX["filesystem"]["allowWrite"])
 
 
+def test_the_guards_are_read_only() -> None:
+    """They run outside the sandbox, and in this repo a command could
+    otherwise rewrite the hook that is to check the next one."""
+    settings = json.loads((AGENTS / "claude-settings.json").read_text())
+    hooks = {
+        hook["command"].split()[0].replace('"$HOME"', "~")
+        for group in settings["hooks"]["PreToolUse"]
+        for hook in group["hooks"]
+    }
+    assert hooks | {"~/.pi/agent/extensions", "~/.codex/hooks.json"} <= set(
+        SANDBOX["filesystem"]["denyWrite"]
+    )
+
+
 def test_no_writable_folder_holds_commands_or_settings() -> None:
     """A program written there would later run outside the sandbox."""
     risky = ("~/.local/bin", "~/.cargo/bin", "~/.config/emacs", "~/.claude")

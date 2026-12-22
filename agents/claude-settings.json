@@ -51,6 +51,13 @@
         "~/.config/godot",
         "~/.local/share/godot",
         "~/.cache/godot"
+      ],
+      "denyWrite": [
+        "~/.claude/hooks/rtk-hook.sh",
+        "~/.claude/hooks/push-guard.sh",
+        "~/.claude/hooks/secrets-guard.sh",
+        "~/.codex/hooks.json",
+        "~/.pi/agent/extensions"
       ]
     },
     "network": {

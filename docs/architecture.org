@@ -252,14 +252,16 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 - =claude-settings.json= is linked as =~/.claude/settings.json= and Claude
   Code writes to it too: review its =git diff=. The repo is public, so no key
   ever goes in it.
-- The hooks keep Claude out of =~/org/secrets= ([[file:../agents/claude-settings.json::93][claude-settings.json:93]]),
+- The hooks keep Claude out of =~/org/secrets= ([[file:../agents/claude-settings.json::100][claude-settings.json:100]]),
   ask before any =git push= or PR, Code Mode's included
-  ([[file:../agents/claude-settings.json::83][claude-settings.json:83]]), and run rtk's command rewrite.
+  ([[file:../agents/claude-settings.json::90][claude-settings.json:90]]), and run rtk's command rewrite.
 - Claude's shell commands run in a sandbox
   ([[file:../agents/claude-settings.json::34][claude-settings.json:34]]): they write in the project and the
   package caches, reach the package registries, and can't read what the Read
-  rules deny. The hooks and the MCP servers, Emacs's included, run outside it.
-  So do =git=, =gh=, =emacsclient= and =agent-helper=, excluded by name: they need
+  rules deny. The hooks and the MCP servers, Emacs's included, run outside it,
+  so the hooks and pi's extensions are read-only inside: in this repo a
+  command could otherwise rewrite its own guard.
+  =git=, =gh=, =emacsclient= and =agent-helper= run outside too, excluded by name: they need
   =~/.ssh=, the keyring or Emacs's socket, and on Linux unix sockets open all
   together or not at all, systemd's included, which would run anything
   outside. What the sandbox stops Claude may ask to run outside, reviewed by
