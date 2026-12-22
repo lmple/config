@@ -339,7 +339,7 @@
 <!-- emacs&#45;agents&#45;&gt;agent&#45;clis -->
 <g id="edge17" class="edge">
 <title>emacs&#45;agents&#45;&gt;agent&#45;clis</title>
-<g id="a_edge17"><a xlink:title="calls: Claude in a buffer (doom/lisp/terminals.el:366)">
+<g id="a_edge17"><a xlink:title="calls: Claude in a buffer (doom/lisp/terminals.el:370)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M589.95,-432.7C599.19,-422.22 604.76,-410.02 598,-398.33 586.83,-379.03 572.13,-386.98 554.5,-373.33 513.55,-341.63 511.89,-324.25 473,-290.06 463.66,-281.85 453.05,-273.5 443.19,-266.1"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="444.83,-264.27 437.75,-262.07 441.92,-268.2 444.83,-264.27"/>
 </a>

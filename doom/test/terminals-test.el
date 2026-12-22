@@ -434,6 +434,73 @@ one `codex resume --last' exits at once."
           (should (string-match-p "rollout-2.jsonl" (car warned))))
       (delete-directory my/codex-sessions-dir t))))
 
+;;; Another agent in an open project (C-c o A)
+
+(ert-deftest my/read-project-agent-leaves-out-the-current-one ()
+  (let ((my/project-agents '("claude" "pi-local"))
+        (my/project-agent "claude")
+        offered)
+    (cl-letf (((symbol-function 'completing-read)
+               (lambda (_prompt table &rest _)
+                 (setq offered (all-completions "" table))
+                 (car offered))))
+      (should (equal (my/read-project-agent) "claude"))
+      (should (equal offered '("claude" "pi-local")))
+      ;; One left: nothing to ask
+      (setq offered nil)
+      (should (equal (my/read-project-agent "claude") "pi-local"))
+      (should-not offered)
+      (setq my/project-agents '("claude" "pi-local" "codex"))
+      (cl-letf (((symbol-function 'my/codex-login-p) (lambda () t)))
+        (should (equal (my/read-project-agent "claude") "pi-local"))
+        (should (equal offered '("pi-local" "codex"))))
+      (setq my/project-agents '("claude"))
+      (should-error (my/read-project-agent "claude") :type 'user-error))))
+
+(ert-deftest my/project-switch-agent-takes-the-agent-s-window ()
+  "The new agent takes the old one's place; the old one stays open."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let* ((project (file-name-nondirectory (directory-file-name root)))
+             (claude (get-buffer-create (format "%s :: claude-ide" project)))
+             (pi (format "%s :: pi-local" project))
+             (shell (format "%s :: shell" project))
+             left-out)
+        (cl-letf (((symbol-function 'my/workspace-project-root) (lambda () root))
+                  ((symbol-function 'my/read-project-agent)
+                   (lambda (&optional current) (setq left-out current) "pi-local")))
+          (let ((default-directory root))
+            (my/project-layout (find-file-noselect (expand-file-name "a.txt" root)) claude))
+          (should (my/test-project-layout-p "a.txt" (buffer-name claude) shell))
+          ;; From the file's window, in a buffer of another directory
+          (setq default-directory "/")
+          (my/project-switch-agent)
+          (should (equal left-out "claude"))
+          (should (equal (buffer-name) pi))
+          (should (equal (car opened) (list pi "pi-local --continue")))
+          (should (equal (my/test-windows) (list "a.txt" pi shell)))
+          (should (buffer-live-p claude)))))))
+
+(ert-deftest my/project-switch-agent-without-an-agent-shown ()
+  "No agent's window to take: the project is laid out again around the new one."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let ((project (file-name-nondirectory (directory-file-name root))))
+        ;; Open, but shown nowhere: not the one to start
+        (get-buffer-create (format "%s :: pi" project))
+        (cl-letf (((symbol-function 'my/workspace-project-root) (lambda () root))
+                  ((symbol-function 'my/read-project-agent)
+                   (lambda (&optional current) (should-not current) "pi-local")))
+          (switch-to-buffer (find-file-noselect (expand-file-name "a.txt" root)))
+          (my/project-switch-agent)
+          (should (my/test-project-layout-p "a.txt" (format "%s :: pi-local" project)
+                                            (format "%s :: shell" project))))))))
+
+(ert-deftest my/project-switch-agent-outside-a-project ()
+  (cl-letf (((symbol-function 'my/workspace-project-root) #'ignore)
+            ((symbol-function 'project-current) #'ignore))
+    (should-error (my/project-switch-agent) :type 'user-error)))
+
 (ert-deftest my/project-show-agent-runs-its-command ()
   (let (opened)
     (cl-letf (((symbol-function 'my/project-ghostel)

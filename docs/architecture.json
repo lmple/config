@@ -537,7 +537,7 @@
       "from": "emacs-agents/terminals",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "doom/lisp/terminals.el:366",
+      "evidence": "doom/lisp/terminals.el:370",
       "label": "Claude in a buffer"
     },
     {

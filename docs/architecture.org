@@ -167,13 +167,13 @@ Where the coding agents live inside Emacs.
   =MY_TERMINAL_BUFFER=, so a helper started there knows where to report
   ([[file:../doom/lisp/terminals.el::147][terminals.el:147]]); =M-x ghostel-new= is redirected there too.
   Claude runs as a claude-code-ide session in a buffer, wired to Emacs over
-  MCP ([[file:../doom/lisp/terminals.el::366][terminals.el:366]]). An agent starts on its last session
-  ([[file:../doom/lisp/terminals.el::288][terminals.el:288]]): pi always with =--continue=, Codex with =resume --last=
+  MCP ([[file:../doom/lisp/terminals.el::370][terminals.el:370]]). An agent starts on its last session
+  ([[file:../doom/lisp/terminals.el::292][terminals.el:292]]): pi always with =--continue=, Codex with =resume --last=
   only when the project has an interactive session of its own, since
   without one it exits at once. *Pitfall*: Doom's session saves a terminal
   as an empty buffer that would pass for the open terminal, so terminals
   are saved by name and opened again by their name's role, running
-  ([[file:../doom/lisp/terminals.el::653][terminals.el:653]]).
+  ([[file:../doom/lisp/terminals.el::690][terminals.el:690]]).
 - =agents.el= (=C-c o a=) lists the agents in terminals from their buffer's
   own status (OSC 7501), which Claude, pi's extension and Codex's hook all
   send ([[file:../doom/lisp/agents.el::223][agents.el:223]]), and the helpers beside them.

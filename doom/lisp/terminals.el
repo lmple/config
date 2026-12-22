@@ -232,11 +232,15 @@ for: \"pi\" without a cloud provider, \"codex\" without a login."
                   ("codex" (not (my/codex-login-p)))))
               my/project-agents))
 
-(defun my/read-project-agent ()
+(defun my/read-project-agent (&optional current)
   "Ask which agent to start, `my/project-agent' offered first.
-Asks nothing when `my/project-agents' holds no other agent."
-  (let ((agents (cons my/project-agent
-                      (remove my/project-agent (my/available-project-agents)))))
+CURRENT, an agent's name, is left out.  Asks nothing when only one agent
+is left to start."
+  (let ((agents (remove current
+                        (cons my/project-agent
+                              (remove my/project-agent (my/available-project-agents))))))
+    (unless agents
+      (user-error "No other agent than %s on this machine" current))
     (if (cdr agents)
         (completing-read
          "Agent: "
@@ -245,8 +249,8 @@ Asks nothing when `my/project-agents' holds no other agent."
            (if (eq action 'metadata)
                '(metadata (display-sort-function . identity))
              (complete-with-action action agents string pred)))
-         nil t nil nil my/project-agent)
-      my/project-agent)))
+         nil t nil nil (car agents))
+      (car agents))))
 
 (defvar my/codex-sessions-dir
   (expand-file-name "sessions" (or (getenv "CODEX_HOME") "~/.codex"))
@@ -527,19 +531,52 @@ of `my/project-agents'."
                       (string-prefix-p (concat claude ":") name))))
               buffers)))
 
-(defun my/project-reset-layout (root)
+(defun my/project-reset-layout (root &optional agent)
   "Lay out the project at ROOT again, as `my/project-terminals' does.
-The file is `my/project-layout-file''s; the agent the one still open, used
-last, or else one asked for and started; the shell, a new one if it is gone."
+The file is `my/project-layout-file''s; the agent AGENT, or the one still
+open, used last, or else one asked for and started; the shell, a new one if
+it is gone."
   (let* ((default-directory root)
          (file (my/project-layout-file
                 (window-buffer)
                 ;; Most recent first, as `buffer-list' is
                 (seq-filter #'+workspace-contains-buffer-p (buffer-list))
                 root))
-         (agent (or (my/project-agent-buffer (buffer-list))
+         (agent (or agent
+                    (my/project-agent-buffer (buffer-list))
                     (my/read-project-agent))))
     (my/project-layout file agent)))
+
+(defun my/project-agent-name (buffer)
+  "Return the name in `my/project-agents' of the agent in BUFFER."
+  (let ((role (my/terminal-role (buffer-name buffer))))
+    (if (string-prefix-p "claude-ide" role) "claude" role)))
+
+(defun my/project-switch-agent ()
+  "Continue the open project with another agent, picked from the others.
+For when one runs out of quota: the new agent takes its window, on its own
+last session in the project (`my/project-show-agent'), and the old one
+stays open, a jump away in the agents list.  With no agent's window in the
+frame, the project is laid out again around the new one."
+  (interactive)
+  (let* ((root (or (my/workspace-project-root)
+                   (when-let* ((project (project-current)))
+                     (project-root project))
+                   (user-error "No project in this workspace")))
+         ;; The selected window comes first: of two agents, the one you are in
+         (shown (let ((default-directory root))
+                  (my/project-agent-buffer
+                   (mapcar #'window-buffer (window-list nil 'never)))))
+         (agent (my/read-project-agent (and shown (my/project-agent-name shown)))))
+    (if (not shown)
+        (my/project-reset-layout root agent)
+      (select-window (get-buffer-window shown))
+      ;; Bound here: it is the current buffer's, which the line above changed
+      (let ((default-directory root))
+        (my/project-show-agent agent)))))
+
+(map! :leader
+      :desc "Switch project agent" "o A" #'my/project-switch-agent)
 
 (setq +workspaces-switch-project-function #'my/project-terminals)
 

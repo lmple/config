@@ -75,6 +75,7 @@ doesn't offer them.
 | --- | --- |
 | `C-c p p` | open a project: files, the agent you pick, a shell, treemacs, the agents list |
 | `C-c p P` | the same without the agent and the shell |
+| `C-c o A` | another agent in the open project, in the current one's window (quota used up); the first stays open |
 | `C-c o a` | the agents list (also below treemacs) |
 | `C-c o n`, or a click on the mode-line count | the next agent waiting for you |
 | `C-c o c` | Claude's menu; `M-x claude-code-ide` starts another Claude |
