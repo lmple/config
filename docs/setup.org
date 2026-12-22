@@ -195,6 +195,54 @@ To restore a key on a reinstalled machine: =gpg --import
 /safe/place/secrets-key-work.asc=, then =gpg --edit-key FINGERPRINT=, =trust=,
 =5=, =quit=.
 
+* Hyprland per machine
+:PROPERTIES:
+:CUSTOM_ID: hyprland-per-machine
+:END:
+
+=desktop/hypr/hyprland.lua= is every machine's. What only one needs goes in
+=desktop/hypr/extra_config.lua= on that machine: create it by hand, there is
+none until you do. It is loaded last, so its settings win. Keep the parts you
+want of this one:
+
+#+begin_src lua
+-- A screen, by its name in `hyprctl monitors`
+hl.monitor({ output = "DP-1", mode = "preferred", position = "auto-left", scale = 1.25 })
+
+-- Another keyboard layout
+hl.config({ input = { kb_layout = "us", kb_variant = "" } })
+
+-- One more key
+hl.bind("SUPER + W", hl.dsp.exec_cmd("firefox --new-window https://example.org"))
+
+-- At login, each app on its workspace, without going there ("silent")
+hl.on("hyprland.start", function()
+    local rules = {
+        hl.window_rule({ match = { class = "^firefox$" }, workspace = "2 silent" }),
+        hl.window_rule({ match = { class = "^signal$" }, workspace = "3 silent" }),
+    }
+    hl.exec_cmd("firefox")
+    hl.exec_cmd("signal-desktop")
+
+    -- A minute later, windows open where you are again
+    hl.timer(function()
+        for _, rule in ipairs(rules) do
+            rule:set_enabled(false)
+        end
+    end, { timeout = 60000, type = "oneshot" })
+end)
+#+end_src
+
+- An app's class: open it, then =hyprctl clients | grep class:=.
+- A terminal program needs a class of its own, with a dot in it, or its rule
+  moves every terminal: =ghostty --class=local.htop -e htop=, matched by
+  ="^local\\.htop$"=.
+- =hyprctl reload= applies a change; what is under =hyprland.start= waits for
+  the next login. A mistake shows as a notification, and the shared keys still
+  work.
+- Git ignores the file, as this repo is public: copy it yourself to keep it
+  or to start another machine from it.
+
 * Login screen
 :PROPERTIES:
 :CUSTOM_ID: login-screen

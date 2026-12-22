@@ -278,8 +278,8 @@ A session beside Plasma, picked at the login screen.
 | Screenshot of a region | `Print` or `Super Shift S` |
 | Quit Hyprland | `Super M` |
 
-- What opens at login, and on which workspace, is each machine's own:
-  `desktop/hypr/extra_config.lua`.
+- What only one machine needs (screens, keys, what opens at login and where):
+  `desktop/hypr/extra_config.lua`. [Setup](docs/setup.org#hyprland-per-machine).
 - Wallpaper: `ln -sf <image> ~/Pictures/wallpaper.jpg`, then
   `pkill hyprpaper; hyprpaper &`.
 - Caps Lock is a second Ctrl. Locks after 10 idle minutes, screens off after
