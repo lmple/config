@@ -62,7 +62,7 @@ doesn't offer them.
 
 - Per-machine extras, outside git: `~/.extra_config` (zsh),
   `doom/extra_packages.el`, `doom/extra_config.el` (there `my/project-agent`,
-  the agent `C-c p p` offers first).
+  the agent `C-c p p` offers first), `desktop/hypr/extra_config.lua` (Hyprland).
 - After a change to `doom/packages.el` or `doom/init.el`: `doom sync`,
   then restart the daemon; after a PATH change: `doom sync --env`.
 - A `doom/lisp/` file that fails to load shows in `*Warnings*`. A frame
@@ -278,6 +278,8 @@ A session beside Plasma, picked at the login screen.
 | Screenshot of a region | `Print` or `Super Shift S` |
 | Quit Hyprland | `Super M` |
 
+- What opens at login, and on which workspace, is each machine's own:
+  `desktop/hypr/extra_config.lua`.
 - Wallpaper: `ln -sf <image> ~/Pictures/wallpaper.jpg`, then
   `pkill hyprpaper; hyprpaper &`.
 - Caps Lock is a second Ctrl. Locks after 10 idle minutes, screens off after

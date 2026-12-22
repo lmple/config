@@ -88,6 +88,9 @@ on every reload rebuilds the theme and tells Waybar and mako to reload
 - *Pitfall*: Hyprland 0.57+ reads only Lua; a =hyprland.conf= is ignored.
   hyprlock and hypridle still use =.conf=.
 - =hyprctl reload= is the "apply the theme" button for the whole desktop.
+- =hyprland.lua= ends by loading =extra_config.lua= beside it, when there is
+  one: gitignored, for what only one machine does, such as the apps it opens at
+  login. A mistake in it is reported and costs none of the keys.
 - Firefox is configured from the repo without touching its profile's own
   files: =user.js= (telemetry, Pocket, sponsored content off) is linked into
   the profile it opens, which =installer/firefox.py= finds from =profiles.ini=

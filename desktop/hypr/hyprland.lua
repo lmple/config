@@ -273,3 +273,16 @@ hl.bind(key("mouse_up"), hl.dsp.focus({ workspace = "e-1" }))
 -- Mouse window control
 hl.bind(key("mouse:272"), hl.dsp.window.drag(), { mouse = true })
 hl.bind(key("mouse:273"), hl.dsp.window.resize(), { mouse = true })
+
+-- ─── This machine's own ──────────────────────────────────────────────────────
+-- Gitignored, like doom/extra_config.el. Loaded last, its errors reported
+-- rather than raised, so that a mistake in it can't cost the keys above.
+local extra = os.getenv("HOME") .. "/.config/hypr/extra_config.lua"
+local extra_file = io.open(extra)
+if extra_file then
+    extra_file:close()
+    local loaded, extra_error = pcall(dofile, extra)
+    if not loaded then
+        hl.notification.create({ text = "extra_config.lua: " .. tostring(extra_error), timeout = 20000, color = colors.error })
+    end
+end

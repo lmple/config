@@ -5,6 +5,7 @@ tmp/
 .claude/
 doom/extra_config.el
 doom/extra_packages.el
+desktop/hypr/extra_config.lua
 doom/custom.el
 __pycache__/
 # Written by theme/build.py from this machine's active palette (README, "Theme")
