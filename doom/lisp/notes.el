@@ -83,6 +83,46 @@ first. `org-agenda-file-regexp' only matches plain .org files."
   "A clip of a page in today's note: the time, a link to the page, the
 selection. Done at once, so the browser keeps the focus.")
 
+;; A page chooses its title, its text and its address, and org-roam expands
+;; a filled template a second time, as Org's own capture never does: a
+;; "%(...)" in a page's title would run as Lisp, "%[...]" would read a file.
+;; So what comes from the page goes through the templates with % and $ held as
+;; control characters, put back once the text is in the note.
+
+(defvar org-capture-mode-hook)
+
+(defconst my/notes--shields '((?% . 1) (?$ . 2))
+  "The characters that start a template escape, and what stands for each.
+Control characters: `subst-char-in-region' needs one byte for one byte.")
+
+(defun my/notes--shield (text)
+  "TEXT with nothing left in it for a capture template to expand."
+  (and text
+       (concat (mapcar (lambda (char) (alist-get char my/notes--shields char)) text))))
+
+(defun my/notes--unshield ()
+  "Put back what `my/notes--shield' replaced, in the whole note."
+  (save-restriction
+    (widen)
+    (pcase-dolist (`(,char . ,shield) my/notes--shields)
+      ;; Not a search and replace: this one leaves point and markers alone
+      (subst-char-in-region (point-min) (point-max) shield char))))
+
+(defun my/notes--capture-shielded (capture)
+  "Call CAPTURE, a function that captures shielded text, and unshield it."
+  ;; The mode's hook runs with the text inserted, before anything is saved
+  (let ((org-capture-mode-hook (cons #'my/notes--unshield
+                                     (bound-and-true-p org-capture-mode-hook))))
+    (funcall capture)))
+
+;; On org-roam's function, not in the handler below: a page can open
+;; org-protocol://roam-ref, which calls it directly
+(define-advice org-roam-protocol-open-ref (:around (open info) my/shield)
+  (let ((info (copy-sequence info)))
+    (dolist (key '(:title :body))
+      (setq info (plist-put info key (my/notes--shield (plist-get info key)))))
+    (my/notes--capture-shielded (lambda () (funcall open info)))))
+
 (defun my/notes-protocol-note (info)
   "Open org-protocol://roam-note's page (INFO's :ref) in its own note.
 org-roam's roam-ref, with the selection (:body) quoted."
@@ -102,13 +142,13 @@ INFO comes decoded by org-protocol."
          (description (if (string-blank-p (or title "")) url title)))
     (org-link-store-props :link url
                           :description description
-                          :annotation (org-link-make-string url description)
-                          :initial (my/notes-quote (plist-get info :body)))
+                          :annotation (my/notes--shield (org-link-make-string url description))
+                          :initial (my/notes--shield (my/notes-quote (plist-get info :body))))
     ;; As org-protocol's own capture: the link above is %a, not the
     ;; buffer Emacs happens to be in
     (let ((org-capture-link-is-already-stored t)
           (org-roam-dailies-capture-templates (list my/notes-clip-template)))
-      (org-roam-dailies-capture-today nil "w"))
+      (my/notes--capture-shielded (lambda () (org-roam-dailies-capture-today nil "w"))))
     (message "Clipped to today's note: %s" description))
   ;; No file for emacsclient to open
   nil)

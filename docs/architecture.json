@@ -750,7 +750,7 @@
       "from": "emacs/org-protocol",
       "to": "emacs/notes",
       "kind": "calls",
-      "evidence": "doom/lisp/notes.el:120",
+      "evidence": "doom/lisp/notes.el:160",
       "label": "roam-note, roam-today"
     },
     {

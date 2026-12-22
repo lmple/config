@@ -162,6 +162,54 @@ encodeURIComponent does."
       (should (string-match-p "first quote\n#\\+end_quote\nmy thoughts" text))
       (should (string-match-p "second quote" text)))))
 
+;; A page chooses its title, its text and its address: none of it may be
+;; expanded as a capture template, which can run Lisp
+(defvar my/test-ran nil "What a page's text got to run.")
+(defun my/test-run (&rest args)
+  (push args my/test-ran)
+  "RAN")
+
+(defconst my/test-hostile
+  "%(my/test-run 1) ${my/test-run} %^{Prompt} %[/etc/hostname] %<%Y> %a %? 100%"
+  "Every kind of template escape, as a page could write them.")
+
+(ert-deftest my/notes-clip-runs-nothing-from-the-page ()
+  (setq my/test-ran nil)
+  (let ((url "https://example.org/%(my/test-run)/caf%c3%a9"))
+    (my/test-protocol "roam-today" (cons "url" url)
+                      (cons "title" (concat "Clip " my/test-hostile))
+                      (cons "body" (concat "Body " my/test-hostile)))
+    (should-not my/test-ran)
+    (let ((text (my/test-file-text (my/test-today-file))))
+      (should (string-search (concat "[[" url "][Clip ") text))
+      (should (string-search (concat "\nBody " my/test-hostile "\n") text)))))
+
+(ert-deftest my/notes-page-note-runs-nothing-from-the-page ()
+  (setq my/test-ran nil)
+  (let ((url "https://example.org/%(my/test-run)/caf%c3%a8"))
+    ;; Twice: a new note, then the same one found by its address
+    (dolist (body '("First " "Second "))
+      (my/test-protocol "roam-note" (cons "ref" url)
+                        (cons "title" (concat "Note " my/test-hostile))
+                        (cons "body" (concat body my/test-hostile)))
+      (org-capture-finalize))
+    (should-not my/test-ran)
+    (let ((files (my/test-notes-with (concat "First " my/test-hostile))))
+      (should (= (length files) 1))
+      (let ((text (my/test-file-text (car files))))
+        (should (string-search (concat "#+title: Note " my/test-hostile "\n") text))
+        (should (string-search (concat "Second " my/test-hostile) text))))))
+
+(ert-deftest my/notes-roam-ref-runs-nothing-from-the-page ()
+  ;; org-roam's own link, which a page can open without the bookmarks
+  (setq my/test-ran nil)
+  (my/test-protocol "roam-ref" '("template" . "r") '("ref" . "https://example.org/direct")
+                    (cons "title" (concat "Direct " my/test-hostile))
+                    (cons "body" (concat "Straight " my/test-hostile)))
+  (org-capture-finalize)
+  (should-not my/test-ran)
+  (should (= (length (my/test-notes-with (concat "Straight " my/test-hostile))) 1)))
+
 ;;; Secrets stay out of org-roam
 
 (defun my/test-write (file text)

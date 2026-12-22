@@ -274,7 +274,7 @@
 <!-- emacs/org&#45;protocol&#45;&gt;emacs/notes -->
 <g id="edge12" class="edge">
 <title>emacs/org&#45;protocol&#45;&gt;emacs/notes</title>
-<g id="a_edge12"><a xlink:title="calls: roam&#45;note, roam&#45;today (doom/lisp/notes.el:120)">
+<g id="a_edge12"><a xlink:title="calls: roam&#45;note, roam&#45;today (doom/lisp/notes.el:160)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M467.57,-152.48C512.19,-163.1 569.71,-176.78 617.08,-188.04"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="616.51,-190.43 623.89,-189.66 617.64,-185.66 616.51,-190.43"/>
 </a>

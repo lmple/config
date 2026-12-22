@@ -146,7 +146,10 @@ one file per topic from =doom/lisp/= with =my/load!=.
   org-protocol on the first one and =notes.el= registers =roam-note= (a
   page's own note, org-roam's =roam-ref= with the selection quoted) and
   =roam-today= (a clip in today's note, finished at once so the browser
-  keeps the focus) ([[file:../doom/lisp/notes.el::120][notes.el:120]]).
+  keeps the focus) ([[file:../doom/lisp/notes.el::160][notes.el:160]]).
+  *Pitfall*: org-roam expands a filled template twice, so a page's title or
+  text could run Lisp with =%(...)=: whatever comes from a page goes through
+  =my/notes--shield= first, =roam-ref= included, which a page can open itself.
 
 * Emacs × agents
 :PROPERTIES:
