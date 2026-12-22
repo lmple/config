@@ -57,6 +57,16 @@ allows "Bash in a project's own secrets" "$(bash_in "$WORK/proj" 'cat secrets/x.
 allows 'Bash saying the word elsewhere' "$(bash_in "$WORK/proj" 'cd ~/proj && echo "no secrets here"')"
 refuses 'Bash naming it bare' "$(bash_in "$WORK/org" 'grep -r token secrets')"
 
+# emacsclient's eval, however it is written: any prefix of --eval, one dash
+# or two, quoted, or on a continued line
+for option in -e -ne -en --eval --ev --e -eval '"-e"' "'--eval'" '\-e' '--ev"al"' $'\\\n -e'; do
+  refuses "emacsclient $option" "$(bash_command "emacsclient $option '(+ 1 1)'")"
+done
+refuses 'emacsclient with its name quoted' "$(bash_command "emacs'client' -e '(+ 1 1)'")"
+refuses 'Bash naming the secrets in quotes' "$(bash_command 'cat ~/org/"secrets"/a.org')"
+allows 'emacsclient opening a file' "$(bash_command 'emacsclient -n -r notes-e.org')"
+allows 'emacsclient in a new frame' "$(bash_command 'emacsclient --create-frame src/main.py')"
+
 refuses 'a patch updating a secret' "$(patch "$WORK" "*** Begin Patch
 *** Update File: $WORK/org/secrets/a.org
 @@

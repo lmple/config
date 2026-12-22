@@ -7,7 +7,7 @@
 # - symlinks into the directory, resolved before the check;
 # - Bash commands that name it, by a relative path too, an encrypted file or gpg: while gpg-agent
 #   holds the passphrase, gpg decrypts for any process without asking;
-# - `emacsclient -e`, which could read a decrypted note out of an open
+# - `emacsclient -e`, in any spelling, which could read a decrypted note out of an open
 #   buffer without naming any file;
 # - the IDE's executeCode;
 # - the files a Codex patch (apply_patch) adds, changes, deletes or moves to.
@@ -138,10 +138,15 @@ case "$tool" in
       '(^|[^[:alnum:]_.-])gpg'
       '\.(gpg|age)([^[:alnum:]_]|$)'
       'pinentry'
-      'emacsclient.*[[:space:]](-[[:alnum:]]*e|--eval)([[:space:]=]|$)'
+      # -e in a group of short options, and any prefix of -eval or --eval
+      'emacsclient.*[[:space:]](-[[:alnum:]]*e[[:alnum:]]*|--e[[:alpha:]]*)([[:space:]=]|$)'
     )
+    # As written, then as the shell reads it: a continued line joined, quotes
+    # and backslashes gone
+    bare=${command//$'\\\n'/ }
+    bare=${bare//[\"\'\\]/}
     for pattern in "${patterns[@]}"; do
-      if grep -Eiq -- "$pattern" <<<"$command"; then
+      if grep -Eiq -- "$pattern" <<<"$command"$'\n'"$bare"; then
         refuse "this command names gpg, an encrypted file, the secrets directory or emacsclient --eval"
       fi
     done
