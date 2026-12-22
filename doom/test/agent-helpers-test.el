@@ -337,6 +337,9 @@ would land in the input before the first's return."
 (ert-deftest my/agent-helpers-rows ()
   (my/test-with-helpers
    (let ((cwd (file-name-as-directory (make-temp-file "myproj" t))))
+     ;; A repository of its own: a stray /tmp/.git (Codex's sandbox makes
+     ;; one) would otherwise make /tmp its project
+     (make-directory (expand-file-name ".git" cwd))
      (my/test-helper "running" "aa1111" :cwd cwd :started 2000)
      (my/test-helper "running" "dd4444" :cwd cwd :started 3000)
      (my/test-helper "done" "bb2222" :cwd cwd :status "0\n"
@@ -398,7 +401,9 @@ another project's runs on."
           (script (make-temp-file "agent-helper" nil ".sh" "#!/bin/sh\nsleep 30\n")))
      (unwind-protect
          (progn
-           (make-directory a) (make-directory b)
+           ;; Repositories, as in `my/agent-helpers-rows'
+           (dolist (dir (list a b))
+             (make-directory (expand-file-name ".git" dir) t))
            (set-file-modes script #o755)
            (my/test-helper "running" "aa1111" :cwd a)
            (my/test-helper "running" "bb2222" :cwd b)
