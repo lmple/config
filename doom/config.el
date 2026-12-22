@@ -164,6 +164,8 @@ still resolves FILE against this file's directory."
 (my/load! "lisp/lang-lua")
 (my/load! "lisp/llm")
 (my/load! "lisp/llm-tools")
+;; gptel's chats in the agents list (after lisp/agents)
+(my/load! "lisp/llm-chats")
 ;; Memory across chats and searching the notes by meaning (after
 ;; lisp/llm-tools, whose gptel tool list and secrets checks they use)
 (my/load! "lisp/llm-memory")

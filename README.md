@@ -76,7 +76,7 @@ doesn't offer them.
 | `C-c p p` | open a project: files, the agent you pick, a shell, treemacs, the agents list |
 | `C-c p P` | the same without the agent and the shell |
 | `C-c o A` | another agent in the open project, in the current one's window (quota used up); the first stays open |
-| `C-c o a` | the agents list (also below treemacs) |
+| `C-c o a` | the agents list, gptel's chats included (also below treemacs) |
 | `C-c o n`, or a click on the mode-line count | the next agent waiting for you |
 | `C-c o c` | Claude's menu; `M-x claude-code-ide` starts another Claude |
 | `C-c o T` | a new project terminal |
@@ -89,7 +89,7 @@ doesn't offer them.
 | --- | --- |
 | `RET` | jump to the agent; on a project's heading, magit |
 | `n` `p` `g` `k` | move; refresh; drop a helper's report |
-| `[WAIT]` `[DONE]` `[FAIL]` `[ RUN]` `[IDLE]` | waits for you, finished, failed, working, idle |
+| `[WAIT]` `[DONE]` `[FAIL]` `[ RUN]` `[IDLE]` | waits for you (gptel: to approve a tool), finished, failed, working, idle |
 | `CONFIG 3 changed · 2 unpushed` | what is left to review there |
 | `Claude 5h 34% ↻21:40 · 7d 12%` | each plan's usage, and when the 5-hour window resets |
 

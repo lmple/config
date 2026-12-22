@@ -6,10 +6,10 @@
 ;; to it: ghostel keeps the state it reports (OSC 7501) in
 ;; `ghostel-program-status': working, blocked (a permission or a question),
 ;; done, idle, with what it's doing.
-;; Helpers (lisp/agent-helpers.el) add theirs through
-;; `my/agents-row-functions'.  The list counts them all on its first line,
-;; then groups them by project, with a tag for each state and the time
-;; spent in it.  Each project's heading says what its agents left for you
+;; Helpers (lisp/agent-helpers.el) and gptel's chats (lisp/llm-chats.el) add
+;; theirs through `my/agents-row-functions'.  The list counts them all on its
+;; first line, then groups them by project, with a tag for each state and the
+;; time spent in it.  Each project's heading says what its agents left for you
 ;; to review: its uncommitted files and unpushed commits, from git, with
 ;; RET there opening magit.
 
@@ -380,8 +380,9 @@ few seconds never takes the index lock from an agent's own git."
 (defun my/agents--logo (agent &rest args)
   "Return the logo of AGENT, named as \"claude-ide\" or \"pi-local #ab12\".
 Claude's real one, in its coral (Nerd Fonts' nf-cod-claude); Codex's,
-OpenAI's; pi has none in any icon font, so its π.  Nil for anything else.  ARGS are nerd-icons'
-:height, :v-adjust and :face, taking precedence."
+OpenAI's; pi has none in any icon font, so its π; gptel has none at all,
+so a speech bubble.  Nil for anything else.  ARGS are nerd-icons' :height,
+:v-adjust and :face, taking precedence."
   (require 'nerd-icons)
   (cond ((string-prefix-p "claude" agent)
          (apply #'nerd-icons-codicon "nf-cod-claude"
@@ -389,7 +390,9 @@ OpenAI's; pi has none in any icon font, so its π.  Nil for anything else.  ARGS
         ((string-prefix-p "codex" agent)
          (apply #'nerd-icons-codicon "nf-cod-openai" args))
         ((string-prefix-p "pi" agent)
-         (apply #'nerd-icons-mdicon "nf-md-pi" args))))
+         (apply #'nerd-icons-mdicon "nf-md-pi" args))
+        ((string-prefix-p "gptel" agent)
+         (apply #'nerd-icons-mdicon "nf-md-chat" args))))
 
 (defun my/agents--icon (row)
   "Return the icon of ROW's agent, a space for an unknown one."
@@ -574,11 +577,12 @@ one redraw is scheduled however many changes come in."
 (with-eval-after-load 'ghostel-status
   (add-hook 'ghostel-program-status-functions #'my/agents--status-changed))
 
-(defun my/agents--go-to (buffer)
-  "Show agent terminal BUFFER in its project's workspace and select it.
-Doom names a project's workspace after it, as the terminals' buffers are;
-a buffer with no such workspace is shown where you are."
-  (let ((workspace (my/agents--project buffer)))
+(defun my/agents--go-to (buffer &optional project)
+  "Show agent BUFFER in PROJECT's workspace and select it.
+PROJECT is by default the one a terminal's name says.  Doom names a
+project's workspace after it, as the terminals' buffers are; a buffer
+with no such workspace is shown where you are."
+  (let ((workspace (or project (my/agents--project buffer))))
     (when (and workspace (member workspace (+workspace-list-names)))
       (+workspace-switch workspace))
     (if-let* ((window (get-buffer-window buffer)))
@@ -613,7 +617,7 @@ A row with its own way there (a helper's) takes it."
     (cond ((plist-get row :visit) (funcall (plist-get row :visit)))
           ((buffer-live-p buffer)
            (my/agents--leave-list)
-           (my/agents--go-to buffer))
+           (my/agents--go-to buffer (plist-get row :workspace)))
           (t (user-error "This agent's buffer is gone")))))
 
 (defun my/agents-visit ()

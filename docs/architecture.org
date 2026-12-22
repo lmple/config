@@ -234,6 +234,10 @@ Models inside Emacs, and Emacs as tools for the agents.
 - =llm-memory.el= keeps facts across chats in =~/org/memory.org=, shared
   with pi-local; =notes-search.el= embeds the notes on the embedding server
   and searches them by meaning.
+- =llm-chats.el= lists gptel's chats in the agents list (=C-c o a=), their
+  state read from gptel's own request, as no terminal reports it. A chat's
+  row has no directory, so a review is never sent to it: gptel edits no
+  files. It shows the model and the buffer's name, never the conversation.
 - =notes-tools.el= lets gptel add to today's note or create a note, asking
   first, and refuses in a chat that holds secret text, since the notes are
   backed up and may be searched by cloud agents. Its read-only search goes

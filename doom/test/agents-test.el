@@ -233,6 +233,7 @@ as its detail."
                                           :inherit)))))
   (should (string= (my/agents--logo "pi-local #ab12") (nerd-icons-mdicon "nf-md-pi")))
   (should (string= (my/agents--logo "codex") (nerd-icons-codicon "nf-cod-openai")))
+  (should (string= (my/agents--logo "gptel") (nerd-icons-mdicon "nf-md-chat")))
   (should-not (my/agents--logo "zsh")))
 
 (unless (fboundp 'ghostel-mode)
