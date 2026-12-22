@@ -380,9 +380,9 @@ few seconds never takes the index lock from an agent's own git."
 (defun my/agents--logo (agent &rest args)
   "Return the logo of AGENT, named as \"claude-ide\" or \"pi-local #ab12\".
 Claude's real one, in its coral (Nerd Fonts' nf-cod-claude); Codex's,
-OpenAI's; pi has none in any icon font, so its π; gptel has none at all,
-so a speech bubble.  Nil for anything else.  ARGS are nerd-icons' :height,
-:v-adjust and :face, taking precedence."
+OpenAI's; pi has none in any icon font, so its π; gptel has none
+either, so Emacs's, where it lives.  Nil for anything else.  ARGS are
+nerd-icons' :height, :v-adjust and :face, taking precedence."
   (require 'nerd-icons)
   (cond ((string-prefix-p "claude" agent)
          (apply #'nerd-icons-codicon "nf-cod-claude"
@@ -392,7 +392,7 @@ so a speech bubble.  Nil for anything else.  ARGS are nerd-icons' :height,
         ((string-prefix-p "pi" agent)
          (apply #'nerd-icons-mdicon "nf-md-pi" args))
         ((string-prefix-p "gptel" agent)
-         (apply #'nerd-icons-mdicon "nf-md-chat" args))))
+         (apply #'nerd-icons-sucicon "nf-custom-emacs" args))))
 
 (defun my/agents--icon (row)
   "Return the icon of ROW's agent, a space for an unknown one."
