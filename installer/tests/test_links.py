@@ -179,10 +179,16 @@ def test_a_fresh_home_gets_everything(tmp_path: Path) -> None:
 
 def test_running_it_again_changes_nothing(tmp_path: Path) -> None:
     home = tmp_path / "home"
-    actions = links.plan(MAC, probe(home))
+    # A Mac's plan links into the repo too: into a made-up one, or this
+    # machine's Ghostty would read macOS's settings
+    repo = tmp_path / "repo"
+    actions = links.plan(MAC, replace(probe(home), repo=repo))
     links.apply(actions, REPO, lambda _: None, Recorder())
     links.apply(actions, REPO, lambda _: None, Recorder())
     assert (home / ".config/doom").resolve() == REPO / "doom"
+    assert (repo / "terminal/ghostty/os.ghostty").resolve() == (
+        REPO / "terminal/ghostty/macos.ghostty"
+    )
 
 
 def test_a_symlink_is_replaced(tmp_path: Path) -> None:
