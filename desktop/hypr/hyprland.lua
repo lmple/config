@@ -21,6 +21,9 @@ hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 hl.env("SDL_VIDEODRIVER", "wayland")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+-- GTK 4.20+ leaves dead keys (^ ~ ¨) to an input method on Wayland, and none
+-- runs here: Ghostty lost them all. "simple" is GTK's own composing.
+hl.env("GTK_IM_MODULE", "simple")
 
 -- ─── Cursor ──────────────────────────────────────────────────────────────────
 hl.env("XCURSOR_SIZE", "24")
