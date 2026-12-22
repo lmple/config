@@ -19,6 +19,29 @@ TLA+, TypeScript.
   `openspec init` unless asked
 - Debugging: find the root cause before changing code, never fix by guessing
 
+## Handoff
+I switch agents in the middle of a task when a quota runs out. It stops you
+without warning, so the next agent knows only what is already written down:
+`HANDOFF.md`, at the root of the project.
+- Any task that takes more than one step: write it before you start on the
+  code, and bring it up to date after every step and every decision, never
+  only at the end
+- One section per task, headed by its name, with: the goal, in my words;
+  what is done; the next step; decisions, and why; what was tried and failed;
+  how to check the work
+- Rewrite it rather than add to it: the state now, not a log, and short enough
+  to read in a minute
+- When a session starts, read it if it is there, for context. Don't continue
+  its task unless I ask: I may have opened you for something else. Leave
+  other tasks' sections alone
+- Before continuing from it, check it against `git status` and `git diff`:
+  the last step may be missing
+- Remove your section once I have committed the work or said it is done, and
+  the file with the last one
+- Git ignores it: never commit it. No secrets in it, nothing from `~/org`
+- Helpers and subagents don't write it, the agent they work for does. On the
+  local model, only read it: cloud agents read it too
+
 ## Code
 - Functional style where it makes sense: pure functions, immutable data
   structures, composition over inheritance

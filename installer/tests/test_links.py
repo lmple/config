@@ -5,12 +5,21 @@ from __future__ import annotations
 import json
 import stat
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from installer import links
-from installer.links import Link, LinkError, MergeJson, Note, PrivateDirs, Run
+from installer.links import (
+    IgnoreLine,
+    Link,
+    LinkError,
+    MergeJson,
+    Note,
+    PrivateDirs,
+    Run,
+)
 from installer.steps import Probe
 from installer.system import System
 
@@ -102,6 +111,37 @@ def test_the_private_directories_come_before_their_contents(tmp_path: Path) -> N
         if isinstance(a, Link) and a.dest.name == "gpg-agent.conf"
     )
     assert private < agent
+
+
+def ignored(actions: list[links.Action]) -> list[IgnoreLine]:
+    return [a for a in actions if isinstance(a, IgnoreLine)]
+
+
+def test_the_handoff_is_ignored_where_git_looks(tmp_path: Path) -> None:
+    """In the file core.excludesfile names, else in git's default one, which
+    git doesn't read once the setting names another."""
+    plain = probe(tmp_path)
+    assert ignored(links.plan(ARCH, plain)) == [
+        IgnoreLine("HANDOFF.md", tmp_path / ".config/git/ignore")
+    ]
+    named = replace(
+        plain,
+        check=lambda argv: "core.excludesfile" in argv,
+        output=lambda argv: "/elsewhere/ignore\n",
+    )
+    assert ignored(links.plan(ARCH, named)) == [
+        IgnoreLine("HANDOFF.md", Path("/elsewhere/ignore"))
+    ]
+
+
+def test_an_ignored_line_is_added_once_below_the_others(tmp_path: Path) -> None:
+    dest = tmp_path / "git/ignore"
+    action = IgnoreLine("HANDOFF.md", dest)
+    links.apply([action], REPO, lambda _: None)
+    assert dest.read_text() == "HANDOFF.md\n"
+    dest.write_text("*.swp")  # no newline at the end
+    links.apply([action, action], REPO, lambda _: None)
+    assert dest.read_text() == "*.swp\nHANDOFF.md\n"
 
 
 class Recorder:

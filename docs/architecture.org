@@ -247,7 +247,15 @@ Models inside Emacs, and Emacs as tools for the agents.
 [[file:architecture-agents.svg]]
 
 One set of rules for every agent: =AGENTS.md=, linked for Claude (through
-=CLAUDE.md=, which imports it) and pi.
+=CLAUDE.md=, which imports it), pi and Codex.
+
+- =HANDOFF.md=, at a project's root, carries a task from one agent to the
+  next when a quota runs out. It is a rule in =AGENTS.md=, not a hook or a
+  prompt sent unseen, and is written during the task, since an agent out of
+  quota can't write anything. =installer/links.py= has git ignore it in every
+  project. *Invariant*: the local model only reads it
+  (=agents/pi/extensions/local-model.ts= refuses the rest), since a cloud
+  agent may be next.
 
 - =claude-settings.json= is linked as =~/.claude/settings.json= and Claude
   Code writes to it too: review its =git diff=. The repo is public, so no key

@@ -20,7 +20,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileToolPath, pathBlock } from "./lib/paths.ts";
 
 export const LOCAL_PROVIDER = "llama.cpp"; // pi's built-in provider
@@ -31,6 +31,8 @@ const PRIVATE_MARK = "local-model";
 
 const READING = new Set(["read", "ls", "find", "grep"]);
 const WRITING = new Set(["edit", "write"]);
+// The notes one agent leaves the next (agents/AGENTS.md, "Handoff")
+const HANDOFF = "HANDOFF.md";
 
 export type Decision =
   | { block: string } // refuse, telling the model why
@@ -45,6 +47,10 @@ export function decide(tool: string, input: Record<string, unknown>, cwd: string
   if (block !== undefined) return { block };
 
   const path = fileToolPath(input, cwd);
+  // The next agent may be a cloud one: what is private here must not reach it
+  if (WRITING.has(tool) && basename(path) === HANDOFF) {
+    return { block: `Cloud agents read ${HANDOFF}, so the local model only reads it: tell the user what you would have noted.` };
+  }
   if (tool === "write") {
     const lines = typeof input.content === "string" ? input.content.split("\n").length : 0;
     return { confirm: `Write ${lines} lines to ${path}?` };

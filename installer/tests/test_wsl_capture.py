@@ -33,6 +33,8 @@ def windows(root: Path, registered: str = "") -> Probe:
         path.touch(mode=0o755)
 
     def query(argv: Sequence[str]) -> str:
+        if argv[0] == "git":  # no ignore file of its own set
+            return ""
         assert list(argv) == [links.REG_EXE, "query", links.HANDLER_KEY, "/ve"]
         return registered
 

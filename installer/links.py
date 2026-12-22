@@ -86,7 +86,19 @@ class Note:
         return self.text
 
 
-Action = Link | MergeJson | MergeToml | PrivateDirs | Run | Note
+@dataclass(frozen=True)
+class IgnoreLine:
+    """LINE in git's ignore file DEST. Added rather than linked: the file is
+    the machine's own, and Claude Code writes to it too."""
+
+    line: str
+    dest: Path
+
+    def __str__(self) -> str:
+        return f"have git ignore {self.line} in every project ({self.dest})"
+
+
+Action = Link | MergeJson | MergeToml | PrivateDirs | Run | Note | IgnoreLine
 
 EMACS_CLIENT_APP = "/Applications/Emacs Client.app"
 
@@ -325,8 +337,31 @@ def plan(system: System, probe: Probe) -> list[Action]:
         # rule on a missing one asks for a file in the same place, and the
         # sandbox won't start. An empty folder keeps both happy.
         PrivateDirs((home / ".aws",)),
+        # The agents' notes on the task in progress (agents/AGENTS.md,
+        # "Handoff"): for this machine only, in any project
+        IgnoreLine("HANDOFF.md", _ignore_file(probe)),
     ]
     return actions
+
+
+def _ignore_file(probe: Probe) -> Path:
+    """The ignore file git reads in every project: the one core.excludesfile
+    names or, without one, git's default."""
+    named = ("git", "config", "--global", "--type=path", "core.excludesfile")
+    if probe.check(named):
+        return Path(probe.output(named).rstrip("\n"))
+    return probe.home / ".config/git/ignore"
+
+
+def _ignore_line(action: IgnoreLine) -> None:
+    dest = action.dest
+    text = dest.read_text() if dest.exists() else ""
+    if action.line in text.splitlines():
+        return
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    start = "" if text == "" or text.endswith("\n") else "\n"
+    with dest.open("a", encoding="utf-8") as out:
+        out.write(f"{start}{action.line}\n")
 
 
 def _link(repo: Path, action: Link) -> None:
@@ -389,6 +424,8 @@ def apply(
                 for path in action.paths:
                     path.mkdir(parents=True, exist_ok=True)
                     path.chmod(0o700)
+            case IgnoreLine():
+                _ignore_line(action)
             case Run():
                 execute(action.argv)
             case Note():

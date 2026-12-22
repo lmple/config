@@ -97,6 +97,8 @@ doesn't offer them.
   above 80%, red above 95%, a popup past 90%.
 - An agent that waits, finishes or fails out of sight raises a desktop
   popup; a click opens it.
+- After `C-c o A`, say `continue from HANDOFF.md` to go on with the task; nothing
+  is sent for you.
 - After an Emacs restart, `C-c p p` continues the project's latest
   conversation (Codex: its latest interactive one).
 
@@ -148,6 +150,7 @@ Claude Code, pi and gptel read the running Emacs through the MCP server
 | File | |
 | --- | --- |
 | `agents/AGENTS.md` | rules for every agent (Claude: through `agents/CLAUDE.md`) |
+| `HANDOFF.md`, in a project | the agents' notes on the task in progress, for the next agent; git ignores it |
 | `agents/claude-settings.json` | Claude Code's settings; it writes there too: check `git diff` |
 | `agents/codex/config.toml` | Codex's, merged into `~/.codex/config.toml`: `./bootstrap.py --links` |
 | `agents/codex/rules/push.rules` | Codex asks before `git push`, `gh pr create`, `gh pr merge` |

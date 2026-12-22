@@ -73,6 +73,15 @@ test("local model: refuses every tool but the file tools, extension tools includ
   assert.ok("confirm" in (guard("write", { path: "x.txt", content: "a" }, cwd) ?? {}));
 });
 
+test("local model: reads the handoff, never writes it", () => {
+  const input = { path: "HANDOFF.md", content: "a", edits: [{}] };
+  assert.equal(guard("read", input, cwd), undefined);
+  for (const tool of ["edit", "write"]) {
+    assert.match((guard(tool, input, cwd) as { block: string }).block, /Cloud agents read/);
+    assert.ok("block" in (guard(tool, { ...input, path: "sub/../HANDOFF.md" }, cwd) ?? {}));
+  }
+});
+
 test("confirm-bash: asks before what is hard to undo or reaches credentials", () => {
   for (const command of [
     "rm -rf build", "rm -r dir", "sudo pacman -Syu", "git push --force origin main", "git push -f",
