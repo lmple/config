@@ -22,6 +22,14 @@ default_permissions = "agents"
 # when it has no AGENTS.md
 project_doc_fallback_filenames = ["CLAUDE.md"]
 
+# Keep workers from inheriting Astra's cost. The main model stays local
+# to each machine. AGENTS.md selects Luna for simpler tasks.
+[agents]
+default_subagent_model = "gpt-6.2-sol"
+default_subagent_reasoning_effort = "low"
+max_concurrent_threads_per_session = 2
+max_depth = 1
+
 [permissions.agents]
 extends = ":workspace"
 

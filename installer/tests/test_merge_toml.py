@@ -113,6 +113,20 @@ def test_merge_file_leaves_an_unreadable_file_alone(tmp_path: Path) -> None:
 CODEX = tomllib.loads((AGENTS / "codex" / "config.toml").read_text())
 
 
+def test_codex_delegation(tmp_path: Path) -> None:
+    """Set cheaper worker defaults without changing the user's main model."""
+    dest = tmp_path / "config.toml"
+    dest.write_text('model = "gpt-6.3-astra"\nmodel_reasoning_effort = "medium"\n')
+    merge_file(AGENTS / "codex/config.toml", dest, str(tmp_path))
+    config = tomllib.loads(dest.read_text())
+    assert config["model"] == "gpt-6.3-astra"
+    assert config["model_reasoning_effort"] == "medium"
+    assert config["agents"]["default_subagent_model"] == "gpt-6.2-sol"
+    assert config["agents"]["default_subagent_reasoning_effort"] == "low"
+    assert config["agents"]["max_concurrent_threads_per_session"] == 2
+    assert config["agents"]["max_depth"] == 1
+
+
 def test_codex_sends_no_telemetry() -> None:
     assert CODEX["analytics"] == {"enabled": False}
     assert CODEX["feedback"] == {"enabled": False}

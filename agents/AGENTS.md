@@ -54,6 +54,17 @@ TLA+, TypeScript.
   there is one), one-time setup in `docs/setup.org` where there is one
 - Python: docstrings on public functions
 
+## Codex subagents
+- In Codex, automatically delegate independent parts of larger coding tasks
+  to native subagents when that saves work. Keep small tasks, design, hard
+  debugging, integration and final verification with the main agent.
+- Use gpt-6.2-sol at low effort for bounded implementation, refactoring
+  and tests. Use gpt-6-luna at high effort for focused searches, simple
+  edits and documentation.
+- Give each subagent a fresh context, a self-contained task and exclusive
+  ownership of any files it may edit. Ask for a short report with checks run.
+  Review the diff. Subagents must not delegate further.
+
 ## Helpers
 - `agent-helper start [--read-only] claude|pi|pi-local|codex "TASK"` hands TASK
   to a helper agent that runs on its own: for side work that can go on

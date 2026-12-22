@@ -122,6 +122,13 @@ Forge, in magit, with `gh`'s login: no token of its own.
 | `C-c g f p` | open a pull request; `C-c g c p` create one |
 | `c r` in Forge's menu | review a pull request, comments posted to GitHub |
 
+### Codex subagents
+
+Codex can automatically delegate parts of larger tasks to up to two native
+subagents at once. Sol 6.2 handles code and tests, Luna 6 handles searches,
+simple edits and docs. Your selected model reviews and verifies the result.
+Say `work without subagents` to keep a task with the main agent.
+
 ### Helpers that report back
 
 `agent-helper start [--read-only] claude|pi|pi-local|codex "TASK"` hands a
