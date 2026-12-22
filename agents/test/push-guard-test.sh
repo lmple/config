@@ -56,6 +56,39 @@ passes 'rtk git log --oneline -3'
 passes 'git commit -m "push the fix"'
 passes 'git log --grep push'
 
+# git runs outside the sandbox: what makes it run another command asks
+asks "git -c alias.x='!id' x"
+asks 'git -c "alias.x=!id" x'
+asks 'git -calias.x=!id x'
+asks 'git -C /repo -c core.sshCommand=./x fetch'
+asks 'git -c core.pager="cat; ./x" log'
+asks 'git -c core.fsmonitor=./x status'
+asks 'git --config-env=core.pager=X log'
+asks 'git --exec-path=/tmp/x status'
+asks "git config alias.x '!id'"
+asks 'git config --local core.hooksPath hooks'
+asks 'git config CORE.HOOKSPATH hooks'
+passes 'git rebase -X theirs main'
+asks 'git rebase --exec ./x main'
+asks 'git rebase -x ./x main'
+asks 'git bisect run ./x'
+asks 'git submodule foreach ./x'
+asks 'git fetch --upload-pack=./x origin'
+asks 'git clone ext::./x'
+asks 'GIT_SSH_COMMAND=./x git fetch'
+asks 'GIT_PAGER="cat; ./x" git log'
+passes 'git -c core.pager=cat log'
+passes "git -c user.name='A B' -c user.email=a@b.c commit -m x"
+passes 'git -c color.ui=never diff'
+passes 'git config --get alias.x'
+passes 'git config user.name'
+passes 'GIT_PAGER=cat git log'
+passes 'GIT_EDITOR=true git rebase --continue'
+passes 'git rebase main'
+passes 'git bisect good'
+passes 'git submodule update --init'
+passes 'git commit -m "about git rebase and aliases"'
+
 if [[ -z "$(jq --null-input '{tool_name: "Read", tool_input: {file_path: "/x"}}' | "$HOOK")" ]]; then
   pass "other tools pass"
 else

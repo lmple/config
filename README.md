@@ -148,7 +148,8 @@ Claude Code, pi and gptel read the running Emacs through the MCP server
 
 - Codex runs inline, like Claude Code: its conversation stays in the
   terminal's scrollback, to select and copy.
-- Every `git push`, `gh pr create` and `gh pr merge` asks first.
+- Every `git push`, `gh pr create` and `gh pr merge` asks first. In Claude, so
+  does a `git` command that runs another one (`-c alias.x='!…'`, `rebase --exec`).
   `~/org/secrets`, encrypted files and credentials, the agents' own logins
   included, are off limits to every agent; so are pi's saved sessions.
 - Claude's shell commands run in a sandbox, except `git`, `gh`, `emacsclient`
