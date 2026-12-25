@@ -170,7 +170,8 @@ server `emacs`. `eval_elisp` runs only once you type `yes` in `*AI eval*`.
 
 | File | |
 | --- | --- |
-| `agents/AGENTS.md` | rules for every agent (Claude: through `agents/CLAUDE.md`) |
+| `agents/AGENTS.md` | rules for every agent, in every project (Claude: through `agents/CLAUDE.md`) |
+| `AGENTS.md` | this repo's own instructions, for every agent (Claude: through `CLAUDE.md`) |
 | `HANDOFF.md`, in a project | the agents' notes on the task in progress, for the next agent; git ignores it |
 | `agents/claude-settings.json` | Claude Code's settings; it writes there too: check `git diff` |
 | `agents/codex/config.toml` | Codex's, merged into `~/.codex/config.toml`: `./bootstrap.py --links` |
