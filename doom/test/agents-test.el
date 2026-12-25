@@ -393,6 +393,17 @@ statuses STATUSES, an alist of root to status; no git is run."
           (my/agents-visit)
           (should (equal opened "/r/")))))))
 
+(ert-deftest my/agents-git-fetch-from-a-deleted-folder ()
+  "The timer runs in whichever buffer is current: its folder may be gone."
+  (let ((my/agents--git-processes (make-hash-table :test #'equal))
+        (my/agents--git (make-hash-table :test #'equal))
+        (default-directory "/nonexistent/"))
+    (cl-letf (((symbol-function 'my/agents--render) #'ignore))
+      (my/agents--git-fetch (list "/nonexistent/"))
+      (while (accept-process-output nil 0.1))
+      (should (string-search "/nonexistent"
+                             (plist-get (gethash "/nonexistent/" my/agents--git) :error))))))
+
 (ert-deftest my/agents-git-fetch-reads-a-repository ()
   "The real git, on a repository made here: one change, no upstream."
   (let* ((root (file-name-as-directory (make-temp-file "agents-git" t)))

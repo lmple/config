@@ -344,7 +344,10 @@ One git at a time per repository.  --no-optional-locks, so reading every
 few seconds never takes the index lock from an agent's own git."
   (dolist (root roots)
     (unless (process-live-p (gethash root my/agents--git-processes))
-      (let ((out (generate-new-buffer " *agents git*"))
+      ;; From home, not the current buffer's folder: that may be deleted, as a
+      ;; closed worktree's is, and no process starts in one that is
+      (let ((default-directory (expand-file-name "~/"))
+            (out (generate-new-buffer " *agents git*"))
             (err (generate-new-buffer " *agents git stderr*")))
         (puthash
          root
