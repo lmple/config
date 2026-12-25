@@ -22,6 +22,8 @@
 ;; From Doom and org, bound in the tests
 (defvar +workspaces-main)
 (defvar org-directory)
+;; From Doom's command line, for cli.el
+(defvar doom-env-deny)
 
 (defmacro my/test-in-workspace (workspace directory &rest body)
   "Run BODY in Doom workspace WORKSPACE, from DIRECTORY."
@@ -588,3 +590,29 @@ persp-mode."
   (provide 'persp-mode)
   (should (eq (car persp-save-buffer-functions) #'my/terminals-session-save))
   (should (eq (car persp-load-buffer-functions) #'my/terminals-session-load)))
+
+(ert-deftest my/terminals-forget-the-session-emacs-started-from ()
+  "A Claude session's variables, kept in Doom's snapshot, reach no terminal:
+its IDE port would make every agent pass for that session."
+  (let ((process-environment
+         (append '("CLAUDE_CODE_SSE_PORT=60506" "AI_AGENT=claude"
+                   "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1")
+                 process-environment)))
+    (load (expand-file-name "../lisp/terminals.el" my/test-dir) nil t)
+    (should-not (getenv "CLAUDE_CODE_SSE_PORT"))
+    (should-not (getenv "AI_AGENT"))
+    ;; A setting, not a session's
+    (should (getenv "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY"))))
+
+(ert-deftest my/doom-snapshot-leaves-the-session-out ()
+  "`doom sync --env' run in an agent's shell keeps its variables out."
+  (let ((doom-env-deny nil))
+    (load (expand-file-name "../cli.el" my/test-dir) nil t)
+    ;; As if Doom had just loaded its doom-env.el
+    (do-after-load-evaluation "/doom/doom-env.el")
+    (let ((denied (lambda (var)
+                    (cl-some (lambda (re) (string-match-p re var)) doom-env-deny))))
+      (dolist (var '("CLAUDE_CODE_SSE_PORT" "AI_AGENT" "CLAUDE_CODE_CHILD_NOTES_DIR"
+                     "MY_TERMINAL_BUFFER" "CLAUDECODE"))
+        (should (funcall denied var)))
+      (should-not (funcall denied "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY")))))

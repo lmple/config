@@ -6,14 +6,17 @@
 ;;   terminal's command again (MY_TERMINAL_RUN, below).
 ;; - From inside Claude Code (e.g. `! emacs'): every agent in a terminal took
 ;;   itself for that session's child and turned transcript saving off, and the
-;;   session's messaging token reached every subprocess.
+;;   session's messaging token reached every subprocess. Its IDE port passed
+;;   every agent off as that session.
 ;; Settings like CLAUDE_CODE_DISABLE_* are not markers and stay.
 (dolist (var '("MY_TERMINAL_RUN" "MY_TERMINAL_BUFFER"
                "CLAUDECODE" "CLAUDE_PID" "CLAUDE_EFFORT"
                "CLAUDE_CODE_CHILD_SESSION" "CLAUDE_CODE_SESSION_ID"
                "CLAUDE_CODE_SESSION_ATTENDED" "CLAUDE_CODE_ENTRYPOINT"
                "CLAUDE_CODE_EXECPATH" "CLAUDE_CODE_MESSAGING_SOCKET"
-               "CLAUDE_CODE_MESSAGING_TOKEN"))
+               "CLAUDE_CODE_MESSAGING_TOKEN" "CLAUDE_CODE_SSE_PORT"
+               "CLAUDE_CODE_CHILD_NOTES_DIR"
+               "CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS" "AI_AGENT"))
   (setenv var nil))
 
 ;; Doom adds only real buffers to a workspace, and a buffer visiting no file

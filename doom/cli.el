@@ -11,6 +11,6 @@
 ;; Settings such as CLAUDE_CODE_DISABLE_* are not markers and stay.
 (with-eval-after-load "doom-env"
   (dolist (regexp '("^MY_TERMINAL_"
-                    "^CLAUDECODE$" "^CLAUDE_PID$" "^CLAUDE_EFFORT$"
-                    "^CLAUDE_CODE_\\(CHILD_SESSION\\|SESSION_ID\\|SESSION_ATTENDED\\|ENTRYPOINT\\|EXECPATH\\|MESSAGING_SOCKET\\|MESSAGING_TOKEN\\)$"))
+                    "^CLAUDECODE$" "^CLAUDE_PID$" "^CLAUDE_EFFORT$" "^AI_AGENT$"
+                    "^CLAUDE_CODE_\\(CHILD_SESSION\\|SESSION_ID\\|SESSION_ATTENDED\\|ENTRYPOINT\\|EXECPATH\\|MESSAGING_SOCKET\\|MESSAGING_TOKEN\\|SSE_PORT\\|CHILD_NOTES_DIR\\|STARTER_READS_FOLDER_SETTINGS\\)$"))
     (add-to-list 'doom-env-deny regexp)))
