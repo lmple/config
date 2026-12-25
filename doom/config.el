@@ -65,12 +65,20 @@ Read from the repo that this config directory links into."
 ;; provide the name of the branch without vc
 (setq vc-handled-backends nil)
 (defun my/git-branch ()
-  (let ((head-file (locate-dominating-file default-directory ".git/HEAD")))
-    (when head-file
-      (with-temp-buffer
-        (insert-file-contents (expand-file-name ".git/HEAD" head-file))
-        (when (looking-at "ref: refs/heads/\\(.+\\)")
-          (match-string 1))))))
+  (when-let* ((root (locate-dominating-file default-directory ".git"))
+              (git (expand-file-name ".git" root)))
+    (with-temp-buffer
+      ;; A worktree's .git is a file saying where its own HEAD is
+      (when (file-regular-p git)
+        (insert-file-contents git)
+        (when (looking-at "gitdir: \\(.+\\)")
+          (setq git (expand-file-name (match-string 1) root)))
+        (erase-buffer))
+      (let ((head (expand-file-name "HEAD" git)))
+        (when (file-readable-p head)
+          (insert-file-contents head)
+          (when (looking-at "ref: refs/heads/\\(.+\\)")
+            (match-string 1)))))))
 
 (add-to-list 'global-mode-string
              '(:eval (when-let ((b (my/git-branch)))
@@ -143,6 +151,8 @@ still resolves FILE against this file's directory."
 (my/load! "lisp/terminals")
 (my/load! "lisp/agents")
 (my/load! "lisp/agent-helpers")
+;; After those three, which it builds on
+(my/load! "lisp/worktrees")
 ;; After lisp/agents, whose list it heads
 (my/load! "lisp/agent-quota")
 (my/load! "lisp/agent-review")

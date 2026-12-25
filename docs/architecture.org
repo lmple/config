@@ -166,22 +166,22 @@ Where the coding agents live inside Emacs.
   NAME=. It ends with Emacs; the agents in it resume their conversations
   when started again. It ends with its workspace too: Doom keeps a
   workspace's buffers only if they are "real", so ghostel's mode is made
-  one ([[file:../doom/lisp/terminals.el::23][terminals.el:23]]). Emacs passes the buffer's name in
+  one ([[file:../doom/lisp/terminals.el::26][terminals.el:26]]). Emacs passes the buffer's name in
   =MY_TERMINAL_BUFFER=, so a helper started there knows where to report
-  ([[file:../doom/lisp/terminals.el::147][terminals.el:147]]); =M-x ghostel-new= is redirected there too.
+  ([[file:../doom/lisp/terminals.el::169][terminals.el:169]]); =M-x ghostel-new= is redirected there too.
   Claude runs as a claude-code-ide session in a buffer, wired to Emacs over
-  MCP ([[file:../doom/lisp/terminals.el::370][terminals.el:370]]). An agent starts on its last session
-  ([[file:../doom/lisp/terminals.el::292][terminals.el:292]]): pi always with =--continue=, Codex with =resume --last=
+  MCP ([[file:../doom/lisp/terminals.el::393][terminals.el:393]]). An agent starts on its last session
+  ([[file:../doom/lisp/terminals.el::314][terminals.el:314]]): pi always with =--continue=, Codex with =resume --last=
   only when the project has an interactive session of its own, since
   without one it exits at once. *Pitfall*: Doom's session saves a terminal
   as an empty buffer that would pass for the open terminal, so terminals
   are saved by name and opened again by their name's role, running
-  ([[file:../doom/lisp/terminals.el::690][terminals.el:690]]).
+  ([[file:../doom/lisp/terminals.el::713][terminals.el:713]]).
 - =agents.el= (=C-c o a=) lists the agents in terminals from their buffer's
   own status (OSC 7501), which Claude, pi's extension and Codex's hook all
-  send ([[file:../doom/lisp/agents.el::223][agents.el:223]]), and the helpers beside them.
+  send ([[file:../doom/lisp/agents.el::242][agents.el:242]]), and the helpers beside them.
   Each project's heading also shows its repository's git status, read in
-  the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::351][agents.el:351]]) so a
+  the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::377][agents.el:377]]) so a
   refresh every 3 s never takes the index lock from an agent's own git.
 - =agent-quota.el= shows how much of each plan's windows the agents have
   spent, read every 30 s: Claude's from the file the status line keeps
@@ -203,6 +203,17 @@ Where the coding agents live inside Emacs.
   one popup, until you read it.
   A killed workspace stops its helpers ([[file:../doom/lisp/agent-helpers.el::486][agent-helpers.el:486]]): each runs in a
   process group of its own, so the agent under =agent-helper= stops too.
+- =worktrees.el= lets one agent lead others, each in a git worktree and a
+  workspace of its own, through MCP tools. A worktree starts from a commit
+  of the lead's uncommitted state, made with a temporary index, so the
+  lead's branch and index never change; what it finished is merged with
+  =git merge-tree= and applied to the lead's folder, uncommitted
+  ([[file:../doom/lisp/worktrees.el::754][worktrees.el:754]]). What Emacs must remember is in the worktree's own
+  git directory, so it outlives an Emacs restart and goes with the
+  worktree. Reports take the helpers' delivery, once the agent's status says it has
+  finished. *Invariant*: the tools never ask in Emacs, where the lead would hang,
+  and refuse to close what isn't merged or what you still use
+  ([[file:../doom/lisp/worktrees.el::870][worktrees.el:870]]). An agent in a worktree can't open others.
 - =agent-review.el= turns comments on magit diff lines into one =<review>=
   message to an agent working in the repository, picked from the agents list
   ([[file:../doom/lisp/agent-review.el::367][agent-review.el:367]]) and reached through the helpers' delivery
@@ -242,10 +253,15 @@ Models inside Emacs, and Emacs as tools for the agents.
   first, and refuses in a chat that holds secret text, since the notes are
   backed up and may be searched by cloud agents. Its read-only search goes
   to MCP clients only where =my/notes-mcp-search= is on
-  ([[file:../doom/lisp/emacs-tools.el::344][emacs-tools.el:344]]): at work, not at home.
-- =emacs-tools.el= serves the running Emacs to Claude Code and pi over MCP
-  ([[file:../doom/lisp/emacs-tools.el::333][emacs-tools.el:333]]): lookups freely, =eval_elisp= only after the
-  user types =yes=.
+  ([[file:../doom/lisp/emacs-tools.el::364][emacs-tools.el:364]]): at work, not at home.
+- =emacs-tools.el= serves the running Emacs to Claude Code, Codex and pi over MCP
+  ([[file:../doom/lisp/emacs-tools.el::348][emacs-tools.el:348]]): lookups freely, =eval_elisp= only after the
+  user types =yes=, and the worktree tools for an agent that leads others.
+  An MCP request doesn't say who sent it, so =agents/emacs-mcp.sh= starts
+  the server's script and adds the caller to those
+  ([[file:../agents/emacs-mcp.sh::11][emacs-mcp.sh:11]]): Claude by its IDE port, others by their terminal.
+  *Pitfall*: a port left in Emacs's own environment made every agent pass
+  for that Claude, so =terminals.el= and =cli.el= clear it.
 
 * Agent setup
 :PROPERTIES:

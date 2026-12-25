@@ -14,6 +14,7 @@
 ;; Doom's macro, reduced to what these files use
 (defmacro after! (feature &rest body) `(with-eval-after-load ',feature ,@body))
 (defvar savehist-save-hook nil)
+(defvar doom-user-dir (expand-file-name "../" my/test-dir))
 ;; The notes, org-roam's database and org-id's list of IDs go to temporary
 ;; directories, deleted on exit
 (defvar org-directory (file-name-as-directory (make-temp-file "notes-tools-test-org" t)))
@@ -229,7 +230,8 @@ Emacs itself refuses to write plain text there (lisp/secrets.el)."
 
 (ert-deftest notes-tools-mcp-only-when-switched-on ()
   (skip-unless (locate-library "mcp-server-lib"))
-  (let ((my/emacs-mcp-script (make-temp-file "emacs-mcp-" nil ".sh")))
+  (let* ((dir (make-temp-file "emacs-mcp-" t))
+         (my/emacs-mcp-script (expand-file-name "emacs-mcp-stdio.sh" dir)))
     (unwind-protect
         (progn
           (let ((my/notes-mcp-search nil))
@@ -252,7 +254,6 @@ Emacs itself refuses to write plain text there (lisp/secrets.el)."
                (should (string-match-p "off limits"
                                        (alist-get 'text (aref (alist-get 'content result) 0))))))))
       (ignore-errors (mcp-server-lib-stop))
-      (when (file-exists-p my/emacs-mcp-script)
-        (delete-file my/emacs-mcp-script)))))
+      (delete-directory dir t))))
 
 ;;; notes-tools-test.el ends here

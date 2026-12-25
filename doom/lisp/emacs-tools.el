@@ -301,9 +301,15 @@ MCP Parameters:
 ;;; MCP, for pi and Claude Code
 
 (defconst my/emacs-mcp-script (expand-file-name "~/.local/share/emacs-mcp/emacs-mcp-stdio.sh")
-  "Where the clients find mcp-server-lib's emacsclient script.
-A fixed path, where the package's own changes with each Emacs version:
-bootstrap.py's base set registers this one with `pi mcp add' and `claude mcp add'.")
+  "Where the clients find the server's script, agents/emacs-mcp.sh.
+A fixed path: bootstrap.py's base set registers it with `pi mcp add' and
+`claude mcp add', and agents/codex/config.toml names it.  mcp-server-lib's
+own, which it runs, goes beside it: that one's path changes with each Emacs
+version.")
+
+(defconst my/emacs-mcp-writing-tools
+  '("eval_elisp" "open_worktree" "message_worktree" "merge_worktree" "close_worktree")
+  "The tools that change something, which clients are told.")
 
 (defmacro my/emacs-mcp--handler (fn)
   "Define FN--mcp: FN with its own arguments and docstring, whose errors
@@ -323,20 +329,34 @@ docstring, so a generic (&rest args) wrapper wouldn't do."
   (eval `(my/emacs-mcp--handler ,fn) t)
   (list (intern (format "%s--mcp" fn))
         :id name :description description
-        :read-only (not (equal name "eval_elisp"))))
+        :read-only (not (member name my/emacs-mcp-writing-tools))))
+
+(defun my/emacs-mcp--install (source dest)
+  "Copy script SOURCE to DEST unless it is there already, the same."
+  (unless (and (file-exists-p dest)
+               (equal (with-temp-buffer (insert-file-contents source) (buffer-string))
+                      (with-temp-buffer (insert-file-contents dest) (buffer-string))))
+    (make-directory (file-name-directory dest) t)
+    (copy-file source dest t)
+    (set-file-modes dest #o755)))
 
 (defun my/emacs-mcp-setup ()
   "Register the tools as MCP server \"emacs\", start it, and put the
-client script at `my/emacs-mcp-script' if it's missing or outdated."
+client scripts at `my/emacs-mcp-script' if they're missing or outdated."
   (require 'mcp-server-lib)
   (require 'mcp-server-lib-commands)
   (mcp-server-lib-register-server
    :id "emacs" :name "emacs"
    :instructions (concat "Tools into the user's running Emacs: look up functions and variables, read their source, *Messages* and the last backtrace, and evaluate Elisp once the user approves."
+                         (when (bound-and-true-p my/worktrees-mcp-tools)
+                           " Also lead other agents, each at work in a git worktree with a workspace of its own: open_worktree and the tools beside it.")
                          (when (bound-and-true-p my/notes-mcp-search)
                            " Also search the user's notes, read only: search_notes by meaning, search_org by regular expression."))
    :tools (mapcar (pcase-lambda (`(,name ,fn ,description . ,_)) (my/emacs-mcp--tool name fn description))
                   (append my/emacs-tools
+                          ;; lisp/worktrees.el. Without it, had it failed to
+                          ;; load, which was said then, the rest still works.
+                          (bound-and-true-p my/worktrees-mcp-tools)
                           ;; The notes' search, where the machine allows it
                           ;; (lisp/notes-tools.el). symbol-value: if that
                           ;; file failed to load, this fails loudly.
@@ -344,14 +364,14 @@ client script at `my/emacs-mcp-script' if it's missing or outdated."
                             (symbol-value 'my/notes-mcp-tools)))))
   (unless (bound-and-true-p mcp-server-lib--running)
     (mcp-server-lib-start))
-  (let ((source (expand-file-name "emacs-mcp-stdio.sh"
-                                  (file-name-directory (locate-library "mcp-server-lib")))))
-    (unless (and (file-exists-p my/emacs-mcp-script)
-                 (equal (with-temp-buffer (insert-file-contents source) (buffer-string))
-                        (with-temp-buffer (insert-file-contents my/emacs-mcp-script) (buffer-string))))
-      (make-directory (file-name-directory my/emacs-mcp-script) t)
-      (copy-file source my/emacs-mcp-script t)
-      (set-file-modes my/emacs-mcp-script #o755))))
+  ;; The library's first: the other runs it
+  (my/emacs-mcp--install
+   (expand-file-name "emacs-mcp-stdio.sh"
+                     (file-name-directory (locate-library "mcp-server-lib")))
+   (expand-file-name "emacs-mcp-lib.sh" (file-name-directory my/emacs-mcp-script)))
+  (my/emacs-mcp--install
+   (expand-file-name "../agents/emacs-mcp.sh" (file-truename doom-user-dir))
+   my/emacs-mcp-script))
 
 ;; Only the daemon serves: a second Emacs would answer for the same clients
 (when (daemonp)

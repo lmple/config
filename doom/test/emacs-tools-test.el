@@ -14,6 +14,7 @@
 
 ;; Doom's macro, reduced to what these files use
 (defmacro after! (feature &rest body) `(with-eval-after-load ',feature ,@body))
+(defvar doom-user-dir (expand-file-name "../" my/test-dir))
 (defvar org-directory "~/org/")
 (defvar savehist-save-hook nil)
 (load (expand-file-name "../lisp/secrets.el" my/test-dir) nil t)
@@ -163,17 +164,35 @@ whatever the answer, a C-g included."
 
 (ert-deftest emacs-tools-mcp-end-to-end ()
   (skip-unless (locate-library "mcp-server-lib"))
-  (let ((my/emacs-mcp-script (make-temp-file "emacs-mcp-" nil ".sh")))
-    (delete-file my/emacs-mcp-script)
+  (let* ((dir (make-temp-file "emacs-mcp-" t))
+         (my/emacs-mcp-script (expand-file-name "emacs-mcp-stdio.sh" dir)))
+    ;; lisp/agents.el's, which worktrees.el adds to
+    (defvar my/agents-arrange-functions nil)
+    (defvar my/agents-group-note-functions nil)
+    (load (expand-file-name "../lisp/worktrees.el" my/test-dir) nil t)
     (my/emacs-mcp-setup)
     (should (file-executable-p my/emacs-mcp-script))
+    (should (file-executable-p (expand-file-name "emacs-mcp-lib.sh" dir)))
     (let* ((tools (alist-get 'tools (alist-get 'result (my/test-rpc "tools/list"))))
            (names (mapcar (lambda (tool) (alist-get 'name tool)) tools))
            (describe (seq-find (lambda (tool) (equal (alist-get 'name tool) "describe_function")) tools)))
       (should (equal (sort names #'string<)
-                     '("apropos" "backtrace" "describe_function" "describe_variable"
-                       "eval_elisp" "function_source" "messages")))
-      (should (alist-get 'name (alist-get 'properties (alist-get 'inputSchema describe)))))
+                     '("apropos" "backtrace" "close_worktree" "describe_function"
+                       "describe_variable" "eval_elisp" "function_source"
+                       "list_worktrees" "merge_worktree" "message_worktree"
+                       "messages" "open_worktree")))
+      (should (alist-get 'name (alist-get 'properties (alist-get 'inputSchema describe))))
+      ;; agents/emacs-mcp.sh fills in the caller: an agent needn't
+      (let ((open (seq-find (lambda (tool) (equal (alist-get 'name tool) "open_worktree")) tools)))
+        (should (equal (alist-get 'required (alist-get 'inputSchema open))
+                       ["name" "agent" "task"]))
+        (should (alist-get 'caller (alist-get 'properties (alist-get 'inputSchema open))))
+        (should (eq (alist-get 'readOnlyHint (alist-get 'annotations open)) :false))))
+    (let ((result (alist-get 'result (my/test-rpc "tools/call"
+                                                  '((name . "list_worktrees")
+                                                    (arguments . ((caller . ""))))))))
+      (should (string-match-p "Only an agent running in an Emacs terminal"
+                              (alist-get 'text (aref (alist-get 'content result) 0)))))
     (let ((result (alist-get 'result (my/test-rpc "tools/call"
                                                   '((name . "describe_function")
                                                     (arguments . ((name . "my/test-documented-fn"))))))))
@@ -187,6 +206,6 @@ whatever the answer, a C-g included."
         (should (eq (alist-get 'isError result) t))
         (should (string-match-p "declined" (alist-get 'text (aref (alist-get 'content result) 0))))))
     (mcp-server-lib-stop)
-    (delete-file my/emacs-mcp-script)))
+    (delete-directory dir t)))
 
 ;;; emacs-tools-test.el ends here

@@ -98,8 +98,20 @@ A row has :id (the same agent's across refreshes), :state, :workspace
 :dir (the directory it works in, whose repository's status its project's
 heading shows), :helper
 \(non-nil for a helper,
-lisp/agent-helpers.el), :since (when it entered its state, when the source
+lisp/agent-helpers.el), :worktree (its worktree's name, shown instead of
+the agent's), :group and :root (the project it is listed under and that
+one's repository, when not its own), :info (shown before the task), :since (when it entered its state, when the source
 knows) and :visit (a function RET calls instead).")
+
+(defvar my/agents-arrange-functions nil
+  "Functions given all the rows, each returning them changed or completed.
+lisp/worktrees.el puts the worktrees under their project.")
+
+(defvar my/agents-group-note-functions nil
+  "Functions given a project's rows, each returning lines to show below them.")
+
+(defvar my/agents-refresh-hook nil
+  "Run when the list refreshes, to read in the background what it shows.")
 
 (defvar my/agents--since (make-hash-table :test #'equal)
   "Row ID -> (STATE . TIME): when each agent entered the state it is in.")
@@ -108,12 +120,14 @@ knows) and :visit (a function RET calls instead).")
   "Return STATE's place in the list: what needs you first."
   (cond ((string-prefix-p "waiting" state) 0)
         ((member state '("done" "error" "undelivered")) 1)
-        ((equal state "working") 2)
+        ((member state '("working" "starting")) 2)
+        ;; A worktree nobody works in
+        ((equal state "none") 4)
         (t 3)))
 
 (defun my/agents--bucket (state)
   "Return the kind of STATE: waiting, done, working or idle."
-  (nth (my/agents--rank state) '("waiting" "done" "working" "idle")))
+  (nth (my/agents--rank state) '("waiting" "done" "working" "idle" "idle")))
 
 (defun my/agents--face (state)
   "Return the face STATE is shown in."
@@ -123,17 +137,19 @@ knows) and :visit (a function RET calls instead).")
 
 (defun my/agents--tag (state)
   "Return STATE as a readout of fixed width: [WAIT], [DONE], [ RUN] or
-[IDLE] for its kind, [FAIL] for an error."
+[IDLE] for its kind, [FAIL] for an error, [ -- ] for no agent."
   (cond ((equal state "error") "[FAIL]")
+        ((equal state "none") "[ -- ]")
         (t (pcase (my/agents--bucket state)
              ("waiting" "[WAIT]") ("done" "[DONE]") ("working" "[ RUN]")
              (_ "[IDLE]")))))
 
 (defun my/agents--detail (state)
   "Return what STATE says beyond its tag, or nil: why an agent waits
-\(\"waiting: permission\"), a helper's undelivered report."
+\(\"waiting: permission\"), an agent not started yet, a helper's
+undelivered report."
   (cond ((string-prefix-p "waiting: " state) (substring state 9))
-        ((equal state "undelivered") state)))
+        ((member state '("undelivered" "starting")) state)))
 
 (defun my/agents--track (table id state now)
   "Return when agent ID entered STATE, as a float time.
@@ -155,7 +171,8 @@ starts now, at NOW."
 
 (defun my/agents--summary (rows)
   "Return the summary line of ROWS: how many agents in each state, helpers."
-  (let* ((agents (seq-remove (lambda (row) (plist-get row :helper)) rows))
+  (let* ((rows (seq-remove (lambda (row) (equal (plist-get row :state) "none")) rows))
+         (agents (seq-remove (lambda (row) (plist-get row :helper)) rows))
          (helpers (- (length rows) (length agents)))
          (parts
           (append
@@ -178,12 +195,13 @@ starts now, at NOW."
     (if parts (string-join parts " · ") "No agents running")))
 
 (defun my/agents--row< (a b)
-  "Non-nil if row A comes before row B in its project: agents before
-helpers, then what needs you first."
-  (let ((ka (list (if (plist-get a :helper) 1 0)
-                  (my/agents--rank (plist-get a :state))))
-        (kb (list (if (plist-get b :helper) 1 0)
-                  (my/agents--rank (plist-get b :state)))))
+  "Non-nil if row A comes before row B in its project: its agents, then its
+worktrees, then helpers; in each, what needs you first."
+  (let* ((kind (lambda (row) (cond ((plist-get row :helper) 2)
+                                   ((plist-get row :worktree) 1)
+                                   (t 0))))
+         (ka (list (funcall kind a) (my/agents--rank (plist-get a :state))))
+         (kb (list (funcall kind b) (my/agents--rank (plist-get b :state)))))
     (or (< (car ka) (car kb))
         (and (= (car ka) (car kb)) (< (cadr ka) (cadr kb))))))
 
@@ -197,7 +215,8 @@ rows otherwise keep the order they came in."
                                 (sort (copy-sequence (cdr group))
                                       #'my/agents--row<)))
                         (seq-group-by (lambda (row)
-                                        (or (plist-get row :workspace) ""))
+                                        (or (plist-get row :group)
+                                            (plist-get row :workspace) ""))
                                       rows))))
     (sort groups
           (lambda (a b)
@@ -259,7 +278,9 @@ terminal whose program reports a state, named by the app it reports
 Times are tracked here, since no source keeps them: a Claude session's
 from its status changes (`my/agents--status-changed'), a helper's from
 when this list first saw its state.  Gone agents are forgotten."
-  (let* ((rows (apply #'append (mapcar #'funcall my/agents-row-functions)))
+  (let* ((rows (seq-reduce (lambda (rows arrange) (funcall arrange rows))
+                           my/agents-arrange-functions
+                           (apply #'append (mapcar #'funcall my/agents-row-functions))))
          (ids (mapcar (lambda (row) (plist-get row :id)) rows)))
     (maphash (lambda (id _)
                (unless (member id ids)
@@ -297,10 +318,12 @@ A worktree's own root, since its .git is a file: its status is its own."
       (file-name-as-directory (expand-file-name top)))))
 
 (defun my/agents--group-root (rows)
-  "Return the repository of the first of ROWS whose directory is in one."
+  "Return the repository of the first of ROWS whose directory is in one.
+A worktree's row says its project's."
   (seq-some (lambda (row)
-              (when-let* ((dir (plist-get row :dir)))
-                (my/agents--root dir)))
+              (or (plist-get row :root)
+                  (when-let* ((dir (plist-get row :dir)))
+                    (my/agents--root dir))))
             rows))
 
 (defun my/agents--parse-git-status (output)
@@ -436,12 +459,16 @@ the mode changes, after its agent changed."
 (defconst my/agents-name-width 20
   "Most columns an agent's name takes in the list; a longer one is cut.")
 
+(defun my/agents--name (row)
+  "Return the name ROW is listed by: its worktree's, else its agent's."
+  (or (plist-get row :worktree) (plist-get row :agent) ""))
+
 (defun my/agents--name-width (rows)
   "Return the columns the names of ROWS take: the longest, at most
 `my/agents-name-width'.  Not always the most: below treemacs the list
 has about 35 columns, and a fixed 20 pushed the state out of sight."
   (min my/agents-name-width
-       (apply #'max 0 (mapcar (lambda (row) (string-width (or (plist-get row :agent) "")))
+       (apply #'max 0 (mapcar (lambda (row) (string-width (my/agents--name row)))
                               rows))))
 
 (defun my/agents--line (row now &optional name-width)
@@ -455,9 +482,9 @@ The agent's name is padded or cut to NAME-WIDTH columns, by default
          (task (replace-regexp-in-string "[\n\t]+" " "
                                          (or (plist-get row :task) ""))))
     (concat "  "
-            (if (plist-get row :helper) "↳ " "  ")
+            (if (or (plist-get row :helper) (plist-get row :worktree)) "↳ " "  ")
             (my/agents--icon row) " "
-            (truncate-string-to-width (or (plist-get row :agent) "")
+            (truncate-string-to-width (my/agents--name row)
                                       (or name-width my/agents-name-width) nil ?\s)
             " "
             (propertize (my/agents--tag state)
@@ -466,6 +493,9 @@ The agent's name is padded or cut to NAME-WIDTH columns, by default
             (string-pad (if since (my/agents--age (- now since)) "") 4 nil t)
             "  "
             (if detail (concat (propertize detail 'face face) " · ") "")
+            (if-let* ((info (plist-get row :info)))
+                (concat (propertize info 'face 'my/agents-git) " · ")
+              "")
             task)))
 
 (defun my/agents--insert (rows now)
@@ -502,7 +532,10 @@ when it has one, and the project as `my/agents-project'."
                  'my/agents-project project)))
       (dolist (row members)
         (insert (propertize (concat (my/agents--line row now name-width) "\n")
-                            'my/agents-row row))))))
+                            'my/agents-row row)))
+      (dolist (note (seq-mapcat (lambda (fn) (funcall fn members))
+                                my/agents-group-note-functions))
+        (insert "    " (propertize note 'face 'my/agents-working) "\n")))))
 
 (defun my/agents--id-at (pos)
   "Return the ID of the row at POS, or nil."
@@ -550,7 +583,8 @@ agent."
 when it answers."
   (interactive)
   (my/agents--render)
-  (my/agents--git-fetch (my/agents--roots)))
+  (my/agents--git-fetch (my/agents--roots))
+  (run-hooks 'my/agents-refresh-hook))
 
 (defun my/agents--tick ()
   "Refresh the agents buffer while it is shown; stop once it is gone."
@@ -638,12 +672,13 @@ what its agents did."
           (t (user-error "No agent on this line")))))
 
 (defun my/agents-dismiss ()
-  "Drop the row on this line, if it can be: a helper's undelivered report."
+  "Drop the row on this line, if it can be: a helper's undelivered report,
+a worktree."
   (interactive)
   (let ((row (or (get-text-property (point) 'my/agents-row)
                  (user-error "No agent on this line"))))
     (funcall (or (plist-get row :dismiss)
-                 (user-error "Only a helper's report can be dropped")))))
+                 (user-error "Only a helper's report or a worktree can be dropped")))))
 
 (defun my/agents--step (direction)
   "Move to the next row in DIRECTION, 1 or -1, if there is one."

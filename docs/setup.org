@@ -195,6 +195,25 @@ To restore a key on a reinstalled machine: =gpg --import
 /safe/place/secrets-key-work.asc=, then =gpg --edit-key FINGERPRINT=, =trust=,
 =5=, =quit=.
 
+* Worktrees
+:PROPERTIES:
+:CUSTOM_ID: worktrees
+:END:
+
+A worktree opened for an agent has only what git tracks. For a project that
+needs more to run its tests, write =~/.config/agent-worktrees/<project>.sh=, named after
+the project's folder. It runs with bash in each new worktree, before the
+agent, with the project's own folder in =$MAIN_WORKTREE=:
+
+#+begin_src bash
+set -euo pipefail
+cp "$MAIN_WORKTREE/config/local.toml" config/
+npm ci
+#+end_src
+
+When it fails, the agent doesn't start: the terminal shows why. What it
+copies there, the agent can read: no keys.
+
 * Hyprland per machine
 :PROPERTIES:
 :CUSTOM_ID: hyprland-per-machine

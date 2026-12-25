@@ -127,14 +127,14 @@
 <text xml:space="preserve" text-anchor="start" x="20.92" y="-40.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Terminals, the agents list, plan</text>
 <text xml:space="preserve" text-anchor="start" x="10.8" y="-31.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">usage, reviews and the project map</text>
 <text xml:space="preserve" text-anchor="start" x="55.05" y="-22.45" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">inside Emacs</text>
-<text xml:space="preserve" text-anchor="start" x="64.05" y="-14.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">7 modules</text>
+<text xml:space="preserve" text-anchor="start" x="64.05" y="-14.4" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">8 modules</text>
 </a>
 </g>
 </g>
 <!-- emacs&#45;agents&#45;&gt;terminal/zshrc -->
 <g id="edge4" class="edge">
 <title>emacs&#45;agents&#45;&gt;terminal/zshrc</title>
-<g id="a_edge4"><a xlink:title="calls: the command to run (doom/lisp/terminals.el:148)">
+<g id="a_edge4"><a xlink:title="calls: the command to run (doom/lisp/terminals.el:170)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M165.25,-38.55C203.31,-39.74 248.55,-41.16 286.96,-42.36"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="286.52,-44.79 293.59,-42.56 286.67,-39.9 286.52,-44.79"/>
 </a>

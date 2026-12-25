@@ -88,9 +88,11 @@ doesn't offer them.
 | In the agents list | |
 | --- | --- |
 | `RET` | jump to the agent; on a project's heading, magit |
-| `n` `p` `g` `k` | move; refresh; drop a helper's report |
+| `n` `p` `g` `k` | move; refresh; drop a helper's report, or remove a worktree (asks first) |
 | `[WAIT]` `[DONE]` `[FAIL]` `[ RUN]` `[IDLE]` | waits for you (gptel: to approve a tool), finished, failed, working, idle |
 | `CONFIG 3 changed · 2 unpushed` | what is left to review there |
+| `↳ api [ RUN] 2 files · to merge` | an agent in a worktree of the project above; `[ -- ]`: nobody works in it |
+| `⚠ api, docs: app.py` | a file changed in two worktrees |
 | `Claude 5h 34% ↻21:40 · 7d 12%` | each plan's usage, and when the 5-hour window resets |
 
 - The mode line shows each agent's fullest window, `C 34% X 77%`: orange
@@ -101,6 +103,25 @@ doesn't offer them.
   is sent for you.
 - After an Emacs restart, `C-c p p` continues the project's latest
   conversation (Codex: its latest interactive one).
+
+### Several agents on one task
+
+Tell the agent you are talking to (Claude, Codex or pi) to split the task
+between agents. It proposes the parts; once you agree:
+
+| | |
+|---|---|
+| It opens | up to 3 worktrees, each a workspace `project/part` with its agent (`codex`, `pi`, `pi-local`, `claude`) at work; you stay where you are |
+| You follow | in the agents list; `RET` goes to a part's workspace, where you can type to its agent |
+| It merges | each part into your folder, uncommitted, then runs the tests |
+| It closes | a merged part: workspace, folder and branch. Never one with changes not merged, unsaved files or something you left running |
+
+- A part starts from your folder as it is, uncommitted changes included, in
+  `<project>.worktrees/<part>`. Files git ignores aren't there:
+  [a setup script](docs/setup.org#worktrees) can bring them.
+- Codex asks once per project whether to trust it, in the part's terminal.
+- After an Emacs restart the worktrees are still listed, `[ -- ]`; the lead can
+  send their agents back to work.
 
 ### Reviewing an agent's work
 
@@ -142,8 +163,8 @@ report and takes it off the list.
 
 ### Emacs tools for the agents
 
-Claude Code, pi and gptel read the running Emacs through the MCP server
-`emacs`. `eval_elisp` runs only once you type `yes` in `*AI eval*`.
+Claude Code, Codex, pi and gptel read the running Emacs through the MCP
+server `emacs`. `eval_elisp` runs only once you type `yes` in `*AI eval*`.
 
 ## Agent setup
 

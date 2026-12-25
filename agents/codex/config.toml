@@ -30,6 +30,14 @@ default_subagent_reasoning_effort = "low"
 max_concurrent_threads_per_session = 2
 max_depth = 1
 
+# The running Emacs as tools (doom/lisp/emacs-tools.el), as Claude and pi have
+# it. Codex gives a server only a few variables: emacsclient needs the first
+# to find the daemon, the server the second to know which Codex is calling.
+[mcp_servers.emacs]
+command = "~/.local/share/emacs-mcp/emacs-mcp-stdio.sh"
+args = ["--server-id=emacs"]
+env_vars = ["XDG_RUNTIME_DIR", "MY_TERMINAL_BUFFER"]
+
 [permissions.agents]
 extends = ":workspace"
 

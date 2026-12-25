@@ -43,7 +43,7 @@
 <!-- emacs/config&#45;&gt;emacs/alerts -->
 <g id="edge13" class="edge">
 <title>emacs/config&#45;&gt;emacs/alerts</title>
-<g id="a_edge13"><a xlink:title="imports: doom/config.el:142 (doom/config.el:142)">
+<g id="a_edge13"><a xlink:title="imports: doom/config.el:150 (doom/config.el:150)">
 <path fill="none" stroke="#8b949e" stroke-width="0.7" d="M464.46,-721.39C470.14,-717.39 475.29,-712.71 479.45,-707.22 527.23,-644.3 486.27,-608.11 504.45,-531.22 543.16,-367.47 512.02,-297.19 624.7,-172.22 627.43,-169.2 630.46,-166.4 633.69,-163.82"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="0.7" points="634.5,-165.83 638.07,-160.58 632,-162.46 634.5,-165.83"/>
 </a>
@@ -64,7 +64,7 @@
 <!-- emacs/config&#45;&gt;emacs/notes -->
 <g id="edge8" class="edge">
 <title>emacs/config&#45;&gt;emacs/notes</title>
-<g id="a_edge8"><a xlink:title="imports: doom/config.el:157 (doom/config.el:157)">
+<g id="a_edge8"><a xlink:title="imports: doom/config.el:167 (doom/config.el:167)">
 <path fill="none" stroke="#8b949e" stroke-width="0.7" d="M463.76,-719.52C469.44,-715.91 474.78,-711.83 479.45,-707.22 620.08,-568.56 681.8,-326.67 700.02,-240.67"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="0.7" points="702.07,-241.13 701.24,-234.83 697.96,-240.27 702.07,-241.13"/>
 </a>
@@ -101,14 +101,14 @@
 <text xml:space="preserve" text-anchor="start" x="645.62" y="-903.67" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Terminals, the agents list, plan</text>
 <text xml:space="preserve" text-anchor="start" x="635.5" y="-894.67" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">usage, reviews and the project map</text>
 <text xml:space="preserve" text-anchor="start" x="679.75" y="-885.67" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">inside Emacs</text>
-<text xml:space="preserve" text-anchor="start" x="688.75" y="-877.62" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">7 modules</text>
+<text xml:space="preserve" text-anchor="start" x="688.75" y="-877.62" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">8 modules</text>
 </a>
 </g>
 </g>
 <!-- emacs/config&#45;&gt;emacs&#45;agents -->
 <g id="edge5" class="edge">
 <title>emacs/config&#45;&gt;emacs&#45;agents</title>
-<g id="a_edge5"><a xlink:title="imports: doom/config.el:143 (doom/config.el:143)">
+<g id="a_edge5"><a xlink:title="imports: doom/config.el:151 (doom/config.el:151)">
 <path fill="none" stroke="#8b949e" stroke-width="0.7" d="M453.57,-768.83C462.32,-772.81 471.18,-777.01 479.45,-781.22 546.09,-815.18 557.59,-833.2 624.7,-866.22 625.35,-866.54 626,-866.86 626.66,-867.18"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="0.7" points="625.39,-868.9 631.71,-869.58 627.19,-865.11 625.39,-868.9"/>
 </a>
@@ -129,7 +129,7 @@
 <!-- emacs/config&#45;&gt;emacs&#45;llm -->
 <g id="edge6" class="edge">
 <title>emacs/config&#45;&gt;emacs&#45;llm</title>
-<g id="a_edge6"><a xlink:title="imports: doom/config.el:160 (doom/config.el:160)">
+<g id="a_edge6"><a xlink:title="imports: doom/config.el:170 (doom/config.el:170)">
 <path fill="none" stroke="#8b949e" stroke-width="0.7" d="M323.83,-741C290.84,-735.52 254.26,-722.89 233.47,-694.72 156.27,-590.13 155.97,-214.1 233.47,-109.72 249.72,-87.85 275.54,-75.49 301.76,-68.6"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="0.7" points="302.07,-70.69 307.4,-67.22 301.07,-66.61 302.07,-70.69"/>
 </a>

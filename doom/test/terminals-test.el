@@ -73,6 +73,18 @@ project.el remembers it in a list of its own, not in the user's."
     (my/test-in-workspace "main" root
       (should (equal (my/workspace-terminal-name "term-1") "main :: term-1")))))
 
+(ert-deftest my/worktree-names-say-their-repository ()
+  "Everywhere a project's name goes: \"web-ui\" may be any project's."
+  (should (equal (my/worktree-name "/src/app.worktrees/web-ui/") "app/web-ui"))
+  (should (equal (my/worktree-name "/src/app.worktrees/web-ui") "app/web-ui"))
+  (should-not (my/worktree-name "/src/app/"))
+  (should-not (my/worktree-name "/src/app.worktrees/web-ui/lib/"))
+  (should (equal (project-name '(transient . "/src/app.worktrees/web-ui/")) "app/web-ui"))
+  (should (equal (project-name '(transient . "/src/app/")) "app"))
+  (should (equal (my/claude-ide-buffer-name "/src/app.worktrees/web-ui/")
+                 "app/web-ui :: claude-ide"))
+  (should (equal (my/claude-ide-buffer-name "/src/app/" "two") "app :: claude-ide:two")))
+
 (ert-deftest my/free-terminal-name-skips-taken ()
   "An open buffer's name is not taken again."
   (let ((name (lambda (name) (concat "ws :: " name)))

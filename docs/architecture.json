@@ -217,6 +217,11 @@
           "role": "Runs the helpers, stopped with their workspace; delivers their reports, and reviews, into an agent's input; C-c o h starts one for you"
         },
         {
+          "id": "worktrees",
+          "path": "doom/lisp/worktrees.el",
+          "role": "Agents led by an agent, each in a git worktree and workspace; merges their work back"
+        },
+        {
           "id": "review",
           "path": "doom/lisp/agent-review.el",
           "role": "Comments on magit diff lines, sent to an agent as one review"
@@ -314,6 +319,11 @@
           "id": "helper",
           "path": "agents/agent-helper",
           "role": "Hands a task to a helper agent, which Emacs runs"
+        },
+        {
+          "id": "emacs-mcp",
+          "path": "agents/emacs-mcp.sh",
+          "role": "Starts the emacs MCP server for an agent, and says which one calls"
         },
         {
           "id": "statusline",
@@ -511,13 +521,13 @@
       "from": "emacs/config",
       "to": "emacs-agents/terminals",
       "kind": "imports",
-      "evidence": "doom/config.el:143"
+      "evidence": "doom/config.el:151"
     },
     {
       "from": "emacs/config",
       "to": "emacs-llm/llm",
       "kind": "imports",
-      "evidence": "doom/config.el:160"
+      "evidence": "doom/config.el:170"
     },
     {
       "from": "terminal/zshrc",
@@ -530,14 +540,14 @@
       "from": "emacs-agents/terminals",
       "to": "terminal/zshrc",
       "kind": "calls",
-      "evidence": "doom/lisp/terminals.el:148",
+      "evidence": "doom/lisp/terminals.el:170",
       "label": "the command to run"
     },
     {
       "from": "emacs-agents/terminals",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "doom/lisp/terminals.el:370",
+      "evidence": "doom/lisp/terminals.el:393",
       "label": "Claude in a buffer"
     },
     {
@@ -586,7 +596,7 @@
       "from": "agent-clis",
       "to": "emacs-llm/emacs-tools",
       "kind": "calls",
-      "evidence": "doom/lisp/emacs-tools.el:333",
+      "evidence": "doom/lisp/emacs-tools.el:348",
       "label": "MCP tools"
     },
     {
@@ -653,7 +663,7 @@
       "from": "emacs/config",
       "to": "emacs/notes",
       "kind": "imports",
-      "evidence": "doom/config.el:157"
+      "evidence": "doom/config.el:167"
     },
     {
       "from": "emacs-llm/notes-tools",
@@ -666,8 +676,29 @@
       "from": "emacs-llm/emacs-tools",
       "to": "emacs-llm/notes-tools",
       "kind": "imports",
-      "evidence": "doom/lisp/emacs-tools.el:344",
+      "evidence": "doom/lisp/emacs-tools.el:364",
       "label": "notes search, where allowed"
+    },
+    {
+      "from": "emacs-llm/emacs-tools",
+      "to": "emacs-agents/worktrees",
+      "kind": "calls",
+      "evidence": "doom/lisp/emacs-tools.el:351",
+      "label": "the worktree tools"
+    },
+    {
+      "from": "emacs-agents/worktrees",
+      "to": "emacs-agents/helpers",
+      "kind": "calls",
+      "evidence": "doom/lisp/worktrees.el:572",
+      "label": "pastes the report"
+    },
+    {
+      "from": "emacs-agents/worktrees",
+      "to": "emacs-agents/agents",
+      "kind": "data",
+      "evidence": "doom/lisp/worktrees.el:1083",
+      "label": "the worktrees' rows"
     },
     {
       "from": "emacs-agents/review",
@@ -757,7 +788,7 @@
       "from": "emacs/config",
       "to": "emacs/alerts",
       "kind": "imports",
-      "evidence": "doom/config.el:142"
+      "evidence": "doom/config.el:150"
     },
     {
       "from": "emacs-llm/emacs-tools",

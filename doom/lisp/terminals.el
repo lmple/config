@@ -6,8 +6,8 @@
 ;;   terminal's command again (MY_TERMINAL_RUN, below).
 ;; - From inside Claude Code (e.g. `! emacs'): every agent in a terminal took
 ;;   itself for that session's child and turned transcript saving off, and the
-;;   session's messaging token reached every subprocess. Its IDE port passed
-;;   every agent off as that session.
+;;   session's messaging token reached every subprocess. Its IDE port made
+;;   every agent's Emacs tools take it for that session (agents/emacs-mcp.sh).
 ;; Settings like CLAUDE_CODE_DISABLE_* are not markers and stay.
 (dolist (var '("MY_TERMINAL_RUN" "MY_TERMINAL_BUFFER"
                "CLAUDECODE" "CLAUDE_PID" "CLAUDE_EFFORT"
@@ -77,6 +77,25 @@
 ;; when autoloaded inside such a binding.
 (defvar ghostel-buffer-name)
 (defvar ghostel-environment)
+
+(defun my/worktree-name (dir)
+  "Return \"<repo>/<name>\" for DIR, <repo>.worktrees/<name>, else nil.
+The folder alone (\"web-ui\") wouldn't say of which project."
+  (let* ((dir (directory-file-name (expand-file-name dir)))
+         (parent (file-name-nondirectory
+                  (directory-file-name (file-name-directory dir)))))
+    (when (string-match "\\`\\(.+\\)\\.worktrees\\'" parent)
+      (concat (match-string 1 parent) "/" (file-name-nondirectory dir)))))
+
+;; Terminals, workspaces and the agents list go by a project's name: a
+;; worktree's says its repository everywhere
+(with-eval-after-load 'project
+  (cl-defmethod project-name :around (project)
+    (or (my/worktree-name (project-root project))
+        (cl-call-next-method))))
+(with-eval-after-load 'projectile
+  (define-advice projectile-default-project-name (:before-until (root) my/worktree)
+    (my/worktree-name root)))
 
 (defun my/project-terminal-name (name)
   "Return \"<project> :: NAME\", project terminal NAME's buffer, for the
@@ -310,7 +329,8 @@ form as the other project terminals, so the ibuffer Term column shows it."
   ;; Not ":: claude": claude-code-ide kills any buffer already holding the
   ;; name it starts in, and a terminal may hold that one.
   (format "%s :: claude-ide%s"
-          (file-name-nondirectory (directory-file-name directory))
+          (or (my/worktree-name directory)
+              (file-name-nondirectory (directory-file-name directory)))
           (if instance (concat ":" instance) "")))
 
 (use-package! claude-code-ide
