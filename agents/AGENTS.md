@@ -76,6 +76,9 @@ without warning, so the next agent knows only what is already written down:
   how the parts fit in the project's docs (`docs/architecture.org` where
   there is one), one-time setup in `docs/setup.org` where there is one
 - Python: docstrings on public functions
+- A project's instructions for agents go in its `AGENTS.md`, which every agent
+  reads; its `CLAUDE.md` only imports it (`@AGENTS.md`), plus what only Claude
+  needs. A project that has just a `CLAUDE.md` stays so unless I ask
 
 ## Codex subagents
 - In Codex, automatically delegate independent parts of larger coding tasks
