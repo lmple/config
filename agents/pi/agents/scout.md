@@ -1,6 +1,8 @@
 ---
 name: scout
 description: Fast codebase recon that returns compressed context for handoff to other agents
+# As worker.md's: a search doesn't need the orchestrator's model
+model: sonnet
 tools: read, grep, find, ls, bash
 ---
 

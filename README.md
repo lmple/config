@@ -156,7 +156,7 @@ subagents, to spare tokens. Your selected model reviews the result. Say
 |---|---|---|
 | Claude Code | `Explore`, on Sonnet | `implementer`, on Sonnet |
 | Codex, two at once | Luna 6 | Sol 6.2 |
-| pi, not on the local model | `scout` | `worker`, on Sonnet |
+| pi, not on the local model | `scout`, on Sonnet | `worker`, on Sonnet |
 
 ### Helpers that report back
 
