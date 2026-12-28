@@ -3,7 +3,7 @@
 // agents/hooks/secrets-guard.sh, as pi does.
 
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { test } from "node:test";
 import localModel, { LOCAL_PROVIDER, decide as guard, notesHint, memoryHint, usedLocal } from "../extensions/local-model.ts";
@@ -38,6 +38,19 @@ test("secrets: the secrets directory and encrypted files are refused, by every r
     ["fetch_content", { url: `file://${homedir()}/org/secrets/report.pdf` }],
   ] as [string, Record<string, unknown>][]) {
     assert.match(secrets(tool, input, cwd) ?? "", /secrets-guard|encrypted/, `${tool} ${JSON.stringify(input)}`);
+  }
+});
+
+test("secrets: the files every guard refuses", () => {
+  const cases = JSON.parse(readFileSync(new URL("../../test/secret-paths.json", import.meta.url), "utf8"));
+  for (const path of cases.refused) {
+    for (const tool of ["read", "edit", "write", "grep"]) assert.notEqual(secrets(tool, { path }, cwd), undefined, `${tool} ${path}`);
+    // The local model's own rules, but for the notes, which the hook covers
+    if (!path.startsWith("~/org/secrets/")) assert.ok(guard("read", { path }, cwd), path);
+  }
+  for (const path of cases.allowed) {
+    assert.equal(secrets("read", { path }, cwd), undefined, path);
+    assert.equal(guard("read", { path }, cwd), undefined, path);
   }
 });
 

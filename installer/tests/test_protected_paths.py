@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import re
 import tomllib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -47,6 +47,25 @@ def claude_paths() -> set[str]:
     }
     assert CLAUDE_LOGIN in paths and SECRET_NOTES in paths
     return paths
+
+
+def claude_refuses(path: str) -> bool:
+    """Whether a Read deny rule of Claude Code covers PATH, a file under ~."""
+    settings = json.loads((AGENTS / "claude-settings.json").read_text())
+    patterns = [
+        rule.removeprefix("Read(//**/").removesuffix(")")
+        for rule in settings["permissions"]["deny"]
+        if rule.startswith("Read(//**/")
+    ]
+    return any(PurePosixPath(path).match(pattern) for pattern in patterns) or any(
+        path == denied or path.startswith(f"{denied}/") for denied in claude_paths()
+    )
+
+
+def test_claude_refuses_the_files_every_guard_refuses() -> None:
+    cases = json.loads((AGENTS / "test" / "secret-paths.json").read_text())
+    assert [p for p in cases["refused"] if not claude_refuses(p)] == []
+    assert [p for p in cases["allowed"] if claude_refuses(p)] == []
 
 
 def shared_paths() -> set[str]:

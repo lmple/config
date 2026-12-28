@@ -187,8 +187,8 @@ says which one it waits in: it shows when you go there.
   terminal's scrollback, to select and copy.
 - Every `git push`, `gh pr create` and `gh pr merge` asks first. In Claude, so
   does a `git` command that runs another one (`-c alias.x='!…'`, `rebase --exec`).
-  `~/org/secrets`, encrypted files and credentials, the agents' own logins
-  included, are off limits to every agent; so are pi's saved sessions.
+  `~/org/secrets`, encrypted files, `.env` files and credentials, the agents'
+  own logins included, are off limits to every agent; so are pi's saved sessions.
 - Claude's shell commands run in a sandbox, except `git`, `gh`, `emacsclient`
   and `agent-helper`: `/sandbox` shows it and turns it off for a project. On
   Linux it needs `bubblewrap` and `socat`, which `--base` installs.

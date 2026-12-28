@@ -20,10 +20,11 @@ export const DENIED_PATHS = [
   "~/.pi/agent/sessions/", // what the local model was told, as plain text
   "~/.local/share/keyrings/", "/proc/",
 ];
-// Same as my/gptel-tool-denied-regexp: encrypted files. gptel makes one
+// Same as my/gptel-tool-denied-regexp: encrypted files, and .env ones, which
+// hold a project's keys (agents/test/secret-paths.json). gptel makes one
 // exception, ~/org/secrets with the local backend, by decrypting in Emacs;
 // pi has no way to decrypt, so it refuses them all.
-export const DENIED_NAME = /\.(gpg|age)$/;
+export const DENIED_NAME = /\.(gpg|age)$|(^|\/)\.env(\.[^/]*)?$/;
 
 // pi's file tools, and the input key that names their file or directory
 export const FILE_TOOLS = new Set(["read", "ls", "find", "grep", "edit", "write"]);
@@ -75,7 +76,7 @@ export function pathBlock(tool: string, input: Record<string, unknown>, cwd: str
     }
   }
   if (DENIED_NAME.test(path)) {
-    return `${path} is encrypted and off limits.`;
+    return `${path} is encrypted or holds credentials, and is off limits.`;
   }
   // pi's grep runs ripgrep with --hidden, so searching a directory that holds
   // a denied one (~ holds ~/.ssh) would read inside it. find and ls only

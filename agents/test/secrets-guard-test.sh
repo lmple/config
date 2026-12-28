@@ -155,6 +155,24 @@ for variant in gnu bsd; do
   if [[ "$(code "$prefix" "$H" "$H/loop/x")" != 0 ]]; then pass "$variant stops at a symlink loop"; else fail "$variant stops at a symlink loop"; fi
 done
 
+# The files every guard refuses, and those it must not, by each route here
+cases() { jq -r --arg list "$1" '.[$list][]' "$HERE/secret-paths.json"; }
+while IFS= read -r file; do
+  refuses "Read $file" "$(read_file "$file")"
+  refuses "Bash cat $file" "$(bash_command "cat $file")"
+  refuses "a patch to $file" "$(patch "$WORK" "*** Update File: $WORK/${file#"~/"}")"
+done < <(cases refused)
+while IFS= read -r file; do
+  allows "Read $file" "$(read_file "$file")"
+  allows "Bash cat $file" "$(bash_command "cat $file")"
+  allows "a patch to $file" "$(patch "$WORK" "*** Update File: $WORK/${file#"~/"}")"
+done < <(cases allowed)
+refuses 'Bash sourcing a .env file' "$(bash_command 'set -a; . ./.env; env')"
+refuses 'Bash reading .env files by a pattern' "$(bash_command 'cat .env*')"
+refuses 'Grep in .env files by a glob' "$(jq -cn '{tool_name: "Grep", tool_input: {pattern: "KEY", glob: "**/.env*"}}')"
+allows 'Bash with process.env' "$(bash_command 'node -e "console.log(process.env.HOME)"')"
+allows 'Bash in a virtualenv named .env' "$(bash_command '.env/bin/python x.py')"
+
 if ((failures)); then
   printf '%d failed\n' "$failures"
   exit 1

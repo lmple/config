@@ -35,10 +35,13 @@ They hold keys and credentials.  The same as DENIED_PATHS in
 agents/pi/extensions/lib/paths.ts, which gives pi on the local model the
 same rules: installer/tests/test_protected_paths.py fails when they differ.")
 
-(defconst my/gptel-tool-denied-regexp "\\.\\(gpg\\|age\\)\\'"
-  "File names the tools refuse: encrypted files.
+(defconst my/gptel-tool-denied-regexp
+  "\\.\\(gpg\\|age\\)\\'\\|\\(?:\\`\\|/\\)\\.env\\(?:\\.[^/]*\\)?\\'"
+  "File names the tools refuse: encrypted files, and .env ones.
 Emacs decrypts .gpg files as it reads them when gpg-agent has the
-passphrase cached, so the model would get the plaintext.")
+passphrase cached, so the model would get the plaintext.  A .env file
+holds a project's keys.  The same names as the agents' guards refuse:
+agents/test/secret-paths.json.")
 
 (defun my/gptel-local-p ()
   "Non-nil if the current buffer's gptel backend is the local llama-server.

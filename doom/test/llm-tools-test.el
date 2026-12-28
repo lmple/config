@@ -26,6 +26,22 @@
   (dolist (login '("~/.claude/.credentials.json" "~/.codex/auth.json" "~/.pi/agent/auth.json"))
     (should (my/gptel-tool-denied-p (expand-file-name login)))))
 
+(ert-deftest llm-tools-denies-the-files-every-guard-refuses ()
+  "The cases all the guards share, for a chat with a cloud model."
+  (let ((cases (with-temp-buffer
+                 (insert-file-contents
+                  (expand-file-name "../../agents/test/secret-paths.json" my/test-dir))
+                 (json-parse-buffer :object-type 'alist :array-type 'list)))
+        ;; The secrets directory is under `org-directory', here not in ~
+        (path (lambda (file)
+                (if (string-prefix-p "~/org/" file)
+                    (expand-file-name (string-remove-prefix "~/org/" file) org-directory)
+                  (expand-file-name file)))))
+    (dolist (file (alist-get 'refused cases))
+      (should (my/gptel-tool-denied-p (funcall path file))))
+    (dolist (file (alist-get 'allowed cases))
+      (should-not (my/gptel-tool-denied-p (funcall path file))))))
+
 (ert-deftest llm-tools-search-refuses-a-directory-holding-a-denied-one ()
   "rg would read ~/.config/llama-server when asked for ~/.config."
   (my/test-write ".config/server/api-key")
