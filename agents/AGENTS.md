@@ -50,6 +50,22 @@ without warning, so the next agent knows only what is already written down:
   shims in my own code
 - Comments explain *why*, not *what* the code does
 
+## Python
+For new or changed code only: don't refactor untouched code unless asked.
+- Model data with `@dataclass(frozen=True, slots=True)`, not dicts or tuples;
+  `Enum` or `Literal` for fixed choices
+- Model alternatives as a union of dataclasses, handled with `match` ending
+  in `case _: assert_never(x)`
+- Parse external data (JSON, CLI, env, LLM output) into typed objects at the
+  boundary: no raw dicts past it
+- Keep logic in pure functions; do I/O, time and randomness at the edges and
+  pass the results in
+- Prefer functions and modules: a class only for data, real state or a
+  required interface
+- Comprehensions for simple transforms, a plain loop once one needs nested
+  logic
+- No `Any`, `cast` or `# type: ignore` without a comment saying why
+
 ## Verify, per language
 - Python: type hints always; `ruff format`, `ruff check`, `mypy` and
   `pytest` pass; use the project's `.venv` when it has one
