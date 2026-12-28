@@ -160,7 +160,7 @@
 <!-- emacs&#45;agents/helpers&#45;&gt;agents -->
 <g id="edge6" class="edge">
 <title>emacs&#45;agents/helpers&#45;&gt;agents</title>
-<g id="a_edge6"><a xlink:title="calls: runs it as a process (doom/lisp/agent&#45;helpers.el:441)">
+<g id="a_edge6"><a xlink:title="calls: runs it as a process (doom/lisp/agent&#45;helpers.el:486)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M690.43,-712.89C671.39,-735.23 644.7,-762.21 615.45,-778.76 568.8,-805.15 549.68,-792.25 498.45,-808.01 486.63,-811.65 474.21,-815.84 462.17,-820.11"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="461.52,-817.74 455.76,-822.41 463.17,-822.35 461.52,-817.74"/>
 </a>
@@ -183,7 +183,7 @@
 <!-- emacs&#45;agents/worktrees&#45;&gt;emacs&#45;agents/agents -->
 <g id="edge12" class="edge">
 <title>emacs&#45;agents/worktrees&#45;&gt;emacs&#45;agents/agents</title>
-<g id="a_edge12"><a xlink:title="data: the worktrees&#39; rows (doom/lisp/worktrees.el:1141)">
+<g id="a_edge12"><a xlink:title="data: the worktrees&#39; rows (doom/lisp/worktrees.el:1143)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M473.84,-459.27C517.19,-455.9 570.36,-456.7 615.45,-472.01 642,-481.02 667.1,-499.8 686.01,-516.88"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="683.93,-518.29 690.73,-521.25 687.26,-514.7 683.93,-518.29"/>
 </a>
@@ -193,7 +193,7 @@
 <!-- emacs&#45;agents/worktrees&#45;&gt;emacs&#45;agents/helpers -->
 <g id="edge11" class="edge">
 <title>emacs&#45;agents/worktrees&#45;&gt;emacs&#45;agents/helpers</title>
-<g id="a_edge11"><a xlink:title="calls: pastes the report (doom/lisp/worktrees.el:582)">
+<g id="a_edge11"><a xlink:title="calls: pastes the report (doom/lisp/worktrees.el:583)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M473.81,-487.43C528.66,-499.14 594.03,-516.3 615.45,-535.01 636.51,-553.41 624.93,-569.49 640.45,-592.76 649.25,-605.96 660.3,-618.93 671.33,-630.52"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="669.44,-632.09 676.07,-635.4 672.95,-628.67 669.44,-632.09"/>
 </a>
@@ -227,7 +227,7 @@
 <!-- emacs&#45;agents/review&#45;&gt;emacs&#45;agents/agents -->
 <g id="edge13" class="edge">
 <title>emacs&#45;agents/review&#45;&gt;emacs&#45;agents/agents</title>
-<g id="a_edge13"><a xlink:title="calls: the agents in the repo (doom/lisp/agent&#45;review.el:370)">
+<g id="a_edge13"><a xlink:title="calls: the agents in the repo (doom/lisp/agent&#45;review.el:371)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M470.33,-550.25C521.01,-550.55 586.36,-550.95 637.43,-551.26"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="637.16,-553.71 644.17,-551.3 637.19,-548.81 637.16,-553.71"/>
 </a>
@@ -237,7 +237,7 @@
 <!-- emacs&#45;agents/review&#45;&gt;emacs&#45;agents/helpers -->
 <g id="edge14" class="edge">
 <title>emacs&#45;agents/review&#45;&gt;emacs&#45;agents/helpers</title>
-<g id="a_edge14"><a xlink:title="calls: pastes the review (doom/lisp/agent&#45;review.el:423)">
+<g id="a_edge14"><a xlink:title="calls: pastes the review (doom/lisp/agent&#45;review.el:424)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M455.24,-574.46C507.53,-594.29 581.26,-622.27 637.58,-643.63"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="636.51,-645.85 643.92,-646.04 638.24,-641.26 636.51,-645.85"/>
 </a>

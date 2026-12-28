@@ -50,6 +50,7 @@
 (declare-function my/agent-helpers--target-buffer "agent-helpers")
 (declare-function my/agent-helpers-target-state "agent-helpers")
 (declare-function my/agent-helpers-paste "agent-helpers")
+(declare-function my/agent-helpers-tell-draft "agent-helpers")
 (declare-function my/agent-helpers-cut "agent-helpers")
 (defvar my/agent-helpers-max-chars)
 (declare-function my/agent-helpers--attribute "agent-helpers")
@@ -592,7 +593,8 @@ Return `delivered', `busy', `gone' (no lead; says so once), or
                       (plist-get data :name)
                       (abbreviate-file-name (plist-get data :lead_root))))
            'gone)
-          (_ 'busy)))))))
+          (_ (my/agent-helpers-tell-draft (cdr ready))
+             'busy)))))))
 
 (defun my/worktrees--kept-report (dir)
   "Return the file that keeps the last report of the worktree at DIR.

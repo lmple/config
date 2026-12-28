@@ -36,6 +36,7 @@
 (declare-function my/agents--tag "agents")
 (declare-function my/agent-helpers-target-state "agent-helpers")
 (declare-function my/agent-helpers-paste "agent-helpers")
+(declare-function my/agent-helpers-tell-draft "agent-helpers")
 (declare-function my/agent-helpers--attribute "agent-helpers")
 (defvar my/agent-helpers-retry-seconds)
 
@@ -430,7 +431,8 @@ Return `delivered', `busy' or `gone'."
        (message "%s is gone: the review's comments stay pending"
                 (plist-get review :agent))
        'gone)
-      (_ 'busy))))
+      (_ (my/agent-helpers-tell-draft buffer)
+         'busy))))
 
 (defun my/agent-review-deliver ()
   "Deliver every review waiting for its agent, if that agent is free.

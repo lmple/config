@@ -9,7 +9,7 @@
 ;; message, a bracketed paste into its ghostel buffer: Claude in Emacs
 ;; (claude-code-ide) is known by its IDE port, any other agent by its
 ;; terminal's buffer name.  A report waits while its agent works or asks
-;; you something, and while you type to it; one whose agent is gone stays,
+;; you something, and while what you typed to it isn't sent; one whose agent is gone stays,
 ;; flagged in C-c o a, and is never dropped unless you say so.  Emacs
 ;; watches the directory for reports.
 ;; The delivery works for any agent, not only a helper's parent:
@@ -170,6 +170,49 @@ the whole one is.  A helper that failed adds the end of its ERRORS."
               (sent (buffer-local-value 'ghostel--last-send-time buffer)))
     (< (float-time (time-since sent)) my/agent-helpers-typing-seconds)))
 
+(defvar-local my/agent-helpers--draft nil
+  "Non-nil while you typed something in this terminal and haven't sent it.
+`told' once you know that a report waits for it.")
+
+(defconst my/agent-helpers--typing-commands
+  '(ghostel--self-insert ghostel-paste ghostel-yank ghostel-yank-pop
+    ghostel-xterm-paste ghostel--drop)
+  "The commands that put text in a terminal's input.")
+
+(defun my/agent-helpers--draft-after (draft command event state)
+  "Return `my/agent-helpers--draft' once COMMAND has run on EVENT.
+DRAFT is its value before, STATE the agent's.  Deleting all you typed
+still counts as a draft: Emacs doesn't see the agent's input."
+  (cond ((memq command my/agent-helpers--typing-commands)
+         ;; A digit answers an agent's question, with no return
+         (or draft (not (string-prefix-p "waiting" state))))
+        ((eq command 'ghostel-send-C-c) nil)
+        ((and (eq command 'ghostel--send-event) (memq event '(?\r return))) nil)
+        (t draft)))
+
+(defun my/agent-helpers--note-draft ()
+  "Note whether the last command left something unsent in this terminal."
+  (setq my/agent-helpers--draft
+        (my/agent-helpers--draft-after my/agent-helpers--draft this-command
+                                       last-command-event
+                                       (my/agents--claude-buffer-state))))
+
+(defun my/agent-helpers--watch-drafts-h ()
+  "Follow what you type in this terminal."
+  (add-hook 'post-command-hook #'my/agent-helpers--note-draft nil t))
+
+(add-hook 'ghostel-mode-hook #'my/agent-helpers--watch-drafts-h)
+
+(defun my/agent-helpers-tell-draft (buffer)
+  "Say, once, that a message waits for what you typed in terminal BUFFER."
+  (when (and buffer
+             (eq (buffer-local-value 'my/agent-helpers--draft buffer) t)
+             (not (my/agent-helpers--typing-p buffer)))
+    (with-current-buffer buffer
+      (setq my/agent-helpers--draft 'told))
+    (message "A message waits for %s: send what you typed there, or clear it with C-c C-c"
+             (buffer-name buffer))))
+
 (defun my/agent-helpers--buffer-state (buffer)
   "Return (STATE . BUFFER) for the agent in terminal BUFFER, see
 `my/agent-helpers-target-state'."
@@ -177,6 +220,7 @@ the whole one is.  A helper that failed adds the end of its ERRORS."
         ((or (not (member (with-current-buffer buffer
                             (my/agents--claude-buffer-state))
                           '("idle" "done" "error")))
+             (buffer-local-value 'my/agent-helpers--draft buffer)
              (my/agent-helpers--typing-p buffer))
          (cons 'busy buffer))
         (t (cons 'ready buffer))))
@@ -207,8 +251,8 @@ is a shell, which a report pasted and sent would run as a command."
   "Return (STATE . BUFFER) for agent TARGET, a plist by :kind:
 \"emacs\", Claude in Emacs by its IDE :port; \"buffer\", any agent in a
 ghostel :buffer of its own, the buffer or its name.  STATE is `ready' to
-take a message, `busy' (working, asking you something, or you're typing
-to it) or `gone'.  BUFFER is its terminal."
+take a message, `busy' (working, asking you something, or holding what
+you typed and haven't sent) or `gone'.  BUFFER is its terminal."
   (my/agent-helpers--buffer-state (my/agent-helpers--target-buffer target)))
 
 (defun my/agent-helpers--parent (helper)
@@ -287,7 +331,8 @@ time its agent is found gone, says so."
          (message "Helper %s #%s finished, but its agent is gone: C-c o a lists its report"
                   (plist-get helper :agent) id))
        'gone)
-      (_ 'busy))))
+      (_ (my/agent-helpers-tell-draft buffer)
+         'busy))))
 
 (defun my/agent-helpers-deliver ()
   "Deliver every finished helper's report whose agent is ready.

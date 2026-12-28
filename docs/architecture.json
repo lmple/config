@@ -580,7 +580,7 @@
       "from": "emacs-agents/helpers",
       "to": "agents/helper",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-helpers.el:441",
+      "evidence": "doom/lisp/agent-helpers.el:486",
       "label": "runs it as a process"
     },
     {
@@ -702,28 +702,28 @@
       "from": "emacs-agents/worktrees",
       "to": "emacs-agents/helpers",
       "kind": "calls",
-      "evidence": "doom/lisp/worktrees.el:582",
+      "evidence": "doom/lisp/worktrees.el:583",
       "label": "pastes the report"
     },
     {
       "from": "emacs-agents/worktrees",
       "to": "emacs-agents/agents",
       "kind": "data",
-      "evidence": "doom/lisp/worktrees.el:1141",
+      "evidence": "doom/lisp/worktrees.el:1143",
       "label": "the worktrees' rows"
     },
     {
       "from": "emacs-agents/review",
       "to": "emacs-agents/agents",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-review.el:370",
+      "evidence": "doom/lisp/agent-review.el:371",
       "label": "the agents in the repo"
     },
     {
       "from": "emacs-agents/review",
       "to": "emacs-agents/helpers",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-review.el:423",
+      "evidence": "doom/lisp/agent-review.el:424",
       "label": "pastes the review"
     },
     {

@@ -157,7 +157,8 @@ Say `work without subagents` to keep a task with the main agent.
 
 `agent-helper start [--read-only] claude|pi|pi-local|codex "TASK"` hands a
 task to a headless helper; its report comes back into the input of the agent
-that asked. Emacs runs the helpers: `RET` on a helper's row shows its output.
+that asked, once what you typed there is sent or cleared (`C-c C-c`). Emacs
+runs the helpers: `RET` on a helper's row shows its output.
 One you start with `C-c o h` reports to you: `RET` on its row opens the
 report and takes it off the list.
 

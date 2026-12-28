@@ -194,29 +194,29 @@ Where the coding agents live inside Emacs.
   reset time counts as empty, however old the reading.
 - =agent-helpers.el= delivers a helper's report into the input of the agent
   that asked, when it appears in =done/=. The delivery takes any agent as a
-  target, not only a helper's parent: it waits while the agent works or you
-  type to it, then pastes. It also runs the helpers, each as a process of
-  its own ([[file:../doom/lisp/agent-helpers.el::441][agent-helpers.el:441]]), so a helper stops with Emacs.
+  target, not only a helper's parent: it waits while the agent works or while
+  what you typed to it isn't sent, then pastes. It also runs the helpers, each as a process of
+  its own ([[file:../doom/lisp/agent-helpers.el::486][agent-helpers.el:486]]), so a helper stops with Emacs.
   *Invariant*: a report goes to a terminal only while an agent runs there
-  ([[file:../doom/lisp/agent-helpers.el::196][agent-helpers.el:196]]), never into the shell left after it quits.
+  ([[file:../doom/lisp/agent-helpers.el::240][agent-helpers.el:240]]), never into the shell left after it quits.
   =C-c o h= starts one for you: =agent-helper= records it with you as its
   parent and leaves the running to Emacs, which is waiting for the script
   and couldn't answer its =emacsclient=; the report stays in the list, with
   one popup, until you read it.
-  A killed workspace stops its helpers ([[file:../doom/lisp/agent-helpers.el::491][agent-helpers.el:491]]): each runs in a
+  A killed workspace stops its helpers ([[file:../doom/lisp/agent-helpers.el::536][agent-helpers.el:536]]): each runs in a
   process group of its own, so the agent under =agent-helper= stops too.
 - =worktrees.el= lets one agent lead others, each in a git worktree and a
   workspace of its own, through MCP tools. A worktree starts from a commit
   of the lead's uncommitted state, made with a temporary index, so the
   lead's branch and index never change; what it finished is merged with
   =git merge-tree= and applied to the lead's folder, uncommitted
-  ([[file:../doom/lisp/worktrees.el::792][worktrees.el:792]]). What Emacs must remember is in the worktree's own
+  ([[file:../doom/lisp/worktrees.el::794][worktrees.el:794]]). What Emacs must remember is in the worktree's own
   git directory, so it outlives an Emacs restart and goes with the
   worktree. Reports take the helpers' delivery, once the agent's status says it has
   finished. *Invariant*: the tools never ask in Emacs, where the lead would hang,
   and refuse to close what isn't merged, what a merge leaves out (a repository
   inside it, an empty dotfile) or what you still use
-  ([[file:../doom/lisp/worktrees.el::920][worktrees.el:920]]). An agent in a worktree can't open others.
+  ([[file:../doom/lisp/worktrees.el::922][worktrees.el:922]]). An agent in a worktree can't open others.
 - =open-file.el= is how an agent shows you a file: in the workspace of its
   project ([[file:../doom/lisp/open-file.el::79][open-file.el:79]]), over the code, never in the window you
   are in. *Invariant*: a workspace not on screen isn't touched; the file
@@ -224,8 +224,8 @@ Where the coding agents live inside Emacs.
   open it in whichever workspace is on screen.
 - =agent-review.el= turns comments on magit diff lines into one =<review>=
   message to an agent working in the repository, picked from the agents list
-  ([[file:../doom/lisp/agent-review.el::370][agent-review.el:370]]) and reached through the helpers' delivery
-  ([[file:../doom/lisp/agent-review.el::423][agent-review.el:423]]). Pending comments live in the repository's git
+  ([[file:../doom/lisp/agent-review.el::371][agent-review.el:371]]) and reached through the helpers' delivery
+  ([[file:../doom/lisp/agent-review.el::424][agent-review.el:424]]). Pending comments live in the repository's git
   directory, so a crash keeps them and the repo's changes never include
   them; a comment shows only while its line still says the same.
 - =forge-gh.el= gives Forge (magit's pull requests and issues) gh's login

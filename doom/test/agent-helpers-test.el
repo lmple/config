@@ -155,6 +155,54 @@ are sent to (lisp/agent-review.el)."
       (should (eq (car (my/agent-helpers-target-state target)) 'gone))))
   (should-error (my/agent-helpers-target-state '(:kind "carrier-pigeon"))))
 
+(ert-deftest my/agent-helpers-draft-after ()
+  "What the last command leaves in the agent's input."
+  (pcase-dolist (`(,draft ,command ,event ,state ,after)
+                 '((nil ghostel--self-insert ?a "idle" t)
+                   (nil ghostel--self-insert ?a "working" t)
+                   (nil ghostel-yank ?\C-y "done" t)
+                   (nil ghostel-paste nil "idle" t)
+                   ;; An answer to its question, taken without a return
+                   (nil ghostel--self-insert ?1 "waiting: permission" nil)
+                   (t ghostel--self-insert ?1 "waiting" t)
+                   ;; Sent, or cleared
+                   (t ghostel--send-event ?\r "idle" nil)
+                   (t ghostel--send-event return "idle" nil)
+                   (t ghostel-send-C-c ?\C-c "idle" nil)
+                   ;; A new line in it, moving in it, looking elsewhere
+                   (t ghostel--send-event S-return "idle" t)
+                   (t ghostel--send-event left "idle" t)
+                   (nil ghostel--send-event left "idle" nil)
+                   (t other-window ?o "idle" t)))
+    (should (eq (my/agent-helpers--draft-after draft command event state) after))))
+
+(ert-deftest my/agent-helpers-waits-for-what-you-typed ()
+  "Minutes later too, until you send it; and it says so once."
+  (my/test-with-helpers
+   (my/test-helper "done" "aa1111" :out "found 2\n" :status "0\n")
+   (my/test-with-ide-buffer "idle"
+     (let (pasted said)
+       (cl-letf (((symbol-function 'my/agent-helpers--paste)
+                  (lambda (&rest args) (push args pasted)))
+                 ((symbol-function 'message)
+                  (lambda (format &rest args) (push (apply #'format format args) said))))
+         (with-current-buffer buffer
+           (setq-local ghostel--last-send-time (time-subtract nil 600))
+           (let ((this-command 'ghostel--self-insert) (last-command-event ?a))
+             (my/agent-helpers--note-draft)))
+         (dotimes (_ 2)
+           (my/agent-helpers-deliver)
+           (cancel-timer my/agent-helpers--timer)
+           (setq my/agent-helpers--timer nil))
+         (should-not pasted)
+         (should (= (length said) 1))
+         (should (string-match-p "config :: claude-ide" (car said)))
+         (with-current-buffer buffer
+           (let ((this-command 'ghostel--send-event) (last-command-event ?\r))
+             (my/agent-helpers--note-draft)))
+         (my/agent-helpers-deliver)
+         (should (= (length pasted) 1)))))))
+
 (defmacro my/test-with-terminal (name app &rest body)
   "Run BODY with `buffer', terminal NAME where APP reports, nil for none."
   (declare (indent 2))
