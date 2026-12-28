@@ -32,6 +32,18 @@ reporting a task done. While working, run the narrowest one:
   `mypy --strict bootstrap.py installer`
 - The architecture model: `python3 agents/skills/document-project/render.py check docs/architecture.json`
 
+# Elisp
+Apply these rules to new or changed code only. Don't refactor untouched
+functions unless asked.
+- Keep functions under about 15 lines, with a docstring giving inputs, output
+  and side effects. 15 lines is a guide: don't split a function if the pieces
+  make no sense on their own
+- Pure functions for logic, thin interactive commands for buffer effects
+- Use `thread-last`, `seq-*`, `pcase` and `cl-defstruct`; avoid `cadr` chains
+  and raw `push`/`nreverse`
+- Write a macro only if a function can't do the job
+- `lexical-binding: t` everywhere, no byte-compiler warnings
+
 # Gotchas
 - `emacs` in the shell is oh-my-zsh's emacsclient alias: batch runs need
   `/usr/bin/emacs`
