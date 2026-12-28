@@ -102,7 +102,11 @@ function gitReads([subcommand, ...args]: string[]): boolean {
 			(lists || options.length === args.length)
 		);
 	}
-	if (subcommand === "remote") return args.length === 0 || /^(-v|--verbose|show|get-url)$/.test(args[0]);
+	if (subcommand === "remote") {
+		// -v can come before any of its commands, those that change it too
+		const [action] = args.filter((a) => !/^(-v|--verbose)$/.test(a));
+		return action === undefined || action === "show" || action === "get-url";
+	}
 	return true;
 }
 

@@ -158,7 +158,7 @@ test("plan mode: every command of a line only reads", async () => {
     "ls -la", "cat a.txt | head -n 5", "git log --oneline && git status", "rg 'a|b; c' src", "find . -name '*.ts' -type f",
     "sed -n '1,20p' a.txt", "sed -n '/^a/,/^b/p' a.txt", "sed -n 's/x/y/p' a.txt", "awk '{print $1}' a.txt", "env", "env | sort",
     "curl -fsSL https://example.org", "curl -H 'Accept: text/html' https://example.org", "git branch -a", "git branch --contains HEAD",
-    "git remote -v", "git show stash@{0}", "sort -u a.txt | uniq -c", "ls # it's a comment", "wget -O - https://example.org",
+    "git remote -v", "git remote -v show origin", "git remote get-url origin", "git show stash@{0}", "sort -u a.txt | uniq -c", "ls # it's a comment", "wget -O - https://example.org",
   ]) {
     assert.equal(isSafeCommand(command), true, command);
   }
@@ -168,7 +168,7 @@ test("plan mode: every command of a line only reads", async () => {
     "rg --pre ./x a", "sort -o a.txt a.txt", "env make", "env FOO=1 make", "awk 'BEGIN{system(\"make\")}'", "awk '{print | \"sh\"}' a", "awk -f x.awk a",
     "sed -n '1e make' a", "sed -n 'w out' a", "sed -n -i p a", "sed -n 's/x/y/w out' a",
     "curl -X POST https://example.org", "curl -d @a https://example.org", "curl -fsSLo a https://example.org", "curl https://example.org --output a",
-    "git diff --output=a", "git branch new", "git branch -m new", "git remote add x y", "npm audit fix", "uniq a b", "tree -o a",
+    "git diff --output=a", "git branch new", "git branch -m new", "git remote add x y", "git remote -v remove origin", "git remote --verbose set-url origin x", "git remote -v -v rename a b", "npm audit fix", "uniq a b", "tree -o a",
     "wget -O - --post-file=a https://example.org",
   ]) {
     assert.equal(isSafeCommand(command), false, command);
