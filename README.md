@@ -179,7 +179,7 @@ says which one it waits in: it shows when you go there.
 | `HANDOFF.md`, in a project | the agents' notes on the task in progress, for the next agent; git ignores it |
 | `agents/claude-settings.json` | Claude Code's settings; it writes there too: check `git diff` |
 | `agents/codex/config.toml` | Codex's, merged into `~/.codex/config.toml`: `./bootstrap.py --links` |
-| `agents/codex/rules/push.rules` | Codex asks before `git push`, `gh pr create`, `gh pr merge` |
+| `agents/codex/rules/push.rules` | Codex asks before `git push`, `gh pr create`, `gh pr merge`; its hook refuses them in any other form |
 | `agents/subagents/` | `implementer`, on Sonnet, for small specified tasks |
 | `agents/statusline.sh` | Claude's status line: context used, plan usage |
 

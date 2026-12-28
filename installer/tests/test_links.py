@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import stat
 from collections.abc import Sequence
 from dataclasses import replace
@@ -167,6 +168,11 @@ def test_a_fresh_home_gets_everything(tmp_path: Path) -> None:
         (REPO / "agents/pi/settings.json").read_text()
     )
     assert (home / ".codex/config.toml").exists()
+    # Every hook Codex is told to run is there
+    for hook in re.findall(
+        r"/\.codex/(hooks/[\w.-]+)", (REPO / "agents/codex/hooks.json").read_text()
+    ):
+        assert (home / ".codex" / hook).exists(), hook
     assert (home / ".codex/rules/push.rules").resolve() == (
         REPO / "agents/codex/rules/push.rules"
     )

@@ -10,6 +10,10 @@
 # alias, a pager, `rebase --exec`...): git runs outside Claude's sandbox
 # (excludedCommands in agents/claude-settings.json), and so would that one.
 #
+# Codex refuses an "ask" from a hook. There, as `push-guard.sh codex`, it
+# leaves asking to Codex's own rules, which match a command by its first words
+# only, and refuses a push or PR in any form they wouldn't see.
+#
 # It still reads text, so a push hidden behind a script gets through, and so
 # does a command named in the config of a repository git is sent to with -C:
 # it stops mistakes, not a determined attempt.
@@ -72,6 +76,20 @@ git_runs_p() {
   return 1
 }
 
+# Whether COMMAND is a push or PR and nothing else, its arguments plain words
+# or plainly quoted: what Codex's rules see as such
+bare_push_p() {
+  local argument="([[:alnum:]_./:@%+,=~^#-]|'[^']*'|\"[^\"\$\`\\]*\")+"
+  local bare="^(git push|gh pr (create|merge))( +$argument)*[[:space:]]*$"
+  [[ "$1" =~ $bare ]]
+}
+
+# Exit code 2 refuses the call; Codex gets stderr as the reason
+refuse() {
+  printf 'push-guard: %s\n' "$1" >&2
+  exit 2
+}
+
 ask() {
   jq --null-input --arg reason "push-guard: $1" '{hookSpecificOutput: {
     hookEventName: "PreToolUse",
@@ -80,7 +98,12 @@ ask() {
   }}'
 }
 
-if grep --extended-regexp --quiet -e "$PUSH" -e "$PR" <<<"$command"; then
+if [[ "${1:-}" == codex ]]; then
+  if grep --extended-regexp --quiet -e "$PUSH" -e "$PR" <<<"$command" && ! bare_push_p "$command"; then
+    # shellcheck disable=SC2016 # code marks, not substitutions
+    refuse 'the user approves every push and PR, and is asked only for a plain one: run `git push`, `gh pr create` or `gh pr merge` as a command of its own, from the repository, with no option before the subcommand, no variable and no redirection. If this only mentions one, write the text to a file first.'
+  fi
+elif grep --extended-regexp --quiet -e "$PUSH" -e "$PR" <<<"$command"; then
   ask "every git push, and opening or merging a PR, needs your approval"
 elif git_runs_p "$command"; then
   ask "this git command has git run another one, outside the sandbox"

@@ -322,7 +322,9 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 - Codex's sandbox has the network on, for gh, git and Godot (its window's
   Wayland socket and its co-op tests' localhost go through the same switch),
   and Godot's folders are writable. Since a hook can't ask, an approval rule
-  stops pushes and PRs instead (=codex/rules/push.rules=). *Pitfall*: SSH
+  stops pushes and PRs instead (=codex/rules/push.rules=). It matches a
+  command's first words only, so the push-guard hook refuses the other forms,
+  such as =git -C dir push=. *Pitfall*: SSH
   can't run in the sandbox, which shows root's =/etc/ssh= files under another
   owner, so Codex's git rewrites SSH remotes to HTTPS and takes gh's login
   through =GIT_CONFIG_*= variables; an =https://= remote still goes to SSH

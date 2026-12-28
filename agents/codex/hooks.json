@@ -9,6 +9,15 @@
             "command": "\"$HOME\"/.codex/hooks/secrets-guard.sh"
           }
         ]
+      },
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME\"/.codex/hooks/push-guard.sh codex"
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [

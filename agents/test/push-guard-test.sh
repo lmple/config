@@ -95,4 +95,39 @@ else
   fail "other tools pass"
 fi
 
+# Codex refuses an "ask" from a hook: there the hook leaves a push its own
+# rules see (codex/rules/push.rules) to them, and refuses any other form
+codex_status() {
+  local code=0
+  jq --null-input --arg c "$1" '{tool_name: "Bash", tool_input: {command: $c}}' |
+    "$HOOK" codex >/dev/null 2>&1 || code=$?
+  printf '%s' "$code"
+}
+codex_refuses() {
+  if [[ "$(codex_status "$1")" == 2 ]]; then pass "codex refuses: $1"; else fail "codex refuses: $1"; fi
+}
+codex_leaves() {
+  if [[ "$(codex_status "$1")" == 0 ]]; then pass "codex leaves: $1"; else fail "codex leaves: $1"; fi
+}
+codex_leaves 'git push'
+codex_leaves 'git push -u origin main'
+codex_leaves 'gh pr create --title "Fix it" --body '"'two
+lines'"
+codex_leaves 'gh pr merge 3 --squash'
+codex_leaves 'git status'
+codex_leaves 'gh pr view 3'
+codex_leaves "git -c alias.x='!id' x" # stays in Codex's sandbox
+codex_refuses 'git -C /home/me/repo push'
+codex_refuses 'git -c a.b=c push'
+codex_refuses 'gh -R me/repo pr create'
+codex_refuses 'gh pr -R me/repo create'
+codex_refuses 'rtk git push'
+codex_refuses 'cd /x && git push'
+codex_refuses 'git push 2>&1 | tail'
+codex_refuses 'FOO=1 git push'
+codex_refuses 'bash -c "git push"'
+# shellcheck disable=SC2016 # the command as written
+codex_refuses 'git push origin "$(cat branch)"'
+codex_refuses $'git push\ngit status'
+
 if ((failures == 0)); then echo "all passed"; else exit 1; fi
