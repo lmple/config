@@ -101,16 +101,22 @@ For new or changed code only: don't refactor untouched code unless asked.
   reads; its `CLAUDE.md` only imports it (`@AGENTS.md`), plus what only Claude
   needs. A project that has just a `CLAUDE.md` stays so unless I ask
 
-## Codex subagents
-- In Codex, automatically delegate independent parts of larger coding tasks
-  to native subagents when that saves work. Keep small tasks, design, hard
-  debugging, integration and final verification with the main agent.
-- Use gpt-6.2-sol at low effort for bounded implementation, refactoring
-  and tests. Use gpt-6-luna at high effort for focused searches, simple
-  edits and documentation.
-- Give each subagent a fresh context, a self-contained task and exclusive
-  ownership of any files it may edit. Ask for a short report with checks run.
-  Review the diff. Subagents must not delegate further.
+## Subagents
+- When you have subagents, use them without asking to spare tokens, for work
+  that reads a lot and needs a short answer: a search across many files, long
+  logs or test output, a survey of documentation. What they read stays out of
+  your context, which is sent again at every step
+- Independent, fully specified parts of a larger coding task too
+- Not for what takes you a few calls: a subagent starts from nothing and has
+  to read its way in. Keep design, hard debugging, integration and final
+  verification yourself
+- Give each a self-contained task, the cheapest model that can do it, and
+  files of its own if it edits any. Ask for a short report: conclusions with
+  `file:line`, checks run, no file dumps
+- Don't redo its search; do review its diff. Subagents don't delegate further
+- In Codex: gpt-6.2-sol at low effort for bounded implementation, refactoring
+  and tests; gpt-6-luna at high effort for focused searches, simple edits and
+  documentation
 
 ## Helpers
 - `agent-helper start [--read-only] claude|pi|pi-local|codex "TASK"` hands TASK

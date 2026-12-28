@@ -21,6 +21,9 @@ alone. Prefer one piece of code over many tool calls when a step takes many
 related calls (the same change across files, a search to filter, commands
 that can run in parallel), and return only what you need to read.
 
+Hand a wide search to the `Explore` subagent, and other work that reads a lot
+to `general-purpose`, both with `model: "sonnet"`.
+
 Hand a task to the `implementer` subagent (Sonnet) when it is small and fully
 specified: the files, the change, how to verify it. Keep design, debugging
 and anything ambiguous here. Delegate only when doing the work costs more
