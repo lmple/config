@@ -187,6 +187,30 @@ skip such files all the same."
    ;; And it recovers
    (should (= (my/test-update) 3))))
 
+(ert-deftest notes-embed-request-is-whole-before-url-loads ()
+  "The first request is a POST with the key and the texts, url loaded or not."
+  ;; In an Emacs of its own: in this one, gptel has loaded url
+  (let ((form
+         `(progn
+            (defmacro after! (&rest _))
+            (defvar org-directory ,org-directory)
+            (load ,(expand-file-name "../lisp/notes-search.el" my/test-dir) nil t)
+            (defalias 'my/gptel-llama-key (lambda () "KEY"))
+            (when (featurep 'url-vars) (error "url is loaded: nothing tested"))
+            (defalias 'url-retrieve
+              (lambda (&rest _)
+                (require 'url-vars)
+                (princ (format "%s|%s|%s" url-request-method
+                               (alist-get "Authorization" url-request-extra-headers
+                                          nil nil #'equal)
+                               url-request-data))))
+            (my/notes--embed-request '("hello") #'ignore))))
+    (with-temp-buffer
+      (call-process (expand-file-name invocation-name invocation-directory)
+                    nil t nil "-Q" "--batch" "--eval" (prin1-to-string form))
+      (should (equal (buffer-string)
+                     "POST|Bearer KEY|{\"input\":[\"hello\"]}")))))
+
 (ert-deftest notes-format-for-the-model ()
   (let ((text (my/notes-format '((0.8 "/n/a.org" 3 "Work / Lean" "Proving\nthings")))))
     (should (equal text "/n/a.org:3: Work / Lean — Proving things (score 0.80)")))

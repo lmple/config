@@ -14,6 +14,11 @@
 
 (require 'sqlite)                       ; with-sqlite-transaction
 (declare-function org-fold-show-context "org-fold")
+;; Declared special so the `let' in `my/notes--embed-request' binds them for
+;; url.el, even when url-vars isn't loaded yet
+(defvar url-request-method)
+(defvar url-request-extra-headers)
+(defvar url-request-data)
 
 (defconst my/notes-embed-host "127.0.0.1:9092"
   "Where the llama-embed service listens, as in llama/llama-embed.service.")
