@@ -143,7 +143,8 @@ one file per topic from =doom/lisp/= with =my/load!=.
   notes stay on their machine; only the code is shared. =org-backup.sh=,
   run hourly by a systemd timer ([[file:../installer/links.py::123][links.py:123]] links it), commits
   =~/org= and pushes it to its own remote. *Invariant*: it only ever
-  touches =~/org='s own repository, never one around it, and a failure
+  touches =~/org='s own repository, never one around it, pushes nothing
+  unencrypted from =~/org/secrets=, and a failure
   reaches the desktop, since a silent backup failure is the one that loses
   notes.
 - Firefox's bookmarks capture into the notes through org-protocol:

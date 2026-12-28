@@ -255,7 +255,8 @@ org-roam notes under `~/org/roam`. [Setup](docs/setup.org#second-brain).
 
 - gptel remembers facts across chats in `~/org/memory.org`, yours to edit;
   past 6000 characters it stops until you prune it.
-- `org-backup` pushes `~/org` hourly; a failure notifies.
+- `org-backup` pushes `~/org` hourly; a failure notifies, and so does an
+  unencrypted file in `~/org/secrets`, which it leaves out.
 - At work, `(setq my/notes-mcp-search t)` in `doom/extra_config.el` lets
   Claude Code and pi search the notes.
 

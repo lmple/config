@@ -23,14 +23,34 @@ trap 'alert "failed at line $LINENO (exit $?); journalctl --user --unit org-back
 
 # ORG_DIR's own repository only: one around it (a dotfiles repo in ~, say)
 # must not take the notes. Not being one is the opt-out, not an error.
-if [[ ! -d "$ORG_DIR" ]] ||
-  [[ "$(git -C "$ORG_DIR" rev-parse --show-toplevel 2>/dev/null || true)" != "$(realpath "$ORG_DIR")" ]]; then
+if [[ ! -e "$ORG_DIR/.git" ]]; then
   log "$ORG_DIR is not a git repository: nothing to back up"
   exit 0
 fi
 
 cd "$ORG_DIR"
+# One git can't read is an error: git fails, or finds the one around it
+top="$(git rev-parse --show-toplevel 2>&1 || true)"
+if [[ "$top" != "$(pwd -P)" ]]; then
+  trap - ERR
+  alert "$ORG_DIR/.git is broken, git says: $top"
+  exit 1
+fi
+
 git add --all
+# What is in secrets/ must be encrypted (doom/lisp/secrets.el). A file that
+# isn't stays out of the commit; the rest is backed up before this fails.
+# Through a file: git failing to list them must stop this, not look like none
+listed="$(mktemp)"
+trap 'rm -f "$listed"' EXIT
+git ls-files -z -- secrets ':(exclude,glob)secrets/**/*.gpg' >"$listed"
+plain=()
+while IFS= read -r -d '' file; do
+  plain+=("$file")
+done <"$listed"
+if ((${#plain[@]})); then
+  git --literal-pathspecs reset --quiet -- "${plain[@]}"
+fi
 if git diff --cached --quiet; then
   log 'nothing changed'
 else
@@ -47,3 +67,9 @@ if ! output="$(git push --quiet 2>&1)"; then
   exit 1
 fi
 log 'pushed'
+
+if ((${#plain[@]})); then
+  trap - ERR
+  alert "not encrypted, so not backed up: ${plain[*]}"
+  exit 1
+fi

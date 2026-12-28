@@ -105,4 +105,54 @@ rm "$TMP/org/.git/index.lock"
 check 'git fails: exits non-zero' test "$status" -ne 0
 check 'git fails: notified' grep --quiet 'failed at line' "$TMP/notified"
 
+# A repository git can't read isn't an opt-out
+rm -f "$TMP/notified"
+mkdir -p "$TMP/broken/.git"
+backup "$TMP/broken"
+check 'broken repository: exits non-zero' test "$status" -ne 0
+check 'broken repository: notified, once' test "$(grep --count 'Notes backup failed' "$TMP/notified")" -eq 1
+rm -f "$TMP/notified"
+mkdir -p "$TMP/outer/broken/.git"
+backup "$TMP/outer/broken"
+check 'broken, inside another one: exits non-zero' test "$status" -ne 0
+check 'broken, inside another one: notified' grep --quiet 'broken' "$TMP/notified"
+check 'broken, inside another one: that one gets nothing' test "$(git -C "$TMP/outer" rev-list --count --all)" -eq 0
+
+# An unencrypted file among the secrets stays here; the rest is backed up
+rm -f "$TMP/notified"
+mkdir -p "$TMP/org/secrets/sub"
+echo cipher >"$TMP/org/secrets/ok.org.gpg"
+echo cipher >"$TMP/org/secrets/sub/deep.org.gpg"
+echo plain >"$TMP/org/secrets/oops one.org"
+echo plain >"$TMP/org/secrets/sub/oops.org"
+echo '* fifth' >>"$TMP/org/today.org"
+backup "$TMP/org"
+in_remote() { git -C "$TMP/remote.git" cat-file -e "main:$1" 2>/dev/null; }
+not_in_remote() { ! in_remote "$1"; }
+check 'plain secret: exits 1' test "$status" -eq 1
+check 'plain secret: notified by name' grep --quiet 'secrets/oops one.org' "$TMP/notified"
+check 'plain secret: not pushed' not_in_remote 'secrets/oops one.org'
+check 'plain secret, deeper: not pushed' not_in_remote 'secrets/sub/oops.org'
+check 'plain secret: encrypted ones pushed' in_remote 'secrets/ok.org.gpg'
+check 'plain secret: encrypted, deeper, pushed' in_remote 'secrets/sub/deep.org.gpg'
+check 'plain secret: the rest pushed' test "$(git -C "$TMP/remote.git" show main:today.org | tail -n 1)" = '* fifth'
+
+# When git can't list them, nothing goes out
+mkdir "$TMP/no-list"
+cat >"$TMP/no-list/git" <<EOF
+#!/usr/bin/env bash
+[[ "\$1" != ls-files ]] || exit 1
+exec "$(command -v git)" "\$@"
+EOF
+chmod +x "$TMP/no-list/git"
+before="$(git -C "$TMP/remote.git" rev-parse main)"
+echo '* sixth' >>"$TMP/org/today.org"
+PATH="$TMP/no-list:$PATH" backup "$TMP/org"
+check 'secrets not listed: exits non-zero' test "$status" -ne 0
+check 'secrets not listed: nothing pushed' test "$(git -C "$TMP/remote.git" rev-parse main)" = "$before"
+
+rm "$TMP/org/secrets/oops one.org" "$TMP/org/secrets/sub/oops.org"
+backup "$TMP/org"
+check 'plain secret gone: exits 0' test "$status" -eq 0
+
 if ((failures == 0)); then echo "all passed"; else exit 1; fi
