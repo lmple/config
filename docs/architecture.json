@@ -709,7 +709,7 @@
       "from": "emacs-agents/worktrees",
       "to": "emacs-agents/agents",
       "kind": "data",
-      "evidence": "doom/lisp/worktrees.el:1121",
+      "evidence": "doom/lisp/worktrees.el:1141",
       "label": "the worktrees' rows"
     },
     {

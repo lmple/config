@@ -389,6 +389,32 @@ folder of its worktrees."
       (should-not (buffer-live-p shell))
       (should-not (file-exists-p dir)))))
 
+(ert-deftest my/worktrees-close-keeps-what-a-merge-leaves-out ()
+  "A repository made inside it, an empty dotfile: closing would lose them."
+  (my/test-with-project
+    (my/test-state (my/test-open "part") 'done)
+    (let ((dir (concat trees "part/"))
+          (close (lambda () (my/worktrees-close "part" my/test-caller))))
+      (make-directory (concat dir "inner"))
+      (my/test-git (concat dir "inner") "init" "--quiet")
+      (my/test-write dir "inner/x" "x")
+      (my/test-write dir ".github/.gitkeep" "")
+      (let ((said (my/test-error close)))
+        (should (string-search "inner/" said))
+        (should (string-search ".github/.gitkeep" said)))
+      (should (file-exists-p (concat dir "inner/x")))
+      ;; From the list, you are told what goes
+      (cl-letf (((symbol-function 'yes-or-no-p)
+                 (lambda (prompt)
+                   (should (string-search "LOSE" prompt))
+                   (should (string-search "inner/" prompt))
+                   nil)))
+        (my/worktrees--dismiss dir))
+      (delete-directory (concat dir "inner") t)
+      (delete-directory (concat dir ".github") t)
+      (funcall close)
+      (should-not (file-exists-p dir)))))
+
 (ert-deftest my/worktrees-merge-leaves-conflicts-marked ()
   (my/test-with-project
     (let ((agent (my/test-open "part")))

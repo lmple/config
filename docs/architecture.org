@@ -214,8 +214,9 @@ Where the coding agents live inside Emacs.
   git directory, so it outlives an Emacs restart and goes with the
   worktree. Reports take the helpers' delivery, once the agent's status says it has
   finished. *Invariant*: the tools never ask in Emacs, where the lead would hang,
-  and refuse to close what isn't merged or what you still use
-  ([[file:../doom/lisp/worktrees.el::908][worktrees.el:908]]). An agent in a worktree can't open others.
+  and refuse to close what isn't merged, what a merge leaves out (a repository
+  inside it, an empty dotfile) or what you still use
+  ([[file:../doom/lisp/worktrees.el::920][worktrees.el:920]]). An agent in a worktree can't open others.
 - =open-file.el= is how an agent shows you a file: in the workspace of its
   project ([[file:../doom/lisp/open-file.el::79][open-file.el:79]]), over the code, never in the window you
   are in. *Invariant*: a workspace not on screen isn't touched; the file

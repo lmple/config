@@ -183,7 +183,7 @@
 <!-- emacs&#45;agents/worktrees&#45;&gt;emacs&#45;agents/agents -->
 <g id="edge12" class="edge">
 <title>emacs&#45;agents/worktrees&#45;&gt;emacs&#45;agents/agents</title>
-<g id="a_edge12"><a xlink:title="data: the worktrees&#39; rows (doom/lisp/worktrees.el:1121)">
+<g id="a_edge12"><a xlink:title="data: the worktrees&#39; rows (doom/lisp/worktrees.el:1141)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M473.84,-459.27C517.19,-455.9 570.36,-456.7 615.45,-472.01 642,-481.02 667.1,-499.8 686.01,-516.88"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="683.93,-518.29 690.73,-521.25 687.26,-514.7 683.93,-518.29"/>
 </a>

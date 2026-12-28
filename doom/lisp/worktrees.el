@@ -868,6 +868,18 @@ MCP Parameters:
   (not (equal (my/worktrees--tree dir (or (plist-get data :merged) (plist-get data :base)))
               (my/worktrees--tree dir (my/worktrees--snapshot dir)))))
 
+(defun my/worktrees--left-out (dir)
+  "Return the files of the worktree at DIR that a merge leaves out.
+Those `my/worktrees--stray-p' takes for no one's work, the report aside.
+With its agent stopped no sandbox left them, so closing asks first."
+  (seq-filter (lambda (file)
+                (and (not (equal file my/worktrees-report))
+                     (file-exists-p (expand-file-name file dir))
+                     (my/worktrees--stray-p dir file)))
+              (split-string (my/worktrees--git dir "ls-files" "--others"
+                                               "--exclude-standard" "-z")
+                            "\0" t)))
+
 (defun my/worktrees--buffers (dir)
   "Return the buffers visiting files in DIR."
   (seq-filter (lambda (buffer)
@@ -908,7 +920,7 @@ The one of the agent in DATA aside."
 (defun my/worktrees-close (name &optional caller)
   "Close worktree NAME once merged: its agent, workspace, folder, branch.
 Refused while it holds changes you haven't merged, the user's included, or
-while the user runs something there.
+files a merge leaves out, or while the user runs something there.
 
 MCP Parameters:
   name - the worktree's name
@@ -925,6 +937,9 @@ MCP Parameters:
              (string-join terminals ", ")))
     (when (my/worktrees--unmerged-p dir data)
       (error "%s holds changes made since you merged, or never merged: merge_worktree first.  To give them up, ask the user, who can remove it from the agents list" name))
+    (when-let* ((files (my/worktrees--left-out dir)))
+      (error "%s holds what merge_worktree leaves out, a repository of its own or an empty dotfile: %s.  Copy to your folder what you need, delete it there, then close"
+             name (string-join files ", ")))
     (my/worktrees--remove dir data)
     (format "Closed %s." name)))
 
@@ -1047,12 +1062,17 @@ holds changes, and its branch stays."
   (let* ((data (my/worktrees--data dir))
          (name (file-name-nondirectory (directory-file-name dir)))
          (unmerged (and data (my/worktrees--unmerged-p dir data)))
+         (left-out (and data (my/worktrees--left-out dir)))
          (in-use (and data (my/worktrees--in-use dir data))))
     (when (yes-or-no-p
            (concat
             (when in-use
               (format "Something runs in %s. " (string-join in-use ", ")))
-            (cond (unmerged (format "Remove worktree %s and LOSE its unmerged changes? " name))
+            (when left-out
+              (format "Merging left out %s. " (string-join left-out ", ")))
+            (cond (left-out (format "Remove worktree %s and LOSE that%s? " name
+                                    (if unmerged ", and its unmerged changes" "")))
+                  (unmerged (format "Remove worktree %s and LOSE its unmerged changes? " name))
                   (data (format "Remove worktree %s, all merged? " name))
                   (t (format "Remove worktree %s (its branch stays)? " name)))))
       (if data
