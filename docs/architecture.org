@@ -70,7 +70,7 @@ One palette (=theme/palettes/*.toml=) is the only source of colour;
 - =theme/theme= names the committed default; a machine overrides it in the
   gitignored =theme/theme.local=, so switching leaves =git status= clean.
 - The apps' files are generated and gitignored, except Emacs's: a theme per
-  palette is committed in =doom/themes/= ([[file:../theme/build.py::691][build.py:691]]), so
+  palette is committed in =doom/themes/= ([[file:../theme/build.py::692][build.py:692]]), so
   =M-x load-theme= can compare them all.
 - An optional =[style]= gives syntax roles weight and slant and picks the
   cursor and search hues; a palette without one generates exactly what it

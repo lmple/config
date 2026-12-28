@@ -12,6 +12,7 @@ nothing then, so the last good build stays in place.
 from __future__ import annotations
 
 import argparse
+import os
 import platform
 import re
 import sys
@@ -741,7 +742,8 @@ def stale(outputs: dict[Path, str]) -> list[Path]:
 def write(path: Path, text: str) -> None:
     """Replace PATH with TEXT in one rename, so an app never reads half a file."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.tmp")
+    # Named by process: two builds at once must not write the same one
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     tmp.write_text(text)
     tmp.replace(path)
 

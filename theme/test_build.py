@@ -273,6 +273,15 @@ def test_style_reaches_ghostty() -> None:
     assert f"search-selected-background = {theme().palette.hue['yellow']}" in plain
 
 
+def test_a_build_leaves_the_file_another_one_is_writing(tmp_path: Path) -> None:
+    other = tmp_path / ".out.tmp"
+    other.write_text("half of")
+    build.write(tmp_path / "out", "whole")
+    assert (tmp_path / "out").read_text() == "whole"
+    assert other.read_text() == "half of"
+    assert sorted(p.name for p in tmp_path.iterdir()) == [".out.tmp", "out"]
+
+
 def test_check_spots_a_stale_file(tmp_path: Path) -> None:
     fresh, old = tmp_path / "fresh", tmp_path / "old"
     fresh.write_text("same")

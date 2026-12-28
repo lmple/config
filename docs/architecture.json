@@ -491,28 +491,28 @@
       "from": "theme/build",
       "to": "terminal/ghostty",
       "kind": "data",
-      "evidence": "theme/build.py:637",
+      "evidence": "theme/build.py:638",
       "label": "colours"
     },
     {
       "from": "theme/build",
       "to": "desktop/waybar",
       "kind": "data",
-      "evidence": "theme/build.py:640",
+      "evidence": "theme/build.py:641",
       "label": "colours"
     },
     {
       "from": "theme/build",
       "to": "desktop/hyprland",
       "kind": "data",
-      "evidence": "theme/build.py:642",
+      "evidence": "theme/build.py:643",
       "label": "colours"
     },
     {
       "from": "theme/build",
       "to": "emacs/themes",
       "kind": "data",
-      "evidence": "theme/build.py:691",
+      "evidence": "theme/build.py:692",
       "label": "a theme per palette"
     },
     {
