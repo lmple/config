@@ -50,6 +50,8 @@
 (declare-function my/agent-helpers--target-buffer "agent-helpers")
 (declare-function my/agent-helpers-target-state "agent-helpers")
 (declare-function my/agent-helpers-paste "agent-helpers")
+(declare-function my/agent-helpers-cut "agent-helpers")
+(defvar my/agent-helpers-max-chars)
 (declare-function my/agent-helpers--attribute "agent-helpers")
 (declare-function alert "alert")
 (declare-function persp-parameter "persp-mode")
@@ -579,7 +581,7 @@ Return `delivered', `busy', `gone' (no lead; says so once), or
           ('ready
            (my/agent-helpers-paste target (cdr ready)
                                    (my/worktrees--message dir data state))
-           (when (file-exists-p file) (delete-file file))
+           (my/worktrees--put-report-away dir)
            (my/worktrees--set dir :awaiting nil)
            (setq my/worktrees--told (delete dir my/worktrees--told))
            'delivered)
@@ -592,19 +594,44 @@ Return `delivered', `busy', `gone' (no lead; says so once), or
            'gone)
           (_ 'busy)))))))
 
+(defun my/worktrees--kept-report (dir)
+  "Return the file that keeps the last report of the worktree at DIR.
+In its git directory: outside its files, and gone with it."
+  (expand-file-name "agent-report.md" (my/worktrees--git-dir dir)))
+
+(defun my/worktrees--put-report-away (dir)
+  "Move the report of the worktree at DIR out of its files, once delivered.
+A link goes, what it points at stays."
+  (let ((file (expand-file-name my/worktrees-report dir)))
+    (cond ((file-symlink-p file) (delete-file file))
+          ((file-regular-p file)
+           (rename-file file (my/worktrees--kept-report dir) t)))))
+
+(defun my/worktrees--read-report (dir)
+  "Return the report in the worktree at DIR, \"\" without one.
+Only a plain file is read: Emacs isn't held by the agent's sandbox, so a
+link would hand the lead a file the agent itself can't read.  Cut as a
+helper's is (`my/agent-helpers-cut')."
+  (let* ((file (expand-file-name my/worktrees-report dir))
+         (attributes (file-attributes file)))
+    (cond ((null attributes) "")
+          ((file-attribute-type attributes)
+           "[Its report isn't a plain file, so it wasn't read]")
+          (t (with-temp-buffer
+               ;; Bytes: enough for one character more than is kept
+               (insert-file-contents file nil 0 (* 4 (1+ my/agent-helpers-max-chars)))
+               (my/agent-helpers-cut (string-trim (buffer-string))
+                                     (my/worktrees--kept-report dir)))))))
+
 (defun my/worktrees--message (dir data state)
   "Return what the lead gets when the agent of DATA in DIR stops in STATE."
   (let* ((name (plist-get data :name))
-         (file (expand-file-name my/worktrees-report dir))
-         (report (and (file-exists-p file)
-                      (with-temp-buffer
-                        (insert-file-contents file)
-                        (string-trim (buffer-string)))))
+         (report (my/worktrees--read-report dir))
          (files (plist-get (my/worktrees--changes dir) :files)))
     (format "<agent from=\"%s\" worktree=\"%s\" task=\"%s\" state=\"%s\">\n%s\n</agent>\nChanged in %s: %s"
             (plist-get data :agent) name
             (my/agent-helpers--attribute (plist-get data :task)) state
-            (cond ((and report (not (string-empty-p report))) report)
+            (cond ((not (string-empty-p report)) report)
                   ((equal state "error")
                    "[It stopped on an error, without a report: its terminal says why]")
                   (t "[It stopped without a report: read its changes]"))

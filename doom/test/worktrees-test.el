@@ -265,6 +265,36 @@ folder of its worktrees."
         (my/worktrees-deliver)
         (should (string-search "without a report" (cdar my/test-pasted)))))))
 
+(defun my/test-report (agent)
+  "Have AGENT stop, its report delivered; return what the lead got."
+  (my/test-state agent 'done)
+  (with-current-buffer agent (my/worktrees--status-changed "" nil nil))
+  (my/worktrees-deliver)
+  (cdar my/test-pasted))
+
+(ert-deftest my/worktrees-report-never-follows-a-link ()
+  "An agent could point its report at a file the lead must not read."
+  (my/test-with-project
+    (let ((agent (my/test-open "part")) (dir (concat trees "part/")))
+      (my/test-write top "private" "the key\n")
+      (make-symbolic-link (concat top "private") (concat dir ".agent-report.md"))
+      (let ((text (my/test-report agent)))
+        (should-not (string-search "the key" text))
+        (should (string-search "[Its report isn't a plain file, so it wasn't read]" text)))
+      (should-not (file-symlink-p (concat dir ".agent-report.md")))
+      (should (equal (my/test-read top "private") "the key\n")))))
+
+(ert-deftest my/worktrees-report-too-long-is-cut-and-kept ()
+  (my/test-with-project
+    (let* ((my/agent-helpers-max-chars 10)
+           (agent (my/test-open "part")) (dir (concat trees "part/"))
+           (whole (concat (make-string 9 ?é) "xyz" (make-string 100 ?z))))
+      (my/test-write dir ".agent-report.md" whole)
+      (let ((text (my/test-report agent)))
+        (should (string-match "\nééééééééé\\(x\\)\n\\[Cut at 10 characters: the whole report is in \\(.*\\)\\]\n" text))
+        (should (equal (my/test-read root (match-string 2 text)) whole)))
+      (should-not (file-exists-p (concat dir ".agent-report.md"))))))
+
 (ert-deftest my/worktrees-report-waits-for-a-lead ()
   (my/test-with-project
     (let ((agent (my/test-open "part")))

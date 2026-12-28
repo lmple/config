@@ -117,12 +117,20 @@ and :parent, itself a plist), plus :dir, and once it has finished :status
      (truncate-string-to-width one-line 200 nil nil "…")
      t t)))
 
+(defun my/agent-helpers-cut (text whole)
+  "Return TEXT, cut at `my/agent-helpers-max-chars' if it is longer.
+It then says that file WHOLE holds all of it."
+  (if (<= (length text) my/agent-helpers-max-chars)
+      text
+    (format "%s\n[Cut at %d characters: the whole report is in %s]"
+            (substring text 0 my/agent-helpers-max-chars)
+            my/agent-helpers-max-chars whole)))
+
 (defun my/agent-helpers-message (helper report errors)
   "Return the message HELPER's agent gets: REPORT, its output.
 A report longer than `my/agent-helpers-max-chars' is cut, saying where
 the whole one is.  A helper that failed adds the end of its ERRORS."
-  (let* ((max my/agent-helpers-max-chars)
-         (status (plist-get helper :status))
+  (let* ((status (plist-get helper :status))
          (body (string-trim (or report "")))
          ;; pi prints nothing when its last turn holds no text, as when the
          ;; local model runs out of context: say so rather than send nothing
@@ -133,10 +141,7 @@ the whole one is.  A helper that failed adds the end of its ERRORS."
                  "out" (expand-file-name (plist-get helper :id)
                                          (expand-file-name
                                           "delivered" my/agent-helpers-dir))))
-         (body (if (> (length body) max)
-                   (format "%s\n[Cut at %d characters: the whole report is in %s]"
-                           (substring body 0 max) max whole)
-                 body))
+         (body (my/agent-helpers-cut body whole))
          (errors (string-trim (or errors "")))
          (body (if (or (eql status 0) (string-empty-p errors))
                    body
