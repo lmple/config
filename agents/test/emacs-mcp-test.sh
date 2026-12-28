@@ -43,6 +43,9 @@ check "Claude in Emacs, by its port" \
 check "any other agent, by its terminal" \
   "$(call list_worktrees '{"caller":"terminal:app :: codex"}')" \
   "$(sent "$(call list_worktrees '{}')" "MY_TERMINAL_BUFFER=app :: codex")"
+check "a file to open, for the workspace it goes to" \
+  "$(call open_file '{"path":"a.md","caller":"terminal:b"}')" \
+  "$(sent "$(call open_file '{"path":"a.md"}')" MY_TERMINAL_BUFFER=b)"
 check "no passing for another" \
   "$(call merge_worktree '{"name":"a","caller":"terminal:b"}')" \
   "$(sent "$(call merge_worktree '{"name":"a","caller":"claude:123"}')" MY_TERMINAL_BUFFER=b)"

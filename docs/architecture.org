@@ -216,6 +216,11 @@ Where the coding agents live inside Emacs.
   finished. *Invariant*: the tools never ask in Emacs, where the lead would hang,
   and refuse to close what isn't merged or what you still use
   ([[file:../doom/lisp/worktrees.el::881][worktrees.el:881]]). An agent in a worktree can't open others.
+- =open-file.el= is how an agent shows you a file: in the workspace of its
+  project ([[file:../doom/lisp/open-file.el::79][open-file.el:79]]), over the code, never in the window you
+  are in. *Invariant*: a workspace not on screen isn't touched; the file
+  waits in it as a parameter, read when you arrive. =emacsclient FILE= would
+  open it in whichever workspace is on screen.
 - =agent-review.el= turns comments on magit diff lines into one =<review>=
   message to an agent working in the repository, picked from the agents list
   ([[file:../doom/lisp/agent-review.el::370][agent-review.el:370]]) and reached through the helpers' delivery
@@ -255,13 +260,13 @@ Models inside Emacs, and Emacs as tools for the agents.
   first, and refuses in a chat that holds secret text, since the notes are
   backed up and may be searched by cloud agents. Its read-only search goes
   to MCP clients only where =my/notes-mcp-search= is on
-  ([[file:../doom/lisp/emacs-tools.el::367][emacs-tools.el:367]]): at work, not at home.
+  ([[file:../doom/lisp/emacs-tools.el::369][emacs-tools.el:369]]): at work, not at home.
 - =emacs-tools.el= serves the running Emacs to Claude Code, Codex and pi over MCP
   ([[file:../doom/lisp/emacs-tools.el::351][emacs-tools.el:351]]): lookups freely, =eval_elisp= only after the
   user types =yes=, and the worktree tools for an agent that leads others.
   An MCP request doesn't say who sent it, so =agents/emacs-mcp.sh= starts
   the server's script and adds the caller to those
-  ([[file:../agents/emacs-mcp.sh::11][emacs-mcp.sh:11]]): Claude by its IDE port, others by their terminal.
+  ([[file:../agents/emacs-mcp.sh::12][emacs-mcp.sh:12]]): Claude by its IDE port, others by their terminal.
   *Pitfall*: a port left in Emacs's own environment made every agent pass
   for that Claude, so =terminals.el= and =cli.el= clear it.
 

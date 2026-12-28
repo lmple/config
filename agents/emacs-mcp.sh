@@ -2,8 +2,9 @@
 # The MCP server "emacs" as agents start it: mcp-server-lib's stdio script
 # (emacs-mcp-lib.sh, beside this one), told which agent is calling. The
 # worktree tools (doom/lisp/worktrees.el) report back to that agent, and
-# nothing in an MCP request says who sent it: its terminal's environment
-# does. doom/lisp/emacs-tools.el installs both in ~/.local/share/emacs-mcp.
+# open_file (doom/lisp/open-file.el) goes to its workspace. Nothing in an MCP
+# request says who sent it: its terminal's environment does. doom/lisp/emacs-tools.el
+# installs both in ~/.local/share/emacs-mcp.
 set -euo pipefail
 
 # As agents/agent-helper tells them apart: Claude in Emacs (claude-code-ide)
@@ -19,7 +20,7 @@ fi
 # Overwritten, not defaulted: an agent can't pass for another
 jq --unbuffered --compact-output --arg caller "$caller" '
   if type == "object" and .method == "tools/call"
-    and ((.params.name // "") | test("_worktrees?$"))
+    and ((.params.name // "") | test("^open_file$|_worktrees?$"))
   then .params.arguments.caller = $caller
   else . end' |
   "$(dirname "${BASH_SOURCE[0]}")/emacs-mcp-lib.sh" "$@"

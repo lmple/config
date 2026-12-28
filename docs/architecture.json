@@ -222,6 +222,11 @@
           "role": "Agents led by an agent, each in a git worktree and workspace; merges their work back"
         },
         {
+          "id": "open-file",
+          "path": "doom/lisp/open-file.el",
+          "role": "A file an agent opens for you, only in its project's workspace"
+        },
+        {
           "id": "review",
           "path": "doom/lisp/agent-review.el",
           "role": "Comments on magit diff lines, sent to an agent as one review"
@@ -527,7 +532,7 @@
       "from": "emacs/config",
       "to": "emacs-llm/llm",
       "kind": "imports",
-      "evidence": "doom/config.el:170"
+      "evidence": "doom/config.el:172"
     },
     {
       "from": "terminal/zshrc",
@@ -663,7 +668,7 @@
       "from": "emacs/config",
       "to": "emacs/notes",
       "kind": "imports",
-      "evidence": "doom/config.el:167"
+      "evidence": "doom/config.el:169"
     },
     {
       "from": "emacs-llm/notes-tools",
@@ -676,7 +681,7 @@
       "from": "emacs-llm/emacs-tools",
       "to": "emacs-llm/notes-tools",
       "kind": "imports",
-      "evidence": "doom/lisp/emacs-tools.el:367",
+      "evidence": "doom/lisp/emacs-tools.el:369",
       "label": "notes search, where allowed"
     },
     {
@@ -685,6 +690,13 @@
       "kind": "calls",
       "evidence": "doom/lisp/emacs-tools.el:354",
       "label": "the worktree tools"
+    },
+    {
+      "from": "emacs-llm/emacs-tools",
+      "to": "emacs-agents/open-file",
+      "kind": "calls",
+      "evidence": "doom/lisp/emacs-tools.el:364",
+      "label": "opens a file for you"
     },
     {
       "from": "emacs-agents/worktrees",

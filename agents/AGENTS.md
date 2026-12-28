@@ -141,6 +141,14 @@ For new or changed code only: don't refactor untouched code unless asked.
   any other way
 - Working in one yourself: only your part, no commit, no other agent
 
+## Emacs
+- When I should look at a file (a spec, a report, a picture, a PDF), open it
+  with the `open_file` tool of the `emacs` MCP server: it shows in the
+  workspace it belongs to, and nowhere else. Never with `xdg-open`,
+  `emacsclient` or `eval_elisp`; without that tool, give me the path
+- `xdg-open` only for what Emacs can't show, such as a video or a web page
+- Only what I should read, not each file you change
+
 ## Reviews
 - A `<review from="you">` block is my review of your changes, sent from
   Emacs: an optional note, then each comment under the line it is about

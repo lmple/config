@@ -166,6 +166,10 @@ report and takes it off the list.
 Claude Code, Codex, pi and gptel read the running Emacs through the MCP
 server `emacs`. `eval_elisp` runs only once you type `yes` in `*AI eval*`.
 
+A file an agent opens for you shows over your code in its project's workspace,
+and the cursor stays where it is. If you are in another workspace, the echo area
+says which one it waits in: it shows when you go there.
+
 ## Agent setup
 
 | File | |

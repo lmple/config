@@ -153,6 +153,8 @@ still resolves FILE against this file's directory."
 (my/load! "lisp/agent-helpers")
 ;; After those three, which it builds on
 (my/load! "lisp/worktrees")
+;; Agents open files in the workspace they belong to (after lisp/worktrees)
+(my/load! "lisp/open-file")
 ;; After lisp/agents, whose list it heads
 (my/load! "lisp/agent-quota")
 (my/load! "lisp/agent-review")

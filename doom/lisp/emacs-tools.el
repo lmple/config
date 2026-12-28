@@ -357,9 +357,11 @@ client scripts at `my/emacs-mcp-script' if they're missing or outdated."
                            " Also search the user's notes, read only: search_notes by meaning, search_org by regular expression."))
    :tools (mapcar (pcase-lambda (`(,name ,fn ,description . ,_)) (my/emacs-mcp--tool name fn description))
                   (append my/emacs-tools
-                          ;; lisp/worktrees.el. Without it, had it failed to
-                          ;; load, which was said then, the rest still works.
+                          ;; lisp/worktrees.el and lisp/open-file.el. Without
+                          ;; them, had they failed to load, which was said
+                          ;; then, the rest still works.
                           (bound-and-true-p my/worktrees-mcp-tools)
+                          (bound-and-true-p my/open-file-mcp-tools)
                           ;; The notes' search, where the machine allows it
                           ;; (lisp/notes-tools.el). symbol-value: if that
                           ;; file failed to load, this fails loudly.
