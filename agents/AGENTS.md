@@ -54,6 +54,7 @@ without warning, so the next agent knows only what is already written down:
 For new or changed code only: don't refactor untouched code unless asked.
 - Model data with `@dataclass(frozen=True, slots=True)`, not dicts or tuples;
   `Enum` or `Literal` for fixed choices
+- `NewType` for IDs and units that must not be mixed up (`UserId`, `Seconds`)
 - Model alternatives as a union of dataclasses, handled with `match` ending
   in `case _: assert_never(x)`
 - Parse external data (JSON, CLI, env, LLM output) into typed objects at the
@@ -62,9 +63,13 @@ For new or changed code only: don't refactor untouched code unless asked.
   pass the results in
 - Prefer functions and modules: a class only for data, real state or a
   required interface
+- Run subprocesses with a list of arguments, `check=True` and a timeout,
+  never `shell=True`
 - Comprehensions for simple transforms, a plain loop once one needs nested
   logic
 - No `Any`, `cast` or `# type: ignore` without a comment saying why
+- For parsers, serializers and state machines, add property-based tests
+  (Hypothesis; ask before adding it to a project), not only examples
 
 ## Verify, per language
 - Python: type hints always; `ruff format`, `ruff check`, `mypy` and
