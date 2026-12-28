@@ -14,11 +14,19 @@
 
 (require 'sqlite)                       ; with-sqlite-transaction
 (declare-function org-fold-show-context "org-fold")
+(defvar org-directory)
 ;; Declared special so the `let' in `my/notes--embed-request' binds them for
 ;; url.el, even when url-vars isn't loaded yet
 (defvar url-request-method)
 (defvar url-request-extra-headers)
 (defvar url-request-data)
+;; lisp/secrets.el, lisp/llm.el and lisp/llm-tools.el, loaded first
+(defvar my/secrets-dir)
+(defvar my/gptel-llama-key-file)
+(defvar my/gptel-tool-denied-regexp)
+(declare-function my/secrets-file-p "secrets")
+(declare-function my/gptel-llama-key "llm")
+(declare-function my/gptel-tool-denied-p "llm-tools")
 
 (defconst my/notes-embed-host "127.0.0.1:9092"
   "Where the llama-embed service listens, as in llama/llama-embed.service.")

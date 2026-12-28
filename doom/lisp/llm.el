@@ -17,6 +17,12 @@ It is outside the repo, and outside ~/.config/llama, which links into it.")
 ;; when url-vars isn't loaded yet.
 (defvar url-request-extra-headers)
 
+;; gptel loads later
+(defvar gptel-backend)
+(defvar gptel-model)
+(declare-function gptel-backend-name "gptel-request")
+(declare-function gptel-make-openai "gptel-openai")
+
 (defun my/gptel-llama-key ()
   "Return the API key, the first line of `my/gptel-llama-key-file', or nil."
   (let ((file (expand-file-name my/gptel-llama-key-file)))

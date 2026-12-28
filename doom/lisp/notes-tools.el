@@ -11,6 +11,25 @@
 ;; It also offers the notes' search to MCP clients (pi, Claude Code), read
 ;; only and only where `my/notes-mcp-search' is on: at work, not at home.
 
+;; Org and org-roam load later
+(defvar org-directory)
+(defvar org-roam-directory)
+(defvar org-roam-dailies-directory)
+(declare-function org-id-new "org-id")
+(declare-function org-roam-db-update-file "org-roam-db")
+(declare-function org-roam-node-create "org-roam-node")
+(declare-function org-roam-node-slug "org-roam-node")
+;; lisp/secrets.el, lisp/llm-tools.el, lisp/notes.el and lisp/notes-search.el,
+;; loaded first
+(defvar my/secrets-dir)
+(declare-function my/gptel-chat-secret-p "llm-tools")
+(declare-function my/gptel-tool-safely "llm-tools")
+(declare-function my/gptel-tool-denied-p "llm-tools")
+(declare-function my/gptel-rg "llm-tools")
+(declare-function my/notes-secret-p "notes")
+(declare-function my/notes-search-async "notes-search")
+(declare-function my/notes-format "notes-search")
+
 (defconst my/notes-kinds
   '(("note" nil nil)
     ("person" "people" "person")
@@ -189,7 +208,8 @@ Returns matching lines as path:line:text, with absolute paths.
 
 MCP Parameters:
   pattern - Regular expression (ripgrep syntax)
-  path - Subdirectory or file of the notes to search instead of all of them, relative to the notes directory"
+  path - Subdirectory or file of the notes to search instead of all of
+      them, relative to the notes directory"
   (let ((root (file-name-as-directory (expand-file-name org-directory))))
     ;; Before expanding: TRAMP connects to expand a remote path
     (when (and path (file-remote-p path))

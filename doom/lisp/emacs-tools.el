@@ -21,6 +21,9 @@
 
 ;; In lisp/alerts.el, loaded before this file
 (declare-function my/alerts-attention "alerts")
+;; Loaded by `my/emacs-mcp-setup'
+(declare-function mcp-server-lib-register-server "mcp-server-lib")
+(declare-function mcp-server-lib-start "mcp-server-lib-commands")
 
 (defconst my/emacs-tools-max-chars 32000
   "Cap on text a tool returns, as `my/gptel-tool-max-chars'.")

@@ -7,6 +7,23 @@
 ;; this file sets where notes go and what capture offers. The notes stay on
 ;; their machine: only this code is shared.
 
+;; Org and org-roam load later
+(defvar org-directory)
+(defvar org-agenda-files)
+(defvar org-capture-link-is-already-stored)
+(defvar org-protocol-protocol-alist)
+(defvar org-roam-directory)
+(defvar org-roam-capture-templates)
+(defvar org-roam-capture-ref-templates)
+(defvar org-roam-dailies-directory)
+(defvar org-roam-dailies-capture-templates)
+(declare-function org-link-make-string "ol")
+(declare-function org-link-store-props "ol")
+(declare-function org-roam-dailies-capture-today "org-roam-dailies")
+(declare-function org-roam-protocol-open-ref "org-roam-protocol")
+;; lisp/secrets.el, loaded first
+(declare-function my/secrets-file-p "secrets")
+
 ;; Doom's default too, set here so the agenda below can use it before
 ;; org-roam loads.
 (setq org-roam-directory (file-name-as-directory (expand-file-name "roam" org-directory))

@@ -44,6 +44,7 @@ For `org-download-screenshot-method', decided at each call."
 ;;; LaTeX ──────────────────────────────────────────────────────────────────────
 ;; Doom picks the first installed viewer from this list and evince comes before
 ;; pdf-tools by default; keep compiled PDFs (with SyncTeX) inside Emacs.
+(defvar +latex-viewers)                 ; Doom's :lang latex
 (setq +latex-viewers '(pdf-tools))
 
 ;; Org's default sends .pdf to the system app, bypassing pdf-tools.

@@ -5,6 +5,11 @@
 ;; readouts an editor needs, an instrument strip.  Window dividers are
 ;; Doom's own, 1 px, in the theme's border grey.
 
+;; Doom's own
+(defvar doom-font)
+(defvar doom-big-font)
+(defvar doom-theme)
+
 ;; JetBrains Mono: a tall x-height and open shapes, easy to read over
 ;; hours; Iosevka, tried first, was too narrow and small to read.  Ghostty
 ;; uses it too (terminal/ghostty/config.ghostty).

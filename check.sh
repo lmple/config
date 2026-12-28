@@ -32,6 +32,13 @@ shellcheck_all() {
   files -z '*.sh' agents/agent-helper | xargs -0 shellcheck
 }
 
+# Any warning is an error. The .elc files go with the logs: beside the
+# sources, Emacs would load them instead
+byte_compile_all() {
+  files -z 'doom/lisp/*.el' |
+    xargs -0 -n 1 -P 8 emacs -Q --batch -l doom/test/byte-compile.el "$logs"
+}
+
 while IFS= read -r test; do
   run "$test" . emacs -Q --batch -l "$test" -f ert-run-tests-batch-and-exit
 done < <(files 'doom/test/*-test.el')
@@ -39,6 +46,7 @@ while IFS= read -r test; do
   run "$test" . bash "$test"
 done < <(files '*/test/*-test.sh')
 
+run "doom/lisp: byte-compile" . byte_compile_all
 run "shellcheck" . shellcheck_all
 run "zsh -n terminal/zshrc" . zsh -n terminal/zshrc
 run "pi tests" . node --test agents/pi/test/

@@ -2,6 +2,24 @@
 
 ;;; Python ─────────────────────────────────────────────────────────────────────
 
+;; The packages load later, with the first Python file
+(declare-function lsp-session "lsp-mode")
+(declare-function lsp-find-session-folder "lsp-mode")
+(declare-function lsp-f-ancestor-of? "lsp-mode")
+(declare-function lsp-session-folders-blocklist "lsp-mode")
+(declare-function lsp-f-canonical "lsp-mode")
+(declare-function lsp--suggest-project-root "lsp-mode")
+(declare-function lsp-workspace-folders-add "lsp-mode")
+(declare-function lsp--persist-session "lsp-mode")
+(declare-function pyenv-mode-versions "pyenv-mode")
+(declare-function pyenv-mode-set "pyenv-mode")
+(declare-function pyenv-mode-unset "pyenv-mode")
+(declare-function my/pyenv-switch "lang-python") ; below, once pyenv-mode loads
+(declare-function python-flymake "python")
+(declare-function flycheck-mode "flycheck")
+(declare-function flymake-ruff-load "flymake-ruff")
+(declare-function flymake-collection-mypy "flymake-collection-mypy")
+
 ;;; Trust ──────────────────────────────────────────────────────────────────────
 ;; Opening a .py file used to run the project's own code: pyvenv-auto activated
 ;; any .venv it found, so mypy came from .venv/bin, and mypy imports the plugins

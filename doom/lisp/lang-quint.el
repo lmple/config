@@ -1,6 +1,17 @@
 ;;; lisp/lang-quint.el -*- lexical-binding: t; -*-
 
 ;;; Quint
+;; From the plugins below, lsp-mode and Doom's :tools lsp, all loaded later
+(defvar quint-declarations)
+(defvar quint-keywords)
+(defvar quint-types)
+(defvar quint-constants)
+(declare-function lsp-completion--get-context "lsp-completion")
+(declare-function lsp! "autoload/common")
+;; Defined below, where the plugins are installed
+(declare-function my/quint-lsp-completion-invoked-a "lang-quint")
+(declare-function my/quint-add-names-capf-h "lang-quint")
+
 ;; The plugins come from a local quint checkout that isn't present on every
 ;; machine, so skip them instead of aborting startup when it's missing.
 (let* ((quint-dir (expand-file-name "~/sources/quint/editor-plugins/emacs/"))

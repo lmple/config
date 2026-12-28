@@ -27,10 +27,12 @@ session's file runs to megabytes.")
 (defvar my/agent-quota-alert-percent 90)
 
 (defface my/agent-quota-high '((t :inherit warning))
-  "A window more than 80% spent.")
+  "A window more than 80% spent."
+  :group 'my/agents)
 
 (defface my/agent-quota-full '((t :inherit error :weight bold))
-  "A window more than 95% spent.")
+  "A window more than 95% spent."
+  :group 'my/agents)
 
 (defvar my/agent-quota--agents nil
   "The last read: a list of (:name :short :windows), each window a plist

@@ -17,6 +17,7 @@
 ;; It reaches the agent as a helper's report does (lisp/agent-helpers.el):
 ;; pasted once the agent is free and you aren't typing to it.
 
+(require 'eieio)
 (require 'json)
 (require 'seq)
 (require 'subr-x)
@@ -27,6 +28,8 @@
 (declare-function magit-map-sections "magit-section")
 (declare-function magit-toplevel "magit-git")
 (defvar magit-buffer-revision-oid)
+;; The slots of magit's sections that `oref' reads
+(eieio-declare-slots parent value content end from-range to-range combined)
 ;; lisp/agents.el and lisp/agent-helpers.el, loaded first
 (declare-function my/agents--rows "agents")
 (declare-function my/agents--root "agents")

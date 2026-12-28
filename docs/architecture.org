@@ -53,6 +53,8 @@ Gets a machine from nothing to this config, safely re-runnable.
   =~/.config/doom= linked.
 - =check.sh= runs every check at once. It finds the tests by name, those not
   committed yet included, so a new test runs without being listed anywhere.
+  It needs Doom installed: =doom/lisp/= is compiled with Doom's own macros
+  ([[file:../doom/test/byte-compile.el::14][byte-compile.el:14]]), any warning an error.
 
 * Theme
 :PROPERTIES:
@@ -149,7 +151,7 @@ one file per topic from =doom/lisp/= with =my/load!=.
   org-protocol on the first one and =notes.el= registers =roam-note= (a
   page's own note, org-roam's =roam-ref= with the selection quoted) and
   =roam-today= (a clip in today's note, finished at once so the browser
-  keeps the focus) ([[file:../doom/lisp/notes.el::160][notes.el:160]]).
+  keeps the focus) ([[file:../doom/lisp/notes.el::177][notes.el:177]]).
   *Pitfall*: org-roam expands a filled template twice, so a page's title or
   text could run Lisp with =%(...)=: whatever comes from a page goes through
   =my/notes--shield= first, =roam-ref= included, which a page can open itself.
@@ -166,29 +168,29 @@ Where the coding agents live inside Emacs.
   NAME=. It ends with Emacs; the agents in it resume their conversations
   when started again. It ends with its workspace too: Doom keeps a
   workspace's buffers only if they are "real", so ghostel's mode is made
-  one ([[file:../doom/lisp/terminals.el::26][terminals.el:26]]). Emacs passes the buffer's name in
+  one ([[file:../doom/lisp/terminals.el::53][terminals.el:53]]). Emacs passes the buffer's name in
   =MY_TERMINAL_BUFFER=, so a helper started there knows where to report
-  ([[file:../doom/lisp/terminals.el::169][terminals.el:169]]); =M-x ghostel-new= is redirected there too.
+  ([[file:../doom/lisp/terminals.el::196][terminals.el:196]]); =M-x ghostel-new= is redirected there too.
   Claude runs as a claude-code-ide session in a buffer, wired to Emacs over
-  MCP ([[file:../doom/lisp/terminals.el::393][terminals.el:393]]). An agent starts on its last session
-  ([[file:../doom/lisp/terminals.el::314][terminals.el:314]]): pi always with =--continue=, Codex with =resume --last=
+  MCP ([[file:../doom/lisp/terminals.el::421][terminals.el:421]]). An agent starts on its last session
+  ([[file:../doom/lisp/terminals.el::342][terminals.el:342]]): pi always with =--continue=, Codex with =resume --last=
   only when the project has an interactive session of its own, since
   without one it exits at once. *Pitfall*: Doom's session saves a terminal
   as an empty buffer that would pass for the open terminal, so terminals
   are saved by name and opened again by their name's role, running
-  ([[file:../doom/lisp/terminals.el::713][terminals.el:713]]).
+  ([[file:../doom/lisp/terminals.el::743][terminals.el:743]]).
 - =agents.el= (=C-c o a=) lists the agents in terminals from their buffer's
   own status (OSC 7501), which Claude, pi's extension and Codex's hook all
-  send ([[file:../doom/lisp/agents.el::242][agents.el:242]]), and the helpers beside them.
+  send ([[file:../doom/lisp/agents.el::246][agents.el:246]]), and the helpers beside them.
   Each project's heading also shows its repository's git status, read in
-  the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::377][agents.el:377]]) so a
+  the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::381][agents.el:381]]) so a
   refresh every 3 s never takes the index lock from an agent's own git.
 - =agent-quota.el= shows how much of each plan's windows the agents have
   spent, read every 30 s: Claude's from the file the status line keeps
   ([[file:../agents/statusline.sh::44][statusline.sh:44]]), since Claude Code gives its limits only to the
   status line, and Codex's from its newest session's last token count
-  ([[file:../doom/lisp/agent-quota.el::89][agent-quota.el:89]]). The agents list redraws every 3 s, so its line
-  shows the last read ([[file:../doom/lisp/agent-quota.el::190][agent-quota.el:190]]). *Invariant*: a window past its
+  ([[file:../doom/lisp/agent-quota.el::91][agent-quota.el:91]]). The agents list redraws every 3 s, so its line
+  shows the last read ([[file:../doom/lisp/agent-quota.el::192][agent-quota.el:192]]). *Invariant*: a window past its
   reset time counts as empty, however old the reading.
 - =agent-helpers.el= delivers a helper's report into the input of the agent
   that asked, when it appears in =done/=. The delivery takes any agent as a
@@ -208,16 +210,16 @@ Where the coding agents live inside Emacs.
   of the lead's uncommitted state, made with a temporary index, so the
   lead's branch and index never change; what it finished is merged with
   =git merge-tree= and applied to the lead's folder, uncommitted
-  ([[file:../doom/lisp/worktrees.el::754][worktrees.el:754]]). What Emacs must remember is in the worktree's own
+  ([[file:../doom/lisp/worktrees.el::765][worktrees.el:765]]). What Emacs must remember is in the worktree's own
   git directory, so it outlives an Emacs restart and goes with the
   worktree. Reports take the helpers' delivery, once the agent's status says it has
   finished. *Invariant*: the tools never ask in Emacs, where the lead would hang,
   and refuse to close what isn't merged or what you still use
-  ([[file:../doom/lisp/worktrees.el::870][worktrees.el:870]]). An agent in a worktree can't open others.
+  ([[file:../doom/lisp/worktrees.el::881][worktrees.el:881]]). An agent in a worktree can't open others.
 - =agent-review.el= turns comments on magit diff lines into one =<review>=
   message to an agent working in the repository, picked from the agents list
-  ([[file:../doom/lisp/agent-review.el::367][agent-review.el:367]]) and reached through the helpers' delivery
-  ([[file:../doom/lisp/agent-review.el::420][agent-review.el:420]]). Pending comments live in the repository's git
+  ([[file:../doom/lisp/agent-review.el::370][agent-review.el:370]]) and reached through the helpers' delivery
+  ([[file:../doom/lisp/agent-review.el::423][agent-review.el:423]]). Pending comments live in the repository's git
   directory, so a crash keeps them and the repo's changes never include
   them; a comment shows only while its line still says the same.
 - =forge-gh.el= gives Forge (magit's pull requests and issues) gh's login
@@ -253,9 +255,9 @@ Models inside Emacs, and Emacs as tools for the agents.
   first, and refuses in a chat that holds secret text, since the notes are
   backed up and may be searched by cloud agents. Its read-only search goes
   to MCP clients only where =my/notes-mcp-search= is on
-  ([[file:../doom/lisp/emacs-tools.el::364][emacs-tools.el:364]]): at work, not at home.
+  ([[file:../doom/lisp/emacs-tools.el::367][emacs-tools.el:367]]): at work, not at home.
 - =emacs-tools.el= serves the running Emacs to Claude Code, Codex and pi over MCP
-  ([[file:../doom/lisp/emacs-tools.el::348][emacs-tools.el:348]]): lookups freely, =eval_elisp= only after the
+  ([[file:../doom/lisp/emacs-tools.el::351][emacs-tools.el:351]]): lookups freely, =eval_elisp= only after the
   user types =yes=, and the worktree tools for an agent that leads others.
   An MCP request doesn't say who sent it, so =agents/emacs-mcp.sh= starts
   the server's script and adds the caller to those

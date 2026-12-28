@@ -9,10 +9,14 @@ are merged instead, from `agents/pi/settings.json` and `agents/codex/config.toml
 re-run `./bootstrap.py --links` after changing those.
 
 # Checks
-`./check.sh` runs them all in parallel, in about a second: run it before
+`./check.sh` runs them all in parallel, in a few seconds: run it before
 reporting a task done. While working, run the narrowest one:
 - Emacs, one test file per run:
   `/usr/bin/emacs -Q --batch -l doom/test/<name>-test.el -f ert-run-tests-batch-and-exit`
+- Emacs, one file of `doom/lisp/` compiled, any warning an error (declare what
+  is defined elsewhere with `declare-function` or `(defvar x)`, never
+  `with-no-warnings`):
+  `/usr/bin/emacs -Q --batch -l doom/test/byte-compile.el "$TMPDIR" doom/lisp/<name>.el`
 - Shell tests: `bash agents/test/agent-helper-test.sh`,
   `bash agents/test/push-guard-test.sh`, `bash agents/test/secrets-guard-test.sh`,
   `bash agents/test/codex-status-test.sh`, `bash agents/test/emacs-mcp-test.sh`,

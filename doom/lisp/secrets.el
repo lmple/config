@@ -11,6 +11,19 @@
 ;; - claude-code-ide neither sends them nor opens them for Claude.
 ;; Claude Code's own tools are kept out by agents/hooks/secrets-guard.sh.
 
+(defvar org-directory)
+;; epg loads later
+(defvar epg-pinentry-mode)
+(declare-function epg-list-keys "epg")
+(declare-function epg-key-sub-key-list "epg")
+(declare-function epg-sub-key-fingerprint "epg")
+;; The advice at the end, defined once claude-code-ide loads
+(declare-function claude-code-ide-mcp-handle-open-file@my/secrets "secrets")
+(declare-function claude-code-ide-mcp-imenu-list-symbols@my/secrets "secrets")
+(declare-function claude-code-ide-mcp-treesit-info@my/secrets "secrets")
+(declare-function claude-code-ide-mcp-xref-find-references@my/secrets "secrets")
+(declare-function claude-code-ide-mcp-xref-find-apropos@my/secrets "secrets")
+
 (defconst my/secrets-dir
   (file-name-as-directory (expand-file-name "secrets" org-directory))
   "Where the encrypted notes live.

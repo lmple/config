@@ -1,5 +1,32 @@
 ;;; lisp/terminals.el -*- lexical-binding: t; -*-
 
+;; Doom's own, its :ui workspaces and :ui treemacs
+(defvar doom-real-buffer-modes)
+(defvar +workspaces-main)
+(defvar +workspaces-switch-project-function)
+(defvar +workspaces-on-switch-project-behavior)
+(declare-function doom-fallback-buffer "lib/buffers")
+(declare-function doom-project-find-file "lib/projects")
+(declare-function +workspace-current "autoload/workspaces")
+(declare-function +workspace-current-name "autoload/workspaces")
+(declare-function +workspace-contains-buffer-p "autoload/workspaces")
+(declare-function +workspace-exists-p "autoload/workspaces")
+(declare-function +workspace-switch "autoload/workspaces")
+(declare-function +treemacs/toggle "autoload")
+;; Packages that load later
+(defvar org-directory)
+(declare-function project-root "project")
+(declare-function projectile-switch-project "projectile")
+(declare-function ghostel "ghostel")
+(declare-function treemacs-current-visibility "treemacs-scope")
+(declare-function claude-code-ide "claude-code-ide")
+(declare-function claude-code-ide-continue "claude-code-ide")
+(declare-function claude-code-ide-menu "claude-code-ide-transient")
+(declare-function claude-code-ide-mcp--sessions-for-project "claude-code-ide-mcp")
+(declare-function claude-code-ide-emacs-tools-setup "claude-code-ide-emacs-tools")
+;; Defined below, once projectile loads
+(declare-function projectile-default-project-name@my/worktree "terminals")
+
 ;; Emacs inherits the environment of whatever shell started it (the `emacs'
 ;; alias starts the daemon there), and passes it on to every terminal.
 ;; - From one of its own terminals: every M-x ghostel would run that
@@ -227,7 +254,8 @@ login (`my/codex-login-p').")
 (defun my/pi-cloud-p ()
   "Non-nil when plain pi has a default provider other than the local one.
 pi without one starts on any provider the environment holds a key for, so
-the menu doesn't offer it: at home pi-local is there, at work `/login github-copilot' and `/model' set it."
+the menu doesn't offer it: at home pi-local is there, at work
+`/login github-copilot' and `/model' set it."
   (let ((file (expand-file-name my/pi-settings-file)))
     (when (file-readable-p file)
       (let ((provider (gethash "defaultProvider"
@@ -401,9 +429,10 @@ The shell keeps the rest, which is still enough for a few commands.")
 
 (defun my/project-show-treemacs ()
   "Open treemacs on the current project, the agents list below it.
-The selected window stays selected.  Treemacs keeps a tree per workspace, so a project's new workspace starts
-without one, and treemacs only follows files while it is open.  Opened
-from the file's window, it lands on that file (`treemacs-follow-after-init')."
+The selected window stays selected.  Treemacs keeps a tree per workspace,
+so a project's new workspace starts without one, and treemacs only follows
+files while it is open.  Opened from the file's window, it lands on that
+file (`treemacs-follow-after-init')."
   (require 'treemacs)
   (unless (eq (treemacs-current-visibility) 'visible)
     ;; `+treemacs/toggle' selects treemacs; the file keeps the cursor
@@ -541,9 +570,10 @@ first of BUFFERS that does; else Dired of ROOT."
       (dired-noselect root)))
 
 (defun my/project-agent-buffer (buffers)
-  "Return the first of BUFFERS that is an agent of the project at `default-directory'.
-That is its claude-code-ide session, any instance, or the terminal of one
-of `my/project-agents'."
+  "Return the first of BUFFERS that is an agent of the current project.
+The project is the one at `default-directory'.  That is its
+claude-code-ide session, any instance, or the terminal of one of
+`my/project-agents'."
   (let ((claude (my/claude-ide-buffer-name
                  (project-root (project-current t))))
         (terminals (mapcar #'my/project-terminal-name my/project-agents)))

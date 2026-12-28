@@ -24,7 +24,15 @@
 (defvar ghostel-query-before-killing)
 (declare-function ghostel-command-running-p "ghostel")
 (defvar ghostel-program-status)
+;; Doom's :ui workspaces
 (defvar +workspaces-main)
+(declare-function +workspace-get "autoload/workspaces")
+(declare-function +workspace-new "autoload/workspaces")
+(declare-function +workspace-current "autoload/workspaces")
+(declare-function +workspace-current-name "autoload/workspaces")
+(declare-function +workspace-exists-p "autoload/workspaces")
+(declare-function +workspace-switch "autoload/workspaces")
+(declare-function +workspace-kill "autoload/workspaces")
 (defvar my/agents-arrange-functions)
 (defvar my/agents-group-note-functions)
 (defvar my/agents-refresh-hook)
@@ -611,9 +619,12 @@ The user follows it in a workspace of its own.  Returns at once: the
 agent's report comes later, as a message.
 
 MCP Parameters:
-  name - short name of the part, lowercase letters, digits and dashes, e.g. api-routes
-  agent - who does it: codex, pi, pi-local (local model, file tools only) or claude
-  task - the whole task, for an agent that knows nothing of this conversation: goal, files, constraints, how to check it
+  name - short name of the part, lowercase letters, digits and dashes,
+      e.g. api-routes
+  agent - who does it: codex, pi, pi-local (local model, file tools only)
+      or claude
+  task - the whole task, for an agent that knows nothing of this
+      conversation: goal, files, constraints, how to check it
   caller - filled in for you, leave it out"
   (let* ((lead (my/worktrees--lead caller))
          (root (plist-get lead :root))

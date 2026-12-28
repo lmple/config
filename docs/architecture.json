@@ -540,14 +540,14 @@
       "from": "emacs-agents/terminals",
       "to": "terminal/zshrc",
       "kind": "calls",
-      "evidence": "doom/lisp/terminals.el:170",
+      "evidence": "doom/lisp/terminals.el:197",
       "label": "the command to run"
     },
     {
       "from": "emacs-agents/terminals",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "doom/lisp/terminals.el:393",
+      "evidence": "doom/lisp/terminals.el:421",
       "label": "Claude in a buffer"
     },
     {
@@ -596,7 +596,7 @@
       "from": "agent-clis",
       "to": "emacs-llm/emacs-tools",
       "kind": "calls",
-      "evidence": "doom/lisp/emacs-tools.el:348",
+      "evidence": "doom/lisp/emacs-tools.el:351",
       "label": "MCP tools"
     },
     {
@@ -610,7 +610,7 @@
       "from": "emacs-llm/notes-search",
       "to": "local-llm/embed",
       "kind": "calls",
-      "evidence": "doom/lisp/notes-search.el:18",
+      "evidence": "doom/lisp/notes-search.el:31",
       "label": "embeddings"
     },
     {
@@ -669,49 +669,49 @@
       "from": "emacs-llm/notes-tools",
       "to": "emacs/notes",
       "kind": "data",
-      "evidence": "doom/lisp/notes-tools.el:24",
+      "evidence": "doom/lisp/notes-tools.el:43",
       "label": "writes today's note"
     },
     {
       "from": "emacs-llm/emacs-tools",
       "to": "emacs-llm/notes-tools",
       "kind": "imports",
-      "evidence": "doom/lisp/emacs-tools.el:364",
+      "evidence": "doom/lisp/emacs-tools.el:367",
       "label": "notes search, where allowed"
     },
     {
       "from": "emacs-llm/emacs-tools",
       "to": "emacs-agents/worktrees",
       "kind": "calls",
-      "evidence": "doom/lisp/emacs-tools.el:351",
+      "evidence": "doom/lisp/emacs-tools.el:354",
       "label": "the worktree tools"
     },
     {
       "from": "emacs-agents/worktrees",
       "to": "emacs-agents/helpers",
       "kind": "calls",
-      "evidence": "doom/lisp/worktrees.el:572",
+      "evidence": "doom/lisp/worktrees.el:580",
       "label": "pastes the report"
     },
     {
       "from": "emacs-agents/worktrees",
       "to": "emacs-agents/agents",
       "kind": "data",
-      "evidence": "doom/lisp/worktrees.el:1083",
+      "evidence": "doom/lisp/worktrees.el:1094",
       "label": "the worktrees' rows"
     },
     {
       "from": "emacs-agents/review",
       "to": "emacs-agents/agents",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-review.el:367",
+      "evidence": "doom/lisp/agent-review.el:370",
       "label": "the agents in the repo"
     },
     {
       "from": "emacs-agents/review",
       "to": "emacs-agents/helpers",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-review.el:420",
+      "evidence": "doom/lisp/agent-review.el:423",
       "label": "pastes the review"
     },
     {
@@ -781,7 +781,7 @@
       "from": "emacs/org-protocol",
       "to": "emacs/notes",
       "kind": "calls",
-      "evidence": "doom/lisp/notes.el:160",
+      "evidence": "doom/lisp/notes.el:177",
       "label": "roam-note, roam-today"
     },
     {
@@ -794,7 +794,7 @@
       "from": "emacs-llm/emacs-tools",
       "to": "emacs/alerts",
       "kind": "calls",
-      "evidence": "doom/lisp/emacs-tools.el:215",
+      "evidence": "doom/lisp/emacs-tools.el:218",
       "label": "the approval popup"
     },
     {
@@ -815,21 +815,21 @@
       "from": "agent-clis",
       "to": "emacs-agents/quota",
       "kind": "data",
-      "evidence": "doom/lisp/agent-quota.el:89",
+      "evidence": "doom/lisp/agent-quota.el:91",
       "label": "Codex's limits, in its sessions"
     },
     {
       "from": "emacs-agents/quota",
       "to": "emacs-agents/agents",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-quota.el:190",
+      "evidence": "doom/lisp/agent-quota.el:192",
       "label": "a line under the summary"
     },
     {
       "from": "emacs-agents/quota",
       "to": "desktop/mako",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-quota.el:175",
+      "evidence": "doom/lisp/agent-quota.el:177",
       "label": "the 90% popup"
     },
     {

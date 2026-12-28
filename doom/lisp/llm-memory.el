@@ -7,6 +7,15 @@
 ;; It's plain text you can read and edit, so it only ever holds what a chat
 ;; without secrets said: `remember' refuses in one that read a secret note.
 
+(defvar org-directory)
+;; gptel loads later
+(defvar gptel-system-prompt)
+(declare-function gptel--parse-directive "gptel-request")
+;; lisp/secrets.el and lisp/llm-tools.el, loaded first
+(defvar my/secrets-dir)
+(declare-function my/gptel-tool-safely "llm-tools")
+(declare-function my/gptel-chat-secret-p "llm-tools")
+
 (defvar my/gptel-memory-file (expand-file-name "memory.org" org-directory)
   "The facts the models remember, one org list item each.
 Keep in sync with agents/pi/extensions/local-model.ts, which gives it to

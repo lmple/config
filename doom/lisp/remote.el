@@ -6,6 +6,12 @@
 ;; workspace of its own: Dired there on the left, a shell logged in on the
 ;; right, as `C-c p p' does for a project.
 
+;; lisp/terminals.el, loaded first, and Doom's :ui workspaces
+(declare-function my/ghostel-terminal "terminals")
+(declare-function my/layout-beside "terminals")
+(declare-function +workspace-exists-p "autoload/workspaces")
+(declare-function +workspace-switch "autoload/workspaces")
+
 (defun my/ssh-config-hosts (&optional file)
   "Return the host names on the Host lines of FILE, ~/.ssh/config by default.
 A Host line may name several hosts.  Patterns (with *, ? or a leading !)

@@ -86,7 +86,7 @@
 <!-- emacs&#45;llm/notes&#45;search&#45;&gt;local&#45;llm -->
 <g id="edge4" class="edge">
 <title>emacs&#45;llm/notes&#45;search&#45;&gt;local&#45;llm</title>
-<g id="a_edge4"><a xlink:title="calls: embeddings (doom/lisp/notes&#45;search.el:18)">
+<g id="a_edge4"><a xlink:title="calls: embeddings (doom/lisp/notes&#45;search.el:31)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M401.58,-423.72C406.92,-420.09 411.76,-415.81 415.7,-410.76 464.54,-348.24 387.27,-292.66 440.7,-234.01 443.11,-231.37 512.91,-215.01 573.92,-201.11"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="574.26,-203.54 580.54,-199.6 573.17,-198.76 574.26,-203.54"/>
 </a>
@@ -121,7 +121,7 @@
 <!-- emacs&#45;llm/notes&#45;tools&#45;&gt;emacs -->
 <g id="edge6" class="edge">
 <title>emacs&#45;llm/notes&#45;tools&#45;&gt;emacs</title>
-<g id="a_edge6"><a xlink:title="data: writes today&#39;s note (doom/lisp/notes&#45;tools.el:24)">
+<g id="a_edge6"><a xlink:title="data: writes today&#39;s note (doom/lisp/notes&#45;tools.el:43)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M593.59,-255.6C556.23,-249.86 513.54,-235.98 489.79,-203.63 459.87,-162.89 520.33,-137.21 578.32,-122.61"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="578.71,-125.03 584.93,-121 577.55,-120.27 578.71,-125.03"/>
 </a>
@@ -142,7 +142,7 @@
 <!-- emacs&#45;llm/emacs&#45;tools&#45;&gt;emacs&#45;llm/notes&#45;tools -->
 <g id="edge7" class="edge">
 <title>emacs&#45;llm/emacs&#45;tools&#45;&gt;emacs&#45;llm/notes&#45;tools</title>
-<g id="a_edge7"><a xlink:title="imports: notes search, where allowed (doom/lisp/emacs&#45;tools.el:364)">
+<g id="a_edge7"><a xlink:title="imports: notes search, where allowed (doom/lisp/emacs&#45;tools.el:367)">
 <path fill="none" stroke="#8b949e" stroke-width="0.7" d="M412.12,-245C464.76,-247.87 534.02,-251.65 586.67,-254.52"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="0.7" points="586.49,-256.61 592.6,-254.84 586.72,-252.42 586.49,-256.61"/>
 </a>
@@ -152,7 +152,7 @@
 <!-- emacs&#45;llm/emacs&#45;tools&#45;&gt;emacs -->
 <g id="edge9" class="edge">
 <title>emacs&#45;llm/emacs&#45;tools&#45;&gt;emacs</title>
-<g id="a_edge9"><a xlink:title="calls: the approval popup (doom/lisp/emacs&#45;tools.el:215)">
+<g id="a_edge9"><a xlink:title="calls: the approval popup (doom/lisp/emacs&#45;tools.el:218)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M343.13,-220.61C358.06,-189.46 391.53,-130.75 440.7,-107.01 482.76,-86.7 534.67,-85.41 577.91,-89.75"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="577.53,-92.18 584.76,-90.51 578.07,-87.31 577.53,-92.18"/>
 </a>
@@ -175,7 +175,7 @@
 <!-- emacs&#45;llm/emacs&#45;tools&#45;&gt;emacs&#45;agents -->
 <g id="edge8" class="edge">
 <title>emacs&#45;llm/emacs&#45;tools&#45;&gt;emacs&#45;agents</title>
-<g id="a_edge8"><a xlink:title="calls: the worktree tools (doom/lisp/emacs&#45;tools.el:351)">
+<g id="a_edge8"><a xlink:title="calls: the worktree tools (doom/lisp/emacs&#45;tools.el:354)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M340.91,-220.58C353.89,-184.51 386.22,-109.24 440.7,-72.01 479.44,-45.53 530.31,-34.3 573.76,-29.88"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="573.93,-32.32 580.67,-29.24 573.47,-27.45 573.93,-32.32"/>
 </a>
@@ -239,7 +239,7 @@
 <!-- agent&#45;clis&#45;&gt;emacs&#45;llm/emacs&#45;tools -->
 <g id="edge2" class="edge">
 <title>agent&#45;clis&#45;&gt;emacs&#45;llm/emacs&#45;tools</title>
-<g id="a_edge2"><a xlink:title="calls: MCP tools (doom/lisp/emacs&#45;tools.el:348)">
+<g id="a_edge2"><a xlink:title="calls: MCP tools (doom/lisp/emacs&#45;tools.el:351)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M153.2,-240.76C182.18,-240.76 215.45,-240.76 245.38,-240.76"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="245.18,-243.21 252.18,-240.76 245.18,-238.31 245.18,-243.21"/>
 </a>

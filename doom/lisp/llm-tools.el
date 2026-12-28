@@ -7,6 +7,18 @@
 ;; The one exception is `my/secrets-dir' (lisp/secrets.el): the encrypted
 ;; notes are there for the local model, so the tools decrypt them, read
 ;; only, and only while the request's backend is the local llama-server.
+
+(defvar org-directory)
+(declare-function doom-project-root "lib/projects")
+;; gptel loads later
+(declare-function gptel-backend-name "gptel-request")
+(declare-function gptel-backend-host "gptel-request")
+;; lisp/secrets.el and lisp/llm.el, loaded first
+(defvar my/secrets-dir)
+(defvar my/gptel-llama-host)
+(declare-function my/secrets-file-p "secrets")
+(declare-function my/secrets-buffer-p "secrets")
+
 (defconst my/gptel-tool-max-chars 32000
   "Cap on text a tool returns, ~8k tokens: half the 16k context window.")
 
@@ -20,8 +32,8 @@
     "~/.local/share/keyrings/")
   "Files, and directories (ending in /), that the tools refuse.
 They hold keys and credentials.  The same as DENIED_PATHS in
-agents/pi/extensions/lib/paths.ts, which gives pi on the local model the same rules:
-installer/tests/test_protected_paths.py fails when they differ.")
+agents/pi/extensions/lib/paths.ts, which gives pi on the local model the
+same rules: installer/tests/test_protected_paths.py fails when they differ.")
 
 (defconst my/gptel-tool-denied-regexp "\\.\\(gpg\\|age\\)\\'"
   "File names the tools refuse: encrypted files.

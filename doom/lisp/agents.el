@@ -16,6 +16,11 @@
 (require 'json)
 (require 'text-property-search)
 (declare-function nerd-icons-mdicon "nerd-icons")
+(declare-function nerd-icons-codicon "nerd-icons")
+(declare-function nerd-icons-devicon "nerd-icons")
+(declare-function nerd-icons-sucicon "nerd-icons")
+;; lisp/terminals.el, loaded first
+(declare-function my/terminal-role "terminals")
 
 (declare-function magit-status-setup-buffer "magit-status")
 
@@ -96,12 +101,11 @@ they should show what they have, not read it then.")
 A row has :id (the same agent's across refreshes), :state, :workspace
 \(its project), :agent and :task.  Optionally :buffer (where RET goes),
 :dir (the directory it works in, whose repository's status its project's
-heading shows), :helper
-\(non-nil for a helper,
-lisp/agent-helpers.el), :worktree (its worktree's name, shown instead of
-the agent's), :group and :root (the project it is listed under and that
-one's repository, when not its own), :info (shown before the task), :since (when it entered its state, when the source
-knows) and :visit (a function RET calls instead).")
+heading shows), :helper (non-nil for a helper, lisp/agent-helpers.el),
+:worktree (its worktree's name, shown instead of the agent's), :group and
+:root (the project it is listed under and that one's repository, when not
+its own), :info (shown before the task), :since (when it entered its
+state, when the source knows) and :visit (a function RET calls instead).")
 
 (defvar my/agents-arrange-functions nil
   "Functions given all the rows, each returning them changed or completed.
