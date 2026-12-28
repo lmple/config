@@ -28,5 +28,7 @@ than describing it; write a few lines yourself. Review its work yourself,
 read the diff and rerun the checks, before reporting the task done.
 Independent delegated tasks can run in parallel, each implementer with
 `isolation: "worktree"` so their edits can't collide. Review each worktree's
-diff, then apply it to the main tree with `git diff | git apply`, one at a
-time; nothing is committed, as usual.
+diff, then apply it to the main tree, one at a time: in the worktree,
+`git add --intent-to-add` its new files by name, which `git diff` leaves out
+otherwise, then `git diff --binary | git apply` into the main tree. Nothing is
+committed, as usual.
