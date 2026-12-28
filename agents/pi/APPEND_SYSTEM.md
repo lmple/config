@@ -18,6 +18,8 @@ review; the `worker` agent implements, on a cheaper model.
   worktree so their edits can't collide: create one per task
   (`git worktree add ../<repo>.worktrees/<task> -b <task>`) and pass it as
   the task's `cwd`. Review each worktree's diff, then apply it to the main
-  tree with `git -C <worktree> diff | git apply`, one at a time, and remove
-  the worktree and its branch. Nothing is committed: committing is the
+  tree, one at a time: `git -C <worktree> add --intent-to-add` its new files
+  by name, which the diff leaves out otherwise, then
+  `git -C <worktree> diff --binary | git apply`. Then remove the worktree and
+  its branch. Nothing is committed: committing is the
   user's call.
