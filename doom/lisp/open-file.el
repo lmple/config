@@ -108,15 +108,34 @@ Changes you haven't saved stay."
           (enable-local-variables :safe))
       (find-file-noselect file t))))
 
+(defconst my/open-file--shell-modes
+  '(ghostel-mode comint-mode eshell-mode term-mode)
+  "The modes of agents and shells, which no file goes over.")
+
+(defun my/open-file--shell-p (buffer)
+  "Non-nil if BUFFER holds an agent or a shell."
+  (with-current-buffer buffer
+    (apply #'derived-mode-p my/open-file--shell-modes)))
+
+(defun my/open-file--editable-p (buffer)
+  "Non-nil if a key pressed in BUFFER can change its text.
+Not a picture: `image-mode' protects its text, but leaves the buffer
+itself writable."
+  (with-current-buffer buffer
+    (not (or buffer-read-only (derived-mode-p 'image-mode)))))
+
 (defun my/open-file--usable-p (window arriving)
   "Non-nil if a file can go in WINDOW.
-Not over an agent, a shell or a side window.  Nor in the window you are in,
-where what you type would land in the file, unless you are just ARRIVING."
-  (not (or (and (not arriving) (eq window (selected-window)))
-           (window-dedicated-p window)
-           (window-parameter window 'window-side)
-           (with-current-buffer (window-buffer window)
-             (derived-mode-p 'ghostel-mode)))))
+Not over an agent or a shell, nor in a dedicated or side window.  Nor in
+the window you are in while you can type there, as what you type would land
+in the file, unless you are just ARRIVING."
+  (let ((buffer (window-buffer window)))
+    (not (or (window-dedicated-p window)
+             (window-parameter window 'window-side)
+             (my/open-file--shell-p buffer)
+             (and (not arriving)
+                  (eq window (selected-window))
+                  (my/open-file--editable-p buffer))))))
 
 (defun my/open-file--split ()
   "Return a new window on the left of the largest one that can be split."
@@ -131,12 +150,15 @@ where what you type would land in the file, unless you are just ARRIVING."
 (defun my/open-file--window (buffer arriving)
   "Return the window of the selected frame to show BUFFER in.
 The one it is in, else over a file, else over anything but what
-`my/open-file--usable-p' refuses, given ARRIVING, else a new one."
-  (let ((windows (seq-filter (lambda (window)
-                               (my/open-file--usable-p window arriving))
-                             (window-list nil 'never))))
+`my/open-file--usable-p' refuses, given ARRIVING, else a new one.  The
+window you are in comes last of those, unless you are ARRIVING."
+  (let* ((windows (seq-filter (lambda (window)
+                                (my/open-file--usable-p window arriving))
+                              (window-list nil 'never)))
+         (others (if arriving windows (remq (selected-window) windows))))
     (or (get-buffer-window buffer)
-        (seq-find (lambda (window) (buffer-file-name (window-buffer window))) windows)
+        (seq-find (lambda (window) (buffer-file-name (window-buffer window))) others)
+        (car others)
         (car windows)
         (my/open-file--split))))
 

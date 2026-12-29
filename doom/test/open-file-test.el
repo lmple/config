@@ -6,6 +6,8 @@
 
 (require 'ert)
 (require 'cl-lib)
+;; For what its mode derives from
+(require 'shell)
 
 (defconst my/test-dir (file-name-directory (or load-file-name buffer-file-name)))
 (defvar +workspaces-main "main")
@@ -129,6 +131,81 @@ The agent's window is selected, as when you talk to it."
    ;; The next one goes over it: no window more for each file
    (my/test-open (my/test-file "app/plan.md"))
    (should (equal (my/test-shown) '("app :: codex" "code.py" "plan.md")))))
+
+(defun my/test-picture (name)
+  "Return a buffer of picture NAME, as `image-mode' leaves one.
+Not by that mode, which needs a display.  Its buffer isn't read-only, only
+its text is."
+  (with-current-buffer (find-file-noselect (my/test-file name))
+    (setq major-mode 'image-mode)
+    (current-buffer)))
+
+(ert-deftest open-file-goes-over-the-picture-you-are-in ()
+  "Nothing is typed into a picture: no window more beside the agent."
+  (my/test-with-projects
+   (let ((window (get-buffer-window code)))
+     (select-window window)
+     (switch-to-buffer (my/test-picture "app/one.svg"))
+     (my/test-open (my/test-file "app/two.txt"))
+     (should (equal (my/test-shown) '("app :: codex" "two.txt")))
+     (should (eq (selected-window) window)))))
+
+(ert-deftest open-file-goes-over-the-read-only-buffer-you-are-in ()
+  "A PDF, whose modes make it read-only, or any other one."
+  (my/test-with-projects
+   (select-window (get-buffer-window code))
+   (setq buffer-read-only t)
+   (my/test-open (my/test-file "app/spec.md"))
+   (should (equal (my/test-shown) '("app :: codex" "spec.md")))
+   ;; Which you can edit: the next one goes elsewhere
+   (my/test-open (my/test-file "app/plan.md"))
+   (should (equal (my/test-shown) '("app :: codex" "plan.md" "spec.md")))
+   (should (equal (buffer-name (window-buffer)) "spec.md"))))
+
+(ert-deftest open-file-prefers-another-window-to-the-one-you-are-in ()
+  (my/test-with-projects
+   (let ((picture (my/test-picture "app/one.svg")))
+     (select-window (get-buffer-window code))
+     (select-window (split-window-below))
+     (switch-to-buffer picture)
+     ;; Another file's
+     (my/test-open (my/test-file "app/spec.md"))
+     (should (equal (my/test-shown) '("app :: codex" "one.svg" "spec.md")))
+     ;; Or, with none, one that holds no file
+     (set-window-buffer (get-buffer-window "spec.md") (get-buffer-create "*notes*"))
+     (my/test-open (my/test-file "app/plan.md"))
+     (should (equal (my/test-shown) '("app :: codex" "one.svg" "plan.md")))
+     ;; The one that shows it already, even so
+     (my/test-open (expand-file-name "app/one.svg" my/test-root))
+     (should (equal (my/test-shown) '("app :: codex" "one.svg" "plan.md"))))))
+
+(ert-deftest open-file-never-goes-over-a-shell ()
+  "Whether you are in it or not, and read-only, as term's is, or not."
+  (dolist (mode '(ghostel-mode shell-mode eshell-mode term-mode))
+    (dolist (selected '(nil t))
+      (my/test-with-projects
+       (with-selected-window (get-buffer-window code)
+         (switch-to-buffer (get-buffer-create "a shell"))
+         (setq major-mode mode buffer-read-only t))
+       (when selected (select-window (get-buffer-window "a shell")))
+       (my/test-open (my/test-file "app/spec.md"))
+       (ert-info ((format "%s, selected: %s" mode selected))
+         (should (equal (my/test-shown) '("a shell" "app :: codex" "spec.md"))))))))
+
+(ert-deftest open-file-leaves-dedicated-and-side-windows ()
+  "Over a picture too, with you in it."
+  (my/test-with-projects
+   (select-window (get-buffer-window code))
+   (switch-to-buffer (my/test-picture "app/one.svg"))
+   (set-window-dedicated-p (selected-window) t)
+   (my/test-open (my/test-file "app/spec.md"))
+   (should (equal (my/test-shown) '("app :: codex" "one.svg" "spec.md"))))
+  (my/test-with-projects
+   (let ((picture (my/test-picture "app/one.svg")))
+     (delete-window (get-buffer-window code))
+     (select-window (display-buffer-in-side-window picture '((side . left))))
+     (my/test-open (my/test-file "app/spec.md"))
+     (should (equal (my/test-shown) '("app :: codex" "one.svg" "spec.md"))))))
 
 (ert-deftest open-file-beside-an-agent-alone ()
   (my/test-with-projects
