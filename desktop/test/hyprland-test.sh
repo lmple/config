@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Tests for the end of desktop/hypr/hyprland.lua, which loads the machine's own
-# extra_config.lua: against a stand-in for Hyprland's `hl`.
+# Tests for desktop/hypr/hyprland.lua: that the volume keys are bound, and its
+# end, which loads the machine's own extra_config.lua. Against a stand-in for
+# Hyprland's `hl`.
 #   bash desktop/test/hyprland-test.sh
 set -euo pipefail
 
@@ -16,12 +17,16 @@ trap 'rm -rf "$home"' EXIT
 mkdir -p "$home/.config/hypr"
 echo 'return {}' >"$home/.config/hypr/colors.lua"
 
-# Every field of hl is a function returning hl again; binds are counted and
-# notifications printed. No theme build, no signal to the running bar.
+# Every field of hl is a function returning hl again; binds are counted (their
+# keys printed too when SHOW_KEYS is set) and notifications printed. No theme
+# build, no signal to the running bar.
 cat >"$home/run.lua" <<'EOF'
 local binds = 0
 hl = setmetatable({}, { __index = function(t) return t end, __call = function(t) return t end })
-rawset(hl, "bind", function() binds = binds + 1 end)
+rawset(hl, "bind", function(keys)
+    binds = binds + 1
+    if os.getenv("SHOW_KEYS") then print("bound: " .. keys) end
+end)
 rawset(hl, "notification", { create = function(n) print("notified: " .. n.text) end })
 io.popen = function() return nil end
 os.execute = function() end
@@ -43,6 +48,10 @@ extra="$home/.config/hypr/extra_config.lua"
 
 # On one line, so that anything said besides the keys' count shows
 check "none: nothing said" '^binds: all $' "$(load | tr '\n' ' ')"
+keys="$(SHOW_KEYS=1 load)"
+for key in XF86AudioRaiseVolume XF86AudioLowerVolume XF86AudioMute; do
+  check "bound: $key" "^bound: $key\$" "$keys"
+done
 echo 'print("extra ran")' >"$extra"
 check "one: loaded" '^extra ran$' "$(load)"
 echo 'error("a mistake")' >"$extra"

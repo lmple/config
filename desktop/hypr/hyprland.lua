@@ -237,6 +237,24 @@ hl.bind(
     { repeating = true, locked = true }
 )
 
+-- Volume keys: 5% steps while held, also on the lock screen. Capped at 100%:
+-- wpctl would go on amplifying past it.
+hl.bind(
+    "XF86AudioRaiseVolume",
+    hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"),
+    { repeating = true, locked = true }
+)
+hl.bind(
+    "XF86AudioLowerVolume",
+    hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+    { repeating = true, locked = true }
+)
+hl.bind(
+    "XF86AudioMute",
+    hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
+    { locked = true }
+)
+
 local directions = {
     { arrow = "left", vim = "H", dx = -30, dy = 0 },
     { arrow = "right", vim = "L", dx = 30, dy = 0 },

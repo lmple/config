@@ -310,6 +310,7 @@ A session beside Plasma, picked at the login screen.
 | Focus, move, resize | `Super` + arrows, `Super Shift` + `hjkl`, `Super Alt` + `hjkl` |
 | Workspace 1-10, send a window to 1-5 | `Super 1`..`0`, `Super Shift 1`..`5` |
 | Wifi, power profile, brightness | the bar's pills (brightness: also `Fn F5`/`F6`) |
+| Volume | `Fn F2`/`F3`, `Fn F1` to mute, or scroll on the bar's pill (right-click: `pavucontrol`) |
 | Screenshot of a region | `Print` or `Super Shift S` |
 | Quit Hyprland | `Super M` |
 
