@@ -196,7 +196,7 @@
 <!-- desktop&#45;&gt;theme -->
 <g id="edge6" class="edge">
 <title>desktop&#45;&gt;theme</title>
-<g id="a_edge6"><a xlink:title="calls: rebuilds on reload (desktop/hypr/hyprland.lua:59)">
+<g id="a_edge6"><a xlink:title="calls: rebuilds on reload (desktop/hypr/hyprland.lua:62)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M453.16,-708.55C457.4,-716.26 461.92,-724.61 466,-732.39 470.48,-740.93 475.21,-750.25 479.51,-758.86"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="477.31,-759.93 482.62,-765.11 481.69,-757.75 477.31,-759.93"/>
 </a>
@@ -206,7 +206,7 @@
 <!-- desktop&#45;&gt;terminal -->
 <g id="edge7" class="edge">
 <title>desktop&#45;&gt;terminal</title>
-<g id="a_edge7"><a xlink:title="calls: Super+Return (desktop/hypr/hyprland.lua:183)">
+<g id="a_edge7"><a xlink:title="calls: Super+Return (desktop/hypr/hyprland.lua:186)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M423.43,-648.89C399.31,-598.05 347.06,-489.08 300,-398.58 274.34,-349.23 242.73,-292.6 224.32,-260.01"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="226.49,-258.86 220.91,-253.97 222.22,-261.27 226.49,-258.86"/>
 </a>
@@ -216,7 +216,7 @@
 <!-- desktop&#45;&gt;emacs -->
 <g id="edge8" class="edge">
 <title>desktop&#45;&gt;emacs</title>
-<g id="a_edge8"><a xlink:title="calls: starts the daemon (desktop/hypr/hyprland.lua:46)">
+<g id="a_edge8"><a xlink:title="calls: starts the daemon (desktop/hypr/hyprland.lua:49)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M518.04,-659.73C554.32,-650.77 597.31,-638.86 635,-624.87 657.41,-616.55 681.27,-605.51 701.76,-595.28"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="702.83,-597.49 707.98,-592.15 700.62,-593.11 702.83,-597.49"/>
 </a>

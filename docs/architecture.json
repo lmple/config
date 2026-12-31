@@ -473,33 +473,33 @@
       "from": "desktop/hyprland",
       "to": "theme/build",
       "kind": "calls",
-      "evidence": "desktop/hypr/hyprland.lua:59",
+      "evidence": "desktop/hypr/hyprland.lua:62",
       "label": "rebuilds on reload"
     },
     {
       "from": "desktop/hyprland",
       "to": "desktop/waybar",
       "kind": "calls",
-      "evidence": "desktop/hypr/hyprland.lua:40"
+      "evidence": "desktop/hypr/hyprland.lua:43"
     },
     {
       "from": "desktop/hyprland",
       "to": "desktop/mako",
       "kind": "calls",
-      "evidence": "desktop/hypr/hyprland.lua:43"
+      "evidence": "desktop/hypr/hyprland.lua:46"
     },
     {
       "from": "desktop/hyprland",
       "to": "terminal/ghostty",
       "kind": "calls",
-      "evidence": "desktop/hypr/hyprland.lua:183",
+      "evidence": "desktop/hypr/hyprland.lua:186",
       "label": "Super+Return"
     },
     {
       "from": "desktop/hyprland",
       "to": "emacs/config",
       "kind": "calls",
-      "evidence": "desktop/hypr/hyprland.lua:46",
+      "evidence": "desktop/hypr/hyprland.lua:49",
       "label": "starts the daemon"
     },
     {

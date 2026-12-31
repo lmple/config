@@ -154,7 +154,7 @@ def hyprland(system: System, probe: Probe) -> list[Action]:
     """Everything desktop/hypr/ and desktop/waybar/ start or bind: the compositor, its lock
     and idle daemons, the bar, the launcher and power menu (wofi),
     screenshots (grim, slurp; wl-clipboard is in the base set), the wifi tray
-    applet, a polkit agent, Super+Shift+E's COSMIC Files and Super+B's
+    applet, a polkit agent, Super+Shift+E's Dolphin and Super+B's
     Firefox (also in the base set, but here for --hyprland alone), the audio
     mixer and power profiles, whose daemon must also be running for the bar
     to switch them, and the notification daemon (mako; Plasma's only runs
@@ -177,7 +177,8 @@ def hyprland(system: System, probe: Probe) -> list[Action]:
             "slurp",
             "network-manager-applet",
             "polkit-gnome",
-            "cosmic-files",
+            "dolphin",
+            "plasma-integration",
             "firefox",
             "pavucontrol",
             "power-profiles-daemon",

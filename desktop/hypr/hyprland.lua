@@ -16,6 +16,9 @@ hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 hl.env("GDK_BACKEND", "wayland,x11,*")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+-- KDE's settings for its apps (Dolphin): the palette's colour scheme and
+-- dark icons, where they would open in light Breeze. Needs plasma-integration.
+hl.env("QT_QPA_PLATFORMTHEME", "kde")
 hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1")
 hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 hl.env("SDL_VIDEODRIVER", "wayland")
@@ -186,10 +189,10 @@ end
 hl.bind(key("Return"), hl.dsp.exec_cmd("ghostty"))
 hl.bind(key("Q"), hl.dsp.window.close())
 hl.bind(key("M"), hl.dsp.exit())
--- Files: Emacs's dired (dirvish) first, on the daemon like Super+C; COSMIC
--- Files for what dired does poorly (drag and drop, phones, thumbnails)
+-- Files: Emacs's dired (dirvish) first, on the daemon like Super+C; Dolphin
+-- for what dired does poorly (drag and drop, phones, thumbnails)
 hl.bind(key("E"), hl.dsp.exec_cmd("emacsclient -c -a '' -e '(dired \"~\")'"))
-hl.bind(key("SHIFT + E"), hl.dsp.exec_cmd("cosmic-files"))
+hl.bind(key("SHIFT + E"), hl.dsp.exec_cmd("dolphin"))
 -- A frame on the Emacs daemon started above, so it opens at once; -a ''
 -- starts a daemon first if that one died
 hl.bind(key("C"), hl.dsp.exec_cmd("emacsclient -c -a ''"))

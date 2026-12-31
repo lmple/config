@@ -82,14 +82,14 @@ def _arch(probe: Probe) -> list[Action]:
         # gh for GitHub (pull requests, issues, releases), which the agents
         # use too. Log in per machine: gh auth login
         _pacman("github-cli"),
-        # GUI file manager, without KDE: Super+Shift+E in Hyprland (Super+E is
-        # Emacs's dired), and the default for opening a folder from other apps
-        _pacman("cosmic-files"),
+        # GUI file manager: Super+Shift+E in Hyprland (Super+E is Emacs's dired),
+        # and the default for a folder; plasma-integration gives it the theme
+        _pacman("dolphin", "plasma-integration"),
         Cmd(
             (
                 "xdg-mime",
                 "default",
-                "com.system76.CosmicFiles.desktop",
+                "org.kde.dolphin.desktop",
                 "inode/directory",
             )
         ),

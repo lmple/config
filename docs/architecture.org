@@ -86,9 +86,9 @@ One palette (=theme/palettes/*.toml=) is the only source of colour;
 [[file:architecture-desktop.svg]]
 
 The Hyprland session. =hyprland.lua= is the hub: it starts Waybar, mako and
-the Emacs daemon ([[file:../desktop/hypr/hyprland.lua::46][hyprland.lua:46]]), binds Ghostty to Super+Return, and
+the Emacs daemon ([[file:../desktop/hypr/hyprland.lua::49][hyprland.lua:49]]), binds Ghostty to Super+Return, and
 on every reload rebuilds the theme and tells Waybar and mako to reload
-([[file:../desktop/hypr/hyprland.lua::59][hyprland.lua:59]]).
+([[file:../desktop/hypr/hyprland.lua::62][hyprland.lua:62]]).
 
 - *Pitfall*: Hyprland 0.57+ reads only Lua; a =hyprland.conf= is ignored.
   hyprlock and hypridle still use =.conf=.

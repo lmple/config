@@ -311,7 +311,7 @@ A session beside Plasma, picked at the login screen.
 
 | Want | Key or click |
 | --- | --- |
-| Terminal, files (dirvish), COSMIC Files | `Super Return`, `Super E`, `Super Shift E` |
+| Terminal, files (dirvish), Dolphin | `Super Return`, `Super E`, `Super Shift E` |
 | Emacs, Firefox, launcher | `Super C`, `Super B`, `Super P` or `Super Space` |
 | Lock; power menu | `Super L`; `Super Escape` |
 | Next / previous window | `Alt Tab` / `Alt Shift Tab` |
