@@ -155,6 +155,8 @@ still resolves FILE against this file's directory."
 (my/load! "lisp/worktrees")
 ;; Agents open files in the workspace they belong to (after lisp/worktrees)
 (my/load! "lisp/open-file")
+;; z in the agents list: an agent's session as a graph (after lisp/open-file)
+(my/load! "lisp/agent-graph")
 ;; After lisp/agents, whose list it heads
 (my/load! "lisp/agent-quota")
 (my/load! "lisp/agent-review")

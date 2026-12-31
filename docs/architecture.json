@@ -207,6 +207,11 @@
           "role": "C-c o a: every agent, its state, each project's git status; RET to jump or review"
         },
         {
+          "id": "graph",
+          "path": "doom/lisp/agent-graph.el",
+          "role": "z in the agents list: an agent's session as a live graph, drawn by zoe"
+        },
+        {
           "id": "quota",
           "path": "doom/lisp/agent-quota.el",
           "role": "Each plan's usage, in the agents list and the mode line; a popup at 90%"
@@ -532,7 +537,7 @@
       "from": "emacs/config",
       "to": "emacs-llm/llm",
       "kind": "imports",
-      "evidence": "doom/config.el:172"
+      "evidence": "doom/config.el:174"
     },
     {
       "from": "terminal/zshrc",
@@ -552,7 +557,7 @@
       "from": "emacs-agents/terminals",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "doom/lisp/terminals.el:421",
+      "evidence": "doom/lisp/terminals.el:426",
       "label": "Claude in a buffer"
     },
     {
@@ -668,7 +673,7 @@
       "from": "emacs/config",
       "to": "emacs/notes",
       "kind": "imports",
-      "evidence": "doom/config.el:169"
+      "evidence": "doom/config.el:171"
     },
     {
       "from": "emacs-llm/notes-tools",
@@ -697,6 +702,13 @@
       "kind": "calls",
       "evidence": "doom/lisp/emacs-tools.el:364",
       "label": "opens a file for you"
+    },
+    {
+      "from": "emacs-agents/graph",
+      "to": "emacs-agents/agents",
+      "kind": "calls",
+      "evidence": "doom/lisp/agent-graph.el:99",
+      "label": "goes to the agent"
     },
     {
       "from": "emacs-agents/worktrees",
@@ -772,7 +784,7 @@
       "from": "setup/base",
       "to": "desktop/firefox",
       "kind": "data",
-      "evidence": "installer/base.py:553",
+      "evidence": "installer/base.py:565",
       "label": "policies in /etc"
     },
     {

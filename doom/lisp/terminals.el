@@ -321,14 +321,15 @@ conversation after it can be large: only the start is read."
                                              file (error-message-string err)))
              nil))))
 
-(defun my/codex-has-session-p (dir)
-  "Return non-nil when Codex has an interactive session started in DIR.
+(defun my/codex-last-session (dir)
+  "Return the file of Codex's last interactive session started in DIR, or nil.
 Interactive: Codex's own TUI (originator codex-tui), started by you
 (thread_source user), as `codex resume --last' picks; a helper's `codex
-exec' or a subagent doesn't count.  The newest are read first."
+exec' or a subagent doesn't count.  Last written: a resumed session goes
+on in its old file, named after the day it started."
   (let ((dir (directory-file-name (expand-file-name dir))))
     (and (file-directory-p my/codex-sessions-dir)
-         (seq-some
+         (seq-find
           (lambda (file)
             (let ((payload (plist-get (my/codex--session-header file) :payload)))
               (and (equal (plist-get payload :originator) "codex-tui")
@@ -336,18 +337,22 @@ exec' or a subagent doesn't count.  The newest are read first."
                    (stringp (plist-get payload :cwd))
                    (equal (directory-file-name (expand-file-name (plist-get payload :cwd)))
                           dir))))
-          (sort (directory-files-recursively my/codex-sessions-dir "\\.jsonl\\'")
-                #'string>)))))
+          (seq-sort-by (lambda (file)
+                         (float-time (file-attribute-modification-time
+                                      (file-attributes file))))
+                       #'>
+                       (directory-files-recursively my/codex-sessions-dir
+                                                    "\\.jsonl\\'"))))))
 
 (defun my/project-agent-command (agent root)
   "Return the command that starts AGENT in project ROOT, on its last session.
 pi continues the latest session of ROOT, or starts one when there is none.
-Codex resumes its own when ROOT has one (`my/codex-has-session-p'): with
+Codex resumes its own when ROOT has one (`my/codex-last-session'): with
 none, `codex resume --last' would exit at once.  Any other agent starts
 as it is."
   (pcase agent
     ((or "pi" "pi-local") (concat agent " --continue"))
-    ("codex" (if (my/codex-has-session-p root) "codex resume --last" "codex"))
+    ("codex" (if (my/codex-last-session root) "codex resume --last" "codex"))
     (_ agent)))
 
 (defun my/claude-ide-buffer-name (directory &optional instance)
@@ -735,8 +740,10 @@ first frame does."
 (defun my/terminals-session-save (buffer)
   "Return BUFFER as a record of the saved session, when it is a terminal.
 `(my/terminal NAME DIRECTORY)': what `my/terminals-session-load' opens
-again.  On `persp-save-buffer-functions'."
-  (when (eq (buffer-local-value 'major-mode buffer) 'ghostel-mode)
+again.  Not one between stars, a graph (lisp/agent-graph.el): persp-mode
+then leaves it out.  On `persp-save-buffer-functions'."
+  (when (and (eq (buffer-local-value 'major-mode buffer) 'ghostel-mode)
+             (not (string-prefix-p "*" (buffer-name buffer))))
     (list 'my/terminal (buffer-name buffer)
           (buffer-local-value 'default-directory buffer))))
 

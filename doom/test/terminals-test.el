@@ -434,7 +434,7 @@ one `codex resume --last' exits at once."
           (should (equal (my/project-agent-command "codex" root) "codex resume --last")))
       (delete-directory my/codex-sessions-dir t))))
 
-(ert-deftest my/codex-has-session-skips-an-unreadable-one ()
+(ert-deftest my/codex-last-session-skips-an-unreadable-one ()
   "A session file it can't read is said, and the others still count."
   (let* ((my/codex-sessions-dir (make-temp-file "codex-sessions" t))
          (warned nil))
@@ -442,10 +442,27 @@ one `codex resume --last' exits at once."
         (cl-letf (((symbol-function 'display-warning)
                    (lambda (_type message &rest _) (push message warned))))
           (my/test-codex-session my/codex-sessions-dir "rollout-1.jsonl" "/tmp/proj")
+          ;; Older, so the unreadable one is read first
+          (set-file-times (expand-file-name "2026/12/20/rollout-1.jsonl" my/codex-sessions-dir)
+                          (time-subtract nil 3600))
           (with-temp-file (expand-file-name "2026/12/20/rollout-2.jsonl" my/codex-sessions-dir)
             (insert "not json\n"))
-          (should (my/codex-has-session-p "/tmp/proj/"))
+          (should (my/codex-last-session "/tmp/proj/"))
           (should (string-match-p "rollout-2.jsonl" (car warned))))
+      (delete-directory my/codex-sessions-dir t))))
+
+(ert-deftest my/codex-last-session-is-the-last-written ()
+  "A session resumed today goes on in its old file."
+  (let* ((my/codex-sessions-dir (make-temp-file "codex-sessions" t))
+         (day (expand-file-name "2026/12/20" my/codex-sessions-dir)))
+    (unwind-protect
+        (progn
+          (my/test-codex-session my/codex-sessions-dir "rollout-1.jsonl" "/tmp/proj")
+          (my/test-codex-session my/codex-sessions-dir "rollout-2.jsonl" "/tmp/proj")
+          (set-file-times (expand-file-name "rollout-2.jsonl" day)
+                          (time-subtract nil 3600))
+          (should (equal (my/codex-last-session "/tmp/proj/")
+                         (expand-file-name "rollout-1.jsonl" day))))
       (delete-directory my/codex-sessions-dir t))))
 
 ;;; Another agent in an open project (C-c o A)
@@ -540,7 +557,11 @@ one `codex resume --last' exits at once."
             (setq default-directory "/tmp/proj/"))
           (should (equal (my/terminals-session-save terminal)
                          '(my/terminal "proj :: pi-local" "/tmp/proj/")))
-          (should-not (my/terminals-session-save file)))
+          (should-not (my/terminals-session-save file))
+          ;; An agent's graph (lisp/agent-graph.el)
+          (with-current-buffer terminal
+            (rename-buffer "*zoe: proj pi*"))
+          (should-not (my/terminals-session-save terminal)))
       (kill-buffer terminal)
       (kill-buffer file))))
 

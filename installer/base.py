@@ -481,6 +481,18 @@ def _toolchains(probe: Probe) -> list[Action]:
         actions.append(
             Sh("curl -LsSf https://astral.sh/uv/install.sh | sh -s -- --no-modify-path")
         )
+    actions.append(Section("zoetrope"))
+    # zoe: an agent's session as a graph (z in Emacs's agents list), pinned:
+    # it reads every session the agents keep. Bump the version only after
+    # reading what changed. rustup's cargo is there from the packages above;
+    # on macOS it is in ~/.cargo/bin, not on PATH yet
+    if not probe.executable(home / ".cargo/bin/zoe"):
+        actions.append(
+            Sh(
+                'PATH="$HOME/.cargo/bin:$PATH"'
+                " cargo install zoetrope --version 0.2.0 --locked"
+            )
+        )
     actions.append(Section("Lean"))
     # elan adds itself to PATH via ~/.profile and ~/.zprofile, not the repo's
     # zshrc

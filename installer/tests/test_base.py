@@ -62,6 +62,7 @@ def test_the_order_on_arch(tmp_path: Path) -> None:
         "npm global packages",
         "pipx tools",
         "uv",
+        "zoetrope",
         "Lean",
         "SDKMAN",
         "Firefox policies",
@@ -81,6 +82,7 @@ def test_a_fresh_arch_gets_every_installer(tmp_path: Path) -> None:
         "pi.dev/install.sh",
         "mcp add emacs --scope user",
         "astral.sh/uv",
+        "cargo install zoetrope --version",
         "elan-init.sh",
         "mcp add lean-lsp",
         "get.sdkman.io",
@@ -101,6 +103,7 @@ def test_what_is_there_is_skipped(tmp_path: Path) -> None:
         ".sdkman",
         ".pi/agent/bin",
         ".local/bin",
+        ".cargo/bin",
     ):
         (home / directory).mkdir(parents=True)
     for tool in (
@@ -108,6 +111,7 @@ def test_what_is_there_is_skipped(tmp_path: Path) -> None:
         ".local/bin/rtk",
         ".local/bin/codex",
         ".local/bin/uv",
+        ".cargo/bin/zoe",
         ".pi/agent/bin/pi",
     ):
         (home / tool).touch(mode=0o755)
@@ -132,6 +136,7 @@ def test_what_is_there_is_skipped(tmp_path: Path) -> None:
         "git clone",
         "chsh",
         "claude mcp add",
+        "cargo install",
         "install -m",
     ):
         assert unwanted not in plan, unwanted

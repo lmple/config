@@ -173,19 +173,27 @@ Where the coding agents live inside Emacs.
   =MY_TERMINAL_BUFFER=, so a helper started there knows where to report
   ([[file:../doom/lisp/terminals.el::196][terminals.el:196]]); =M-x ghostel-new= is redirected there too.
   Claude runs as a claude-code-ide session in a buffer, wired to Emacs over
-  MCP ([[file:../doom/lisp/terminals.el::421][terminals.el:421]]). An agent starts on its last session
-  ([[file:../doom/lisp/terminals.el::342][terminals.el:342]]): pi always with =--continue=, Codex with =resume --last=
+  MCP ([[file:../doom/lisp/terminals.el::426][terminals.el:426]]). An agent starts on its last session
+  ([[file:../doom/lisp/terminals.el::347][terminals.el:347]]): pi always with =--continue=, Codex with =resume --last=
   only when the project has an interactive session of its own, since
   without one it exits at once. *Pitfall*: Doom's session saves a terminal
   as an empty buffer that would pass for the open terminal, so terminals
   are saved by name and opened again by their name's role, running
-  ([[file:../doom/lisp/terminals.el::743][terminals.el:743]]).
+  ([[file:../doom/lisp/terminals.el::750][terminals.el:750]]).
 - =agents.el= (=C-c o a=) lists the agents in terminals from their buffer's
   own status (OSC 7501), which Claude, pi's extension and Codex's hook all
   send ([[file:../doom/lisp/agents.el::246][agents.el:246]]), and the helpers beside them.
   Each project's heading also shows its repository's git status, read in
   the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::381][agents.el:381]]) so a
   refresh every 3 s never takes the index lock from an agent's own git.
+- =agent-graph.el= (=z= in the list) runs =zoe= in a terminal on the
+  session of the agent on the line. Given a folder, =zoe= takes the newest
+  session there, maybe another agent's or a helper's, so it gets the
+  session itself: Claude's from the file each running Claude keeps under
+  =~/.claude/sessions= ([[file:../doom/lisp/agent-graph.el::29][agent-graph.el:29]]), Codex's the last
+  interactive one written in the folder ([[file:../doom/lisp/terminals.el::324][terminals.el:324]]), so
+  two Codex in one folder can't be told apart. *Pitfall*: =zoe= 0.2.0 can't
+  read pi's sessions.
 - =agent-quota.el= shows how much of each plan's windows the agents have
   spent, read every 30 s: Claude's from the file the status line keeps
   ([[file:../agents/statusline.sh::44][statusline.sh:44]]), since Claude Code gives its limits only to the

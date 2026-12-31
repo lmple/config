@@ -88,6 +88,7 @@ doesn't offer them.
 | In the agents list | |
 | --- | --- |
 | `RET` | jump to the agent; on a project's heading, magit |
+| `z` | Claude's or Codex's session as a live graph: subagents, tools, playback; `q` closes it, `?` its keys |
 | `n` `p` `g` `k` | move; refresh; drop a helper's report, or remove a worktree (asks first) |
 | `[WAIT]` `[DONE]` `[FAIL]` `[ RUN]` `[IDLE]` | waits for you (gptel: to approve a tool), finished, failed, working, idle |
 | `CONFIG 3 changed · 2 unpushed` | what is left to review there |
