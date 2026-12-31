@@ -325,7 +325,7 @@ A session beside Plasma, picked at the login screen.
 - What only one machine needs (screens, keys, what opens at login and where):
   `desktop/hypr/extra_config.lua`. [Setup](docs/setup.org#hyprland-per-machine).
 - Wallpaper: `ln -sf <image> ~/Pictures/wallpaper.jpg`, then
-  `pkill hyprpaper; hyprpaper &`.
+  `hyprctl hyprpaper wallpaper ",$HOME/Pictures/wallpaper.jpg,cover"`.
 - Caps Lock is a second Ctrl. Locks after 10 idle minutes, screens off after
   30, suspends after 1 h.
 
