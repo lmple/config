@@ -183,9 +183,9 @@ Where the coding agents live inside Emacs.
   ([[file:../doom/lisp/terminals.el::779][terminals.el:779]]).
 - =agent-tabs.el= keeps the agents and gptel's chats in one window, a tab
   each, apart from the shells. That window is whichever already shows an
-  agent ([[file:../doom/lisp/agent-tabs.el::67][agent-tabs.el:67]]); a jump, a new chat or a second Claude goes
+  agent ([[file:../doom/lisp/agent-tabs.el::70][agent-tabs.el:70]]); a jump, a new chat or a second Claude goes
   there, never over the code. *Pitfall*: a chat is a tab in every
-  workspace but belongs to none ([[file:../doom/lisp/agent-tabs.el::53][agent-tabs.el:53]]): Doom kills a
+  workspace but belongs to none ([[file:../doom/lisp/agent-tabs.el::56][agent-tabs.el:56]]): Doom kills a
   workspace's buffers with it, unsaved chats too.
 - =agents.el= (=C-c o a=) lists the agents in terminals from their buffer's
   own status (OSC 7501), which Claude, pi's extension and Codex's hook all

@@ -20,6 +20,9 @@
 (defvar centaur-tabs-buffer-list-function)
 (declare-function centaur-tabs-buffer-groups "centaur-tabs-functions")
 (declare-function centaur-tabs-local-mode "centaur-tabs")
+(declare-function centaur-tabs-hide-tab-cached "centaur-tabs-functions")
+(declare-function centaur-tabs-backward-tab "centaur-tabs-functions")
+(declare-function centaur-tabs-forward-tab "centaur-tabs-functions")
 (declare-function +tabs-buffer-list "config")
 (declare-function +popup-buffer-mode "config")
 
@@ -134,3 +137,27 @@ Doom hides them in a popup, and leaves them hidden after it."
 (after! gptel
   (setq gptel-display-buffer-action my/agent-tabs-chat-action)
   (add-hook 'gptel-mode-hook #'my/agent-tabs--watch-h))
+
+;;; Moving between tabs
+
+(defun my/tabs-shown-p ()
+  "Non-nil if the current buffer has a tab bar: no popup, no treemacs."
+  (and (bound-and-true-p centaur-tabs-mode)
+       (not (bound-and-true-p centaur-tabs-local-mode))
+       (not (centaur-tabs-hide-tab-cached (current-buffer)))))
+
+(defun my/tab-previous ()
+  "Go to the tab on the left, from the first to the last.
+Without a tab bar, to the window's previous buffer."
+  (interactive)
+  (if (my/tabs-shown-p) (centaur-tabs-backward-tab) (previous-buffer)))
+
+(defun my/tab-next ()
+  "Go to the tab on the right, from the last to the first.
+Without a tab bar, to the window's next buffer."
+  (interactive)
+  (if (my/tabs-shown-p) (centaur-tabs-forward-tab) (next-buffer)))
+
+;; C-x left and right go by what the window showed before, a shell included
+(map! [remap previous-buffer] #'my/tab-previous
+      [remap next-buffer] #'my/tab-next)

@@ -10,6 +10,7 @@
 
 (defconst my/test-dir (file-name-directory (or load-file-name buffer-file-name)))
 (defmacro after! (feature &rest body) `(with-eval-after-load ',feature ,@body))
+(defmacro map! (&rest _) nil)
 (define-derived-mode ghostel-mode fundamental-mode "Terminal")
 (define-minor-mode gptel-mode "A chat.")
 (defvar gptel-display-buffer-action nil)
@@ -177,3 +178,29 @@ another window, a click on its tab included: Emacs says so to this hook."
                  'bottom)))))
 
 ;;; agent-tabs-test.el ends here
+
+;;; Moving between tabs
+
+(defvar centaur-tabs-mode)
+
+(ert-deftest my/tab-keys-follow-the-tab-bar ()
+  "Along the tabs where there are some, else through the window's buffers."
+  (my/test-with-buffers
+   (let ((centaur-tabs-mode t) hidden went)
+     (cl-letf (((symbol-function 'centaur-tabs-hide-tab-cached) (lambda (_) hidden))
+               ((symbol-function 'centaur-tabs-backward-tab) (lambda () (push 'tab-left went)))
+               ((symbol-function 'centaur-tabs-forward-tab) (lambda () (push 'tab-right went)))
+               ((symbol-function 'previous-buffer) (lambda () (push 'previous went)))
+               ((symbol-function 'next-buffer) (lambda () (push 'next went))))
+       (cl-flet ((went () (setq went nil) (my/tab-previous) (my/tab-next) (reverse went)))
+         (should (equal (went) '(tab-left tab-right)))
+         ;; A buffer centaur-tabs never gives tabs
+         (setq hidden t)
+         (should (equal (went) '(previous next)))
+         ;; A popup
+         (setq hidden nil)
+         (with-current-buffer chat
+           (centaur-tabs-local-mode +1)
+           (should (equal (went) '(previous next))))
+         (setq centaur-tabs-mode nil)
+         (should (equal (went) '(previous next))))))))

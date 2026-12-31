@@ -77,6 +77,7 @@ doesn't offer them.
 | `C-c p P` | the same without the agent and the shell |
 | `C-c o A` | another agent in the open project, a tab beside the current one (quota used up) |
 | `C-c o l l` | a gptel chat, a tab beside the agents; a popup when none is on screen |
+| `C-x ←` `C-x →` | the tab on the left, on the right |
 | `C-c o a` | the agents list, gptel's chats included (also below treemacs) |
 | `C-c o n`, or a click on the mode-line count | the next agent waiting for you |
 | `C-c o c` | Claude's menu; `M-x claude-code-ide` starts another Claude |
