@@ -53,7 +53,7 @@
         doom-modeline-time nil
         doom-modeline-battery nil))
 
-;; An unsaved buffer is marked in the cursor's colour, amber in orbital,
+;; An unsaved buffer is marked in the cursor's colour, red in rogue,
 ;; re-read on every theme load
 (custom-set-faces!
   `(doom-modeline-buffer-modified :foreground ,(face-background 'cursor nil t)

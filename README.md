@@ -331,17 +331,11 @@ A session beside Plasma, picked at the login screen.
 
 | Palette | Look |
 | --- | --- |
-| ember | near-black, cool greys, clear saturated hues |
-| sanguine | blood red and cold steel on black |
+| catppuccin (default) | soft pastels on a blue-violet night: [Catppuccin](https://catppuccin.com) Mocha, red accent |
+| rogue | a cold black console, its red eye the cursor |
 | disclosure | phosphor greens on black, violet constants |
-| spaceship | a bridge at night: navy, off-white, soft hues |
-| blackhole | for a dark room: deep black, silver, mostly greys |
-| orbital | an instrument panel: slate, cyan names, amber strings |
-| rogue | orbital in red, the cursor as its eye |
-| warp | NES colours on a black night sky |
-| ashen | warm reds and oranges on grey, one teal; after [Ashen](https://codeberg.org/ficd/ashen) by ficd |
 
-- Switch: `echo sanguine > theme/theme.local`, `hyprctl reload` (outside
+- Switch: `echo rogue > theme/theme.local`, `hyprctl reload` (outside
   Hyprland: `theme/build.py --verbose`), restart the Emacs daemon.
 - Edit a palette in `theme/palettes/`, then `hyprctl reload`. Never edit
   a generated file: its template (`*.in`) or palette.

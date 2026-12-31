@@ -3,9 +3,9 @@
 # and rewrites every app's colours when this is the active palette
 # (theme/theme; README, "Theme").
 #
-# Picked in OKLCH like ember. The greys carry only a trace of green: dark
-# greys that lean towards a hue read as mud (sanguine's first draft went
-# brown), so the black stays black and the green comes from the hues.
+# Picked in OKLCH, where lightness is what the eye sees. The greys carry
+# only a trace of green: dark greys that lean towards a hue read as mud, so
+# the black stays black and the green comes from the hues.
 # Code pairs phosphor and acid greens with mint and cyan, and one violet
 # for constants, the alien counterpoint.
 # Kept dim on purpose: the first draft's greens, nearly as light as the

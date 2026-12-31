@@ -8,7 +8,51 @@ import pytest
 
 import build
 
-PALETTE = (build.PALETTES_DIR / "ember.toml").read_text()
+# A palette of the tests' own, so changing a real one can't break them
+PALETTE = """\
+description = "Near-black with slightly cool greys and clear colour"
+accent = "red"
+
+[neutral]
+bg = "#0c0f12"
+bg_alt = "#121519"
+surface = "#1d2126"
+border = "#2c3136"
+fg_dim = "#676c73"
+comment = "#858b93"
+fg = "#dce0e5"
+
+[hue]
+red = "#eb6459"
+orange = "#eb883b"
+yellow = "#e6b731"
+green = "#61bd67"
+cyan = "#3ebfc6"
+blue = "#5fa1f3"
+magenta = "#c374d5"
+
+[bright]
+red = "#ff8579"
+orange = "#faa365"
+yellow = "#f4cc64"
+green = "#81d584"
+cyan = "#5ddae0"
+blue = "#82baff"
+magenta = "#d892e8"
+
+[syntax]
+keyword = "magenta"
+string = "green"
+function = "blue"
+constant = "orange"
+type = "cyan"
+
+[contrast]
+fg = 12.0
+comment = 5.0
+fg_dim = 3.0
+hue = 4.5
+"""
 
 
 def palette(text: str = PALETTE) -> build.Palette:

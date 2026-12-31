@@ -3,9 +3,9 @@
 # rewrites every app's colours when this is the active palette
 # (theme/theme; README, "Theme").
 #
-# Built on orbital's frame, recoloured. Picked in OKLCH like it. The black
-# is neutral with a breath of blue: greys that lean red read as brown, and
-# a cold black makes the red glow. Red is the eye and nothing else shouts:
+# Picked in OKLCH, where lightness is what the eye sees. The black is
+# neutral with a breath of blue: greys that lean red read as brown, and a
+# cold black makes the red glow. Red is the eye and nothing else shouts:
 # the accent, the cursor, search, scarlet function names and dim-red
 # keywords. The text stays cold white for hours of reading, and code is
 # ranked by lightness and weight more than by hue. Amber constants are the

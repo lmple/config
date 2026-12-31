@@ -1,0 +1,62 @@
+# catppuccin: Catppuccin Mocha, soft pastels on a blue-violet night. Edit
+# here, then run theme/build.py, which checks the contrast targets below
+# and rewrites every app's colours when this is the active palette
+# (theme/theme; README, "Theme").
+#
+# The colours are Catppuccin's own (https://catppuccin.com), under the
+# names of its palette; only the accent and the syntax roles are chosen
+# here. The mode line and the bars are mantle, darker than the
+# background, as in its own ports.
+
+description = "Catppuccin Mocha: soft pastels on a blue-violet night"
+# The hue that marks the active workspace and window, the lock screen ring,
+# notification borders and Emacs's mode line bar
+accent = "red"
+
+[neutral]
+bg = "#1e1e2e"      # base: editor and terminal background
+bg_alt = "#181825"  # mantle: bars, popups, the mode line
+surface = "#313244" # surface0: selection, current line, hovered items
+border = "#45475a"  # surface1: window borders, separators
+fg_dim = "#7f849c"  # overlay1: line numbers, inactive tabs and text
+comment = "#9399b2" # overlay2: code comments, secondary text
+fg = "#cdd6f4"      # text
+
+[hue]
+red = "#f38ba8"
+orange = "#fab387"  # peach
+yellow = "#f9e2af"
+green = "#a6e3a1"
+cyan = "#94e2d5"    # teal
+blue = "#89b4fa"
+magenta = "#cba6f7" # mauve
+
+# The terminal's bright 8, Catppuccin's own but for orange, which has no
+# terminal slot and is maroon here
+[bright]
+red = "#f37799"
+orange = "#eba0ac"  # maroon
+yellow = "#ebd391"
+green = "#89d88b"
+cyan = "#6bd7ca"
+blue = "#74a8fc"
+magenta = "#f2aede"
+
+# Code, as Catppuccin's style guide has it. A value names a [hue], a
+# bright one (bright.red) or is its own #rrggbb.
+[syntax]
+keyword = "magenta"
+string = "green"
+function = "blue"
+constant = "orange" # numbers, booleans, constants
+type = "yellow"
+
+# Minimum contrast against bg (WCAG ratio, 1 to 21)
+[contrast]
+fg = 11.0
+comment = 5.0
+fg_dim = 3.0
+hue = 4.5
+
+[style]
+comment = "italic"
