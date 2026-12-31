@@ -492,7 +492,7 @@
       "from": "desktop/hyprland",
       "to": "terminal/ghostty",
       "kind": "calls",
-      "evidence": "desktop/hypr/hyprland.lua:181",
+      "evidence": "desktop/hypr/hyprland.lua:183",
       "label": "Super+Return"
     },
     {

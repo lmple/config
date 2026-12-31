@@ -91,8 +91,10 @@ end
 -- ─── Look and feel ───────────────────────────────────────────────────────────
 hl.config({
     general = {
-        gaps_in = 2,
-        gaps_out = 5,
+        -- 2 px everywhere: gaps_in counts on both sides of a gap, and
+        -- Waybar's side margins (waybar/config.jsonc) match gaps_out
+        gaps_in = 1,
+        gaps_out = 2,
         border_size = 2,
         col = {
             -- The palette's accent and border grey (see Theme above)

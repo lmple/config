@@ -16,7 +16,8 @@
 window#waybar {
     background-color: alpha(@bg, 0.92);
     color: @fg;
-    border-radius: 10px;
+    /* Square on top, where it touches the screen's edge */
+    border-radius: 0 0 10px 10px;
     transition: background-color 0.3s ease;
 }
 
@@ -45,7 +46,7 @@ window#waybar {
     color: @fg;
     padding: 2px 10px;
     border-radius: 8px;
-    margin: 4px 2px;
+    margin: 2px;
 }
 
 /* Workspaces */
@@ -70,7 +71,7 @@ window#waybar {
 #window {
     color: @comment;
     padding: 2px 10px;
-    margin: 4px 2px;
+    margin: 2px;
 }
 
 /* Clock */
@@ -209,7 +210,7 @@ window#waybar {
     color: @bg_alt;
     padding: 2px 10px;
     border-radius: 8px;
-    margin: 4px 2px;
+    margin: 2px;
     font-weight: 500;
 }
 

@@ -1,11 +1,13 @@
 {
   "layer": "top",
   "position": "top",
-  "height": 32,
+  "height": 28,
   "spacing": 4,
-  "margin-top": 6,
-  "margin-left": 10,
-  "margin-right": 10,
+  // Against the top edge; the sides as Hyprland's gaps_out, so the bar lines
+  // up with the windows
+  "margin-top": 0,
+  "margin-left": 2,
+  "margin-right": 2,
   "modules-left": [
     "hyprland/workspaces",
     "hyprland/submap",

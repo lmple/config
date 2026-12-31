@@ -206,7 +206,7 @@
 <!-- desktop&#45;&gt;terminal -->
 <g id="edge7" class="edge">
 <title>desktop&#45;&gt;terminal</title>
-<g id="a_edge7"><a xlink:title="calls: Super+Return (desktop/hypr/hyprland.lua:181)">
+<g id="a_edge7"><a xlink:title="calls: Super+Return (desktop/hypr/hyprland.lua:183)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M423.43,-648.89C399.31,-598.05 347.06,-489.08 300,-398.58 274.34,-349.23 242.73,-292.6 224.32,-260.01"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="226.49,-258.86 220.91,-253.97 222.22,-261.27 226.49,-258.86"/>
 </a>
