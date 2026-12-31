@@ -400,10 +400,10 @@ urgent first, and `went', those `my/agents-next' went to, the last first."
 
 (ert-deftest my/agents-header-lines-follow-the-summary ()
   (let ((my/agents-header-functions
-         (list (lambda (now) (format "at %s" now)) (lambda (_) nil))))
+         (list (lambda (now) (format "at %s\nand on" now)) (lambda (_) nil))))
     (with-temp-buffer
       (my/agents--insert nil 42)
-      (should (equal (buffer-string) " No agents running\n at 42\n")))))
+      (should (equal (buffer-string) " No agents running\n at 42\n and on\n")))))
 
 (ert-deftest my/agents-git-summary ()
   (should (equal (my/agents--git-summary

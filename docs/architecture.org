@@ -203,8 +203,8 @@ Where the coding agents live inside Emacs.
   spent, read every 30 s: Claude's from the file the status line keeps
   ([[file:../agents/statusline.sh::44][statusline.sh:44]]), since Claude Code gives its limits only to the
   status line, and Codex's from its newest session's last token count
-  ([[file:../doom/lisp/agent-quota.el::91][agent-quota.el:91]]). The agents list redraws every 3 s, so its line
-  shows the last read ([[file:../doom/lisp/agent-quota.el::192][agent-quota.el:192]]). *Invariant*: a window past its
+  ([[file:../doom/lisp/agent-quota.el::91][agent-quota.el:91]]). The agents list redraws every 3 s, so its lines
+  show the last read ([[file:../doom/lisp/agent-quota.el::197][agent-quota.el:197]]). *Invariant*: a window past its
   reset time counts as empty, however old the reading.
 - =agent-helpers.el= delivers a helper's report into the input of the agent
   that asked, when it appears in =done/=. The delivery takes any agent as a

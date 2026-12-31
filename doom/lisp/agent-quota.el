@@ -133,14 +133,19 @@ when no session has written it yet."
       (propertize text 'face face)
     text))
 
-(defun my/agent-quota-line (agents now)
-  "AGENTS' windows at NOW, with when the first resets, or nil without any."
+(defun my/agent-quota--name-width (agents)
+  "The columns the longest of AGENTS' names takes."
+  (apply #'max (mapcar (lambda (agent) (string-width (plist-get agent :name)))
+                       agents)))
+
+(defun my/agent-quota-lines (agents now)
+  "AGENTS' windows at NOW, a line each, with when the first resets, or nil."
   (when agents
     (mapconcat
      (lambda (agent)
        (let ((first t))
          (concat
-          (plist-get agent :name) " "
+          (string-pad (plist-get agent :name) (my/agent-quota--name-width agents)) " "
           (mapconcat
            (lambda (w)
              (let* ((used (my/agent-quota-effective w now))
@@ -151,7 +156,7 @@ when no session has written it yet."
                (setq first nil)
                (my/agent-quota--shown text used)))
            (plist-get agent :windows) " · "))))
-     agents "   ")))
+     agents "\n")))
 
 (defun my/agent-quota-compact (agents now)
   "Each of AGENTS' most spent window at NOW, as \"C 34% X 77%\", or nil."
@@ -192,7 +197,7 @@ when no session has written it yet."
 
 ;; The agents list and the mode line redraw often: both show the last read
 (defun my/agent-quota--header (now)
-  (my/agent-quota-line my/agent-quota--agents now))
+  (my/agent-quota-lines my/agent-quota--agents now))
 
 (add-hook 'my/agents-header-functions #'my/agent-quota--header)
 

@@ -94,7 +94,7 @@ doesn't offer them.
 | `CONFIG 3 changed · 2 unpushed` | what is left to review there |
 | `↳ api [ RUN] 2 files · to merge` | an agent in a worktree of the project above; `[ -- ]`: nobody works in it |
 | `⚠ api, docs: app.py` | a file changed in two worktrees |
-| `Claude 5h 34% ↻21:40 · 7d 12%` | each plan's usage, and when the 5-hour window resets |
+| `Claude 5h 34% ↻21:40 · 7d 12%` | each plan's usage, a line each, and when the 5-hour window resets |
 
 - The mode line shows each agent's fullest window, `C 34% X 77%`: orange
   above 80%, red above 95%, a popup past 90%.

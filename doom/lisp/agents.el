@@ -41,9 +41,9 @@
 (defconst my/agents-buffer-name "*agents*")
 
 (defvar my/agents-header-functions nil
-  "Functions called with the time of a redraw, each returning a line to show
-under the list's summary, or nil.  The list redraws every few seconds:
-they should show what they have, not read it then.")
+  "Functions called with the time of a redraw, each returning text to show
+under the list's summary, one line or more, or nil.  The list redraws every
+few seconds: they should show what they have, not read it then.")
 
 (defvar my/agents--timer nil
   "The timer refreshing the agents buffer while it exists.")
@@ -510,8 +510,9 @@ project's heading carries its repository's root as `my/agents-root',
 when it has one, and the project as `my/agents-project'."
   (insert " " (my/agents--summary rows) "\n")
   (dolist (header my/agents-header-functions)
-    (when-let* ((line (funcall header now)))
-      (insert " " line "\n")))
+    (when-let* ((text (funcall header now)))
+      (dolist (line (split-string text "\n"))
+        (insert " " line "\n"))))
   (setq my/agents--shown-roots nil)
   (let ((name-width (my/agents--name-width rows)))
     (pcase-dolist (`(,project . ,members) (my/agents--group rows))

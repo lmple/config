@@ -102,10 +102,11 @@ before it has."
   (should (= (my/agent-quota-effective '(:name "5h" :used 96 :resets 500) 500) 0)))
 
 (ert-deftest my/agent-quota-line-per-agent ()
-  (should (equal (substring-no-properties (my/agent-quota-line my/quota-test-agents 1000))
-                 (format "Claude 5h 34%% ↻%s · 7d 12%%   Codex 5h 0%% · 7d 85%%"
+  "Names padded, so the windows line up."
+  (should (equal (substring-no-properties (my/agent-quota-lines my/quota-test-agents 1000))
+                 (format "Claude 5h 34%% ↻%s · 7d 12%%\nCodex  5h 0%% · 7d 85%%"
                          (format-time-string "%H:%M" 2000))))
-  (should-not (my/agent-quota-line nil 1000)))
+  (should-not (my/agent-quota-lines nil 1000)))
 
 (ert-deftest my/agent-quota-compact-shows-the-worst-window ()
   (let ((s (my/agent-quota-compact my/quota-test-agents 400)))

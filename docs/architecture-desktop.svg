@@ -235,7 +235,7 @@
 <!-- emacs&#45;agents&#45;&gt;desktop/mako -->
 <g id="edge11" class="edge">
 <title>emacs&#45;agents&#45;&gt;desktop/mako</title>
-<g id="a_edge11"><a xlink:title="calls: the 90% popup (doom/lisp/agent&#45;quota.el:177)">
+<g id="a_edge11"><a xlink:title="calls: the 90% popup (doom/lisp/agent&#45;quota.el:182)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M444.23,-448.18C451.84,-444.25 459.48,-440.21 466.7,-436.26 531.7,-400.67 605.34,-356.14 649.49,-328.97"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="650.5,-331.22 655.18,-325.46 647.93,-327.05 650.5,-331.22"/>
 </a>

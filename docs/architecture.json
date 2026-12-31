@@ -846,14 +846,14 @@
       "from": "emacs-agents/quota",
       "to": "emacs-agents/agents",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-quota.el:192",
+      "evidence": "doom/lisp/agent-quota.el:197",
       "label": "a line under the summary"
     },
     {
       "from": "emacs-agents/quota",
       "to": "desktop/mako",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-quota.el:177",
+      "evidence": "doom/lisp/agent-quota.el:182",
       "label": "the 90% popup"
     },
     {
