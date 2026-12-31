@@ -531,13 +531,13 @@
       "from": "emacs/config",
       "to": "emacs-agents/terminals",
       "kind": "imports",
-      "evidence": "doom/config.el:151"
+      "evidence": "doom/config.el:156"
     },
     {
       "from": "emacs/config",
       "to": "emacs-llm/llm",
       "kind": "imports",
-      "evidence": "doom/config.el:174"
+      "evidence": "doom/config.el:179"
     },
     {
       "from": "terminal/zshrc",
@@ -673,7 +673,7 @@
       "from": "emacs/config",
       "to": "emacs/notes",
       "kind": "imports",
-      "evidence": "doom/config.el:171"
+      "evidence": "doom/config.el:176"
     },
     {
       "from": "emacs-llm/notes-tools",
@@ -812,7 +812,7 @@
       "from": "emacs/config",
       "to": "emacs/alerts",
       "kind": "imports",
-      "evidence": "doom/config.el:150"
+      "evidence": "doom/config.el:155"
     },
     {
       "from": "emacs-llm/emacs-tools",

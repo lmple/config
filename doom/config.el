@@ -94,6 +94,11 @@ Read from the repo that this config directory links into."
         auto-revert-avoid-polling t))
 (global-auto-revert-mode +1)
 
+;; The left column's width, the agents list's below treemacs too. Narrower
+;; cuts the end of Claude's quota line there (lisp/agent-quota.el). Set
+;; before treemacs loads: the agents list can open first.
+(setq treemacs-width 33)
+
 ;; Treemacs moves to the file being edited. `after!' so this runs after Doom's
 ;; own treemacs setup.
 (after! treemacs

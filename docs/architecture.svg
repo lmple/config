@@ -279,7 +279,7 @@
 <!-- emacs&#45;&gt;emacs&#45;agents -->
 <g id="edge13" class="edge">
 <title>emacs&#45;&gt;emacs&#45;agents</title>
-<g id="a_edge13"><a xlink:title="imports: doom/config.el:151 (doom/config.el:151)">
+<g id="a_edge13"><a xlink:title="imports: doom/config.el:156 (doom/config.el:156)">
 <path fill="none" stroke="#8b949e" stroke-width="0.7" d="M736.15,-540.58C713.86,-501.54 670,-424.67 644.55,-380.07"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="0.7" points="646.4,-379.09 641.61,-374.92 642.76,-381.17 646.4,-379.09"/>
 </a>
@@ -300,7 +300,7 @@
 <!-- emacs&#45;&gt;emacs&#45;llm -->
 <g id="edge14" class="edge">
 <title>emacs&#45;&gt;emacs&#45;llm</title>
-<g id="a_edge14"><a xlink:title="imports: doom/config.el:174 (doom/config.el:174)">
+<g id="a_edge14"><a xlink:title="imports: doom/config.el:179 (doom/config.el:179)">
 <path fill="none" stroke="#8b949e" stroke-width="0.7" d="M794.35,-540.53C806.29,-533.34 818.94,-525.1 830,-516.6 841.55,-507.72 853.28,-496.86 863.27,-486.96"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="0.7" points="864.53,-488.67 867.28,-482.93 861.56,-485.7 864.53,-488.67"/>
 </a>

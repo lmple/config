@@ -265,6 +265,24 @@ Buffers BODY creates are killed after it."
             (should (equal (car opened)
                            (list (format "%s :: shell" project) nil)))))))))
 
+(ert-deftest my/project-layout-gives-the-file-its-share ()
+  "The file is wider than the agent, and stays so once treemacs opens."
+  (my/test-with-project root
+    (my/test-with-layout
+      (cl-letf (((symbol-function 'my/project-show-treemacs)
+                 (lambda ()
+                   (display-buffer-in-side-window
+                    (get-buffer-create "tree")
+                    '((side . left) (window-width . 20))))))
+        (let ((default-directory root))
+          (my/project-layout (find-file-noselect (expand-file-name "a.txt" root))
+                             (get-buffer-create "agent")))
+        (let* ((file (window-total-width (get-buffer-window "a.txt")))
+               (agent (window-total-width (get-buffer-window "agent")))
+               (share (/ (float file) (+ file agent))))
+          (should (= (window-total-width (get-buffer-window "tree")) 20))
+          (should (< (abs (- share my/project-file-share)) 0.03)))))))
+
 (ert-deftest my/workspace-reset-layout-project-asks-for-a-gone-agent ()
   "With no agent left, the reset asks for one and starts it; no file gives Dired."
   (my/test-with-project root

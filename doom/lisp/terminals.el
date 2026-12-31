@@ -425,6 +425,9 @@ it shows the first, unnamed one, or else the one used last;
             (claude-code-ide-continue)
           (claude-code-ide))))))
 
+(defvar my/project-file-share 0.55
+  "Fraction of the width the file's window gets beside the agent and the shell.")
+
 (defvar my/project-agent-share 0.65
   "Fraction of the agent/shell split that the agent's window gets.
 The shell keeps the rest, which is still enough for a few commands.")
@@ -538,8 +541,9 @@ other name, a terminal running it on its last session
   "Lay out the project at `default-directory': FILE, AGENT, the shell, treemacs.
 FILE, a buffer, goes on the left, AGENT (`my/project-show-agent') top-right
 and the shell bottom-right; with no FILE, the agent and the shell go side
-by side.  The agent gets `my/project-agent-share' of its space with the
-shell.  Treemacs and the agents list go on the far left."
+by side.  FILE gets `my/project-file-share' of the width, the agent
+`my/project-agent-share' of its space with the shell.  Treemacs and the
+agents list go on the far left."
   (my/layout-main-window)
   ;; Kept: `default-directory' is the current buffer's, and showing the
   ;; file or the agent changes that buffer.
@@ -548,7 +552,10 @@ shell.  Treemacs and the agents list go on the far left."
                        (switch-to-buffer file nil t)
                        (selected-window))))
     (when file-window
-      (select-window (split-window-right)))
+      ;; Treemacs opens after this and takes from both sides in proportion
+      (select-window
+       (split-window-right
+        (round (* my/project-file-share (window-total-width))))))
     (let ((default-directory dir))
       (my/project-show-agent agent))
     ;; The agent's window is still selected, and a positive SIZE goes to the

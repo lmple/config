@@ -315,7 +315,7 @@
 <!-- emacs&#45;&gt;emacs&#45;agents/terminals -->
 <g id="edge1" class="edge">
 <title>emacs&#45;&gt;emacs&#45;agents/terminals</title>
-<g id="a_edge1"><a xlink:title="imports: doom/config.el:151 (doom/config.el:151)">
+<g id="a_edge1"><a xlink:title="imports: doom/config.el:156 (doom/config.el:156)">
 <path fill="none" stroke="#8b949e" stroke-width="0.7" d="M164.13,-232.76C207.14,-232.76 260.61,-232.76 304.53,-232.76"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="0.7" points="304.44,-234.86 310.44,-232.76 304.44,-230.66 304.44,-234.86"/>
 </a>
