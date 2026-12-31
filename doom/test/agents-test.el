@@ -148,6 +148,45 @@ tag fits in the narrow column below treemacs, aligned on every line."
       (should (eq (my/agents--id-at (point)) 'y))
       (should (string-match-p "\n AAA " (buffer-string))))))
 
+(ert-deftest my/agents-render-keeps-the-column ()
+  "Reading a long line sideways, the redraw leaves the cursor in it."
+  (let ((rows (list (my/test-row 'x "working" "config")
+                    (my/test-row 'y "idle" "config"))))
+    (my/test-with-rows rows
+      (goto-char (my/agents--row-position 'y))
+      (end-of-line)
+      (let ((column (current-column)))
+        (my/agents--render)
+        (should (eq (my/agents--id-at (point)) 'y))
+        (should (= (current-column) column))
+        ;; The row goes elsewhere: the cursor goes with it
+        (setq rows (list (my/test-row 'x "idle" "config")
+                         (my/test-row 'y "waiting" "config")))
+        (my/agents--render)
+        (should (eq (my/agents--id-at (point)) 'y))
+        (should (= (current-column) column))))))
+
+(ert-deftest my/agents-render-keeps-the-header-line ()
+  "Outside the rows too, on the quota line, the cursor stays."
+  (let ((my/agents-header-functions (list (lambda (_) "Claude 5h 34%"))))
+    (my/test-with-rows (list (my/test-row 'x "working" "config"))
+      (goto-char (point-min))
+      (search-forward "34")
+      (let ((spot (point)))
+        (my/agents--render)
+        (should (= (point) spot))))))
+
+(ert-deftest my/agents-render-updates-the-rows ()
+  "Text that reads the same still carries the new row."
+  (let ((rows (list (my/test-row 'x "working" "config"))))
+    (my/test-with-rows rows
+      (setq rows (list (my/test-row 'x "working" "config" :mark 'new)))
+      (my/agents--render)
+      (should (eq (plist-get (get-text-property (my/agents--row-position 'x)
+                                                'my/agents-row)
+                             :mark)
+                  'new)))))
+
 (ert-deftest my/agents-time-in-state ()
   (let ((rows (list (my/test-row 'x "working" "config")
                     (my/test-row 'h "done" "config" :helper t :since 50.0))))

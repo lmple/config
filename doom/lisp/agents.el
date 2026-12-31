@@ -562,26 +562,62 @@ when it has one, and the project as `my/agents-project'."
   (let ((pos (next-single-property-change (point-min) 'my/agents-row)))
     (and pos (get-text-property pos 'my/agents-row) pos)))
 
+(defun my/agents--replace (source)
+  "Make this buffer read as buffer SOURCE, touching only what differs.
+Erasing it instead would send every cursor and sideways scroll back to the
+start of its line.  The properties are copied after, since text that reads
+the same keeps its old ones."
+  (let ((inhibit-read-only t))
+    (replace-region-contents (point-min) (point-max) source)
+    (dolist (interval (with-current-buffer source
+                        (object-intervals (current-buffer))))
+      (pcase-let ((`(,start ,end ,properties) interval))
+        (set-text-properties (+ (point-min) start) (+ (point-min) end)
+                             properties)))))
+
+(defun my/agents--spot (pos)
+  "Return POS as (ID . COLUMN): the row it is in, if any, and how far along."
+  (save-excursion
+    (goto-char pos)
+    (cons (my/agents--id-at pos) (- pos (line-beginning-position)))))
+
+(defun my/agents--spot-position (spot pos)
+  "Return where SPOT is after a redraw that left its cursor at POS.
+That is POS, unless its row moved: then the same column there.  The first
+row when its row is gone."
+  (pcase-let ((`(,id . ,column) spot))
+    (if (or (null id) (equal id (my/agents--id-at pos)))
+        pos
+      (if-let* ((row (my/agents--row-position id)))
+          (save-excursion
+            (goto-char row)
+            (min (+ row column) (line-end-position)))
+        (or (my/agents--first-row) (point-min))))))
+
 (defun my/agents--render ()
   "Redraw the agents buffer, if it exists, from what is known now.
 Point, in the buffer and in each window showing it, stays on the same
-agent."
+agent, as far along its line; on the first one when the buffer was empty."
   (setq my/agents--render-pending nil)
   (when-let* ((buffer (get-buffer my/agents-buffer-name)))
     (with-current-buffer buffer
-      (let ((spots (mapcar (lambda (window)
-                             (cons window (my/agents--id-at (window-point window))))
+      (let ((empty (= (point-min) (point-max)))
+            (here (my/agents--spot (point)))
+            (spots (mapcar (lambda (window)
+                             (cons window (my/agents--spot (window-point window))))
                            (get-buffer-window-list buffer nil t)))
-            (here (my/agents--id-at (point)))
-            (now (float-time))
-            (inhibit-read-only t))
-        (erase-buffer)
-        (my/agents--insert (my/agents--rows now) now)
-        (goto-char (or (my/agents--row-position here)
-                       (my/agents--first-row)
-                       (point-min)))
-        (pcase-dolist (`(,window . ,id) spots)
-          (set-window-point window (or (my/agents--row-position id) (point))))))))
+            (now (float-time)))
+        (with-temp-buffer
+          (my/agents--insert (my/agents--rows now) now)
+          (let ((source (current-buffer)))
+            (with-current-buffer buffer (my/agents--replace source))))
+        (goto-char (if empty
+                       (or (my/agents--first-row) (point-min))
+                     (my/agents--spot-position here (point))))
+        (pcase-dolist (`(,window . ,spot) spots)
+          (let ((pos (window-point window)))
+            (set-window-point
+             window (if empty (point) (my/agents--spot-position spot pos)))))))))
 
 (defun my/agents-refresh ()
   "Refresh the agents buffer: Emacs's agents now, each project's git status
