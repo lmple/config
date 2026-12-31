@@ -239,8 +239,9 @@ Where the coding agents live inside Emacs.
   inside it, an empty dotfile) or what you still use
   ([[file:../doom/lisp/worktrees.el::922][worktrees.el:922]]). An agent in a worktree can't open others.
 - =open-file.el= is how an agent shows you a file: in the workspace of its
-  project ([[file:../doom/lisp/open-file.el::81][open-file.el:81]]), over the code or an agent's graph, never over an agent, a chat or a shell, and in the window you are in
-  only while you can't type there. *Pitfall*: a picture's buffer isn't
+  project ([[file:../doom/lisp/open-file.el::89][open-file.el:89]]), over the code or an agent's graph, never over an agent, a chat or a shell, and in the window you are in
+  only while you can't type there. A file you open from treemacs goes by the
+  same rule. *Pitfall*: a picture's buffer isn't
   read-only, only its text is. *Invariant*: a workspace not on screen isn't touched; the file
   waits in it as a parameter, read when you arrive. =emacsclient FILE= would
   open it in whichever workspace is on screen.

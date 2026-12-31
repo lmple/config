@@ -356,3 +356,40 @@ would land in the file."
               "too large"
               (cadr (should-error (my/test-open "large.txt")))))
      (should-not (get-buffer "large.txt")))))
+
+;;; From treemacs
+
+(defvar my/test-node nil "The path of the line you are on in treemacs.")
+(defun treemacs-current-button () (and my/test-node 'button))
+(defun treemacs--nearest-path (_button) my/test-node)
+(defun treemacs-visit-node-in-most-recently-used-window (&optional _arg)
+  "Where treemacs' own goes."
+  (select-window (get-mru-window (selected-frame) nil t))
+  (find-file my/test-node))
+
+(ert-deftest open-file-from-treemacs-goes-over-the-code ()
+  "Whichever window you were in last; where it is already, if it is shown."
+  (my/test-with-projects
+   (let ((tree (display-buffer-in-side-window (get-buffer-create "tree")
+                                              '((side . left))))
+         (pane (get-buffer-window code))
+         (my/test-node (my/test-file "app/spec.md")))
+     ;; Talking to the agent, then to treemacs
+     (select-window (get-buffer-window agent))
+     (select-window tree)
+     (my/open-file-from-treemacs)
+     (should (eq (selected-window) pane))
+     (should (equal (my/test-shown) '("app :: codex" "spec.md" "tree")))
+     ;; Shown in a second window: there, not twice
+     (let ((second (with-selected-window pane (split-window-below))))
+       (set-window-buffer second code)
+       (setq my/test-node (buffer-file-name code))
+       (select-window tree)
+       (my/open-file-from-treemacs)
+       (should (eq (selected-window) second))
+       (delete-window second))
+     ;; The agent alone: beside it
+     (delete-window pane)
+     (select-window tree)
+     (my/open-file-from-treemacs)
+     (should (equal (my/test-shown) '("app :: codex" "code.py" "tree"))))))

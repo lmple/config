@@ -78,6 +78,7 @@ doesn't offer them.
 | `C-c o A` | another agent in the open project, gptel included, a tab beside the current one (quota used up) |
 | `C-c o l l` | the workspace's gptel chat, the selection added (`C-u`: one you name); a tab beside the agents, a popup when none is on screen |
 | `C-x ←` `C-x →` | the tab on the left, on the right |
+| `RET`, double-click in treemacs | the file, over the code (`C-u`: stay in treemacs) |
 | `C-c o a` | the agents list, gptel's chats included (also below treemacs) |
 | `C-c o n`, or a click on the mode-line count | the next agent waiting for you |
 | `C-c o c` | Claude's menu; `M-x claude-code-ide` starts another Claude |

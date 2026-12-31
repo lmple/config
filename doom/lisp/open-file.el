@@ -8,6 +8,8 @@
 ;; When that workspace isn't on screen the file waits in it: showing it would
 ;; take you away from what you do, and opening it here would add it to this
 ;; workspace.
+;;
+;; What you open from treemacs goes over the code too.
 
 (require 'seq)
 
@@ -28,6 +30,12 @@
 ;; After it, before any agent calls
 (declare-function my/agent-graph-p "agent-graph")
 (defvar my/gptel-tool-denied-regexp)
+(defvar treemacs-default-visit-action)
+(declare-function treemacs-current-button "treemacs-core-utils")
+(declare-function treemacs--nearest-path "treemacs-core-utils")
+(declare-function treemacs-define-doubleclick-action "treemacs-mouse-interface")
+(declare-function treemacs-visit-node-in-most-recently-used-window
+                  "treemacs-interface")
 (declare-function my/secrets-file-p "secrets")
 
 (defconst my/open-file-max-bytes (* 100 1024 1024)
@@ -155,14 +163,15 @@ in the file, unless you are just ARRIVING."
 
 (defun my/open-file--window (buffer arriving)
   "Return the window of the selected frame to show BUFFER in.
-The one it is in, else over a file, else over anything but what
-`my/open-file--usable-p' refuses, given ARRIVING, else a new one.  The
-window you are in comes last of those, unless you are ARRIVING."
+BUFFER is nil for a file not open yet.  The one it is in, else over a file,
+else over anything but what `my/open-file--usable-p' refuses, given
+ARRIVING, else a new one.  The window you are in comes last of those,
+unless you are ARRIVING."
   (let* ((windows (seq-filter (lambda (window)
                                 (my/open-file--usable-p window arriving))
                               (window-list nil 'never)))
          (others (if arriving windows (remq (selected-window) windows))))
-    (or (get-buffer-window buffer)
+    (or (and buffer (get-buffer-window buffer))
         (seq-find (lambda (window) (buffer-file-name (window-buffer window))) others)
         (car others)
         (car windows)
@@ -216,6 +225,28 @@ before a new worktree's are laid out (lisp/worktrees.el): hence the delay."
 
 (with-eval-after-load 'persp-mode
   (add-hook 'persp-activated-functions #'my/open-file--arrive-h))
+
+;;; From treemacs
+
+(defun my/open-file-from-treemacs (&optional arg)
+  "Open the file or tag on treemacs' line over the code, and go there.
+In `my/open-file--window''s window: treemacs' own choices are the next one,
+its agents list here, or the one you were in last, often an agent's.  ARG
+is as for treemacs' commands: \\[universal-argument] stays in treemacs."
+  (interactive "P")
+  (let* ((tree (selected-window))
+         (button (treemacs-current-button))
+         (path (and button (treemacs--nearest-path button))))
+    ;; The one you were in last, from now on
+    (select-window (my/open-file--window (and path (get-file-buffer path)) nil))
+    (select-window tree)
+    (treemacs-visit-node-in-most-recently-used-window arg)))
+
+(with-eval-after-load 'treemacs
+  ;; RET
+  (setq treemacs-default-visit-action #'my/open-file-from-treemacs)
+  (dolist (state '(file-node-open file-node-closed tag-node))
+    (treemacs-define-doubleclick-action state #'my/open-file-from-treemacs)))
 
 ;;; The tool
 
