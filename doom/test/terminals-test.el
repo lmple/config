@@ -17,6 +17,9 @@
 (defmacro use-package! (&rest _) nil)
 ;; Doom's, which the tests about workspaces stub again
 (defun +workspaces-add-current-buffer-h () nil)
+;; From gptel, and lisp/llm-chats.el
+(defvar gptel-display-buffer-action)
+(defun my/gptel-chat-name () "proj :: gptel")
 ;; Doom's own value, before terminals.el adds to it
 (defvar doom-real-buffer-modes '(dired-mode comint-mode term-mode shell-mode eshell-mode))
 (load (expand-file-name "../lisp/terminals.el" my/test-dir) nil t)
@@ -489,25 +492,31 @@ one `codex resume --last' exits at once."
 ;;; Another agent in an open project (C-c o A)
 
 (ert-deftest my/read-project-agent-leaves-out-the-current-one ()
-  (let ((my/project-agents '("claude" "pi-local"))
+  "This machine's agents, the default first and gptel last."
+  (let ((my/project-agents '("claude" "pi-local" "codex"))
         (my/project-agent "claude")
         offered)
     (cl-letf (((symbol-function 'completing-read)
                (lambda (_prompt table &rest _)
                  (setq offered (all-completions "" table))
-                 (car offered))))
+                 (car offered)))
+              ((symbol-function 'my/codex-login-p) (lambda () t)))
       (should (equal (my/read-project-agent) "claude"))
-      (should (equal offered '("claude" "pi-local")))
-      ;; One left: nothing to ask
-      (setq offered nil)
+      (should (equal offered '("claude" "pi-local" "codex" "gptel")))
       (should (equal (my/read-project-agent "claude") "pi-local"))
-      (should-not offered)
-      (setq my/project-agents '("claude" "pi-local" "codex"))
-      (cl-letf (((symbol-function 'my/codex-login-p) (lambda () t)))
-        (should (equal (my/read-project-agent "claude") "pi-local"))
-        (should (equal offered '("pi-local" "codex"))))
-      (setq my/project-agents '("claude"))
-      (should-error (my/read-project-agent "claude") :type 'user-error))))
+      (should (equal offered '("pi-local" "codex" "gptel")))
+      (my/read-project-agent "gptel")
+      (should (equal offered '("claude" "pi-local" "codex")))
+      ;; As a machine's default: once
+      (setq my/project-agent "gptel")
+      (my/read-project-agent)
+      (should (equal offered '("gptel" "claude" "pi-local" "codex")))
+      ;; One left: nothing to ask
+      (setq my/project-agents '("claude")
+            my/project-agent "claude"
+            offered nil)
+      (should (equal (my/read-project-agent "claude") "gptel"))
+      (should-not offered))))
 
 (ert-deftest my/project-switch-agent-takes-the-agent-s-window ()
   "The new agent takes the old one's place; the old one stays open."
@@ -553,6 +562,49 @@ one `codex resume --last' exits at once."
                          (list "a.txt" pi (format "%s :: shell" project))))
           ;; Its window only: laid out again, the shell would open again
           (should (equal (car opened) (list pi "pi-local --continue"))))))))
+
+(ert-deftest my/project-switch-agent-to-gptel ()
+  "gptel is offered too: its chat takes the agent's window, or the layout's."
+  (provide 'gptel)
+  (my/test-with-project root
+    (my/test-with-layout
+      (let* ((project (file-name-nondirectory (directory-file-name root)))
+             (claude (get-buffer-create (format "%s :: claude-ide" project)))
+             (chat (format "%s :: gptel" project))
+             (shell (format "%s :: shell" project))
+             (gptel-display-buffer-action '(ignore))
+             asked)
+        (cl-letf (((symbol-function 'my/workspace-project-root) (lambda () root))
+                  ((symbol-function 'my/gptel-chat-name) (lambda () chat))
+                  ;; As gptel shows it, by its action
+                  ((symbol-function 'my/gptel-chat)
+                   (lambda (name)
+                     (let ((buffer (get-buffer-create name)))
+                       (with-current-buffer buffer (setq-local gptel-mode t))
+                       (display-buffer buffer gptel-display-buffer-action))))
+                  ((symbol-function 'my/read-project-agent)
+                   (lambda (&optional current) (push current asked) "gptel")))
+          (let ((default-directory root)
+                (file (find-file-noselect (expand-file-name "a.txt" root))))
+            (my/project-layout file claude)
+            (my/project-switch-agent)
+            (should (equal (my/test-windows) (list "a.txt" chat shell)))
+            (should (equal (buffer-name (window-buffer)) chat))
+            (should (buffer-live-p claude))
+            ;; On the chat already: the others
+            (my/project-switch-agent)
+            (should (equal asked '("gptel" "claude")))
+            ;; No agent on screen: laid out around it
+            (delete-other-windows)
+            (switch-to-buffer file)
+            (my/project-switch-agent)
+            (should (my/test-project-layout-p "a.txt" chat shell))
+            ;; C-c w R, the chat the only agent open: back without asking
+            (kill-buffer claude)
+            (setq asked nil)
+            (my/project-reset-layout root)
+            (should-not asked)
+            (should (my/test-project-layout-p "a.txt" chat shell))))))))
 
 (ert-deftest my/project-switch-agent-without-an-agent-shown ()
   "No agent's window to take: the project is laid out again around the new one."

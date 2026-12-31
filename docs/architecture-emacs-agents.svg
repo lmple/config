@@ -64,7 +64,7 @@
 <!-- emacs&#45;agents/terminals&#45;&gt;agent&#45;clis -->
 <g id="edge3" class="edge">
 <title>emacs&#45;agents/terminals&#45;&gt;agent&#45;clis</title>
-<g id="a_edge3"><a xlink:title="calls: Claude in a buffer (doom/lisp/terminals.el:443)">
+<g id="a_edge3"><a xlink:title="calls: Claude in a buffer (doom/lisp/terminals.el:444)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M466.57,-217.68C517.08,-207.72 583.32,-194.65 635.35,-184.39"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="635.58,-186.84 641.98,-183.08 634.64,-182.03 635.58,-186.84"/>
 </a>

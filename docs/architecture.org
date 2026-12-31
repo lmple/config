@@ -174,13 +174,13 @@ Where the coding agents live inside Emacs.
   =MY_TERMINAL_BUFFER=, so a helper started there knows where to report
   ([[file:../doom/lisp/terminals.el::213][terminals.el:213]]); =M-x ghostel-new= is redirected there too.
   Claude runs as a claude-code-ide session in a buffer, wired to Emacs over
-  MCP ([[file:../doom/lisp/terminals.el::443][terminals.el:443]]). An agent starts on its last session
-  ([[file:../doom/lisp/terminals.el::364][terminals.el:364]]): pi always with =--continue=, Codex with =resume --last=
+  MCP ([[file:../doom/lisp/terminals.el::444][terminals.el:444]]). An agent starts on its last session
+  ([[file:../doom/lisp/terminals.el::365][terminals.el:365]]): pi always with =--continue=, Codex with =resume --last=
   only when the project has an interactive session of its own, since
   without one it exits at once. *Pitfall*: Doom's session saves a terminal
   as an empty buffer that would pass for the open terminal, so terminals
   are saved by name and opened again by their name's role, running
-  ([[file:../doom/lisp/terminals.el::779][terminals.el:779]]).
+  ([[file:../doom/lisp/terminals.el::798][terminals.el:798]]).
 - =agent-tabs.el= keeps the agents and gptel's chats in one window, a tab
   each, apart from the shells. That window is whichever already shows an
   agent ([[file:../doom/lisp/agent-tabs.el::70][agent-tabs.el:70]]); a jump, a new chat or a second Claude goes
@@ -198,7 +198,7 @@ Where the coding agents live inside Emacs.
   session there, maybe another agent's or a helper's, so it gets the
   session itself: Claude's from the file each running Claude keeps under
   =~/.claude/sessions= ([[file:../doom/lisp/agent-graph.el::33][agent-graph.el:33]]), Codex's the last
-  interactive one written in the folder ([[file:../doom/lisp/terminals.el::341][terminals.el:341]]), so
+  interactive one written in the folder ([[file:../doom/lisp/terminals.el::342][terminals.el:342]]), so
   two Codex in one folder can't be told apart. A helper's is exact:
   =agent-helper= chooses a Claude's, Codex says its own as it starts
   ([[file:../doom/lisp/agent-helpers.el::109][agent-helpers.el:109]]). The graph is in the

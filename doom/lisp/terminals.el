@@ -301,13 +301,14 @@ for: \"pi\" without a cloud provider, \"codex\" without a login."
 
 (defun my/read-project-agent (&optional current)
   "Ask which agent to start, `my/project-agent' offered first.
-CURRENT, an agent's name, is left out.  Asks nothing when only one agent
-is left to start."
+\"gptel\", the workspace's chat, comes last: it isn't one of
+`my/project-agents', which can also be helpers.  CURRENT, an agent's name,
+is left out.  Asks nothing when only one agent is left to start."
   (let ((agents (remove current
                         (cons my/project-agent
-                              (remove my/project-agent (my/available-project-agents))))))
-    (unless agents
-      (user-error "No other agent than %s on this machine" current))
+                              (remove my/project-agent
+                                      (append (my/available-project-agents)
+                                              '("gptel")))))))
     (if (cdr agents)
         (completing-read
          "Agent: "
@@ -495,10 +496,10 @@ On `persp-before-kill-functions'."
 (defun my/project-terminals (&optional dir)
   "Pick a file in the project at DIR, then open the agent and a shell beside it.
 DIR defaults to `default-directory'.  The agent is picked next, from
-`my/project-agents' (RET takes `my/project-agent').  Treemacs goes on the
-far left, on the picked file (`my/project-show-treemacs'), the file next to
-it, the agent top-right and the shell bottom-right; the agents list of
-every workspace goes below treemacs.  Cancelling the
+`my/project-agents' and gptel (RET takes `my/project-agent').  Treemacs
+goes on the far left, on the picked file (`my/project-show-treemacs'), the
+file next to it, the agent top-right and the shell bottom-right; the agents
+list of every workspace goes below treemacs.  Cancelling the
 picker with \\[keyboard-quit] skips the file and puts the agent and the
 shell side by side.  Either way the agent gets `my/project-agent-share' of
 the space it shares with the shell.
@@ -543,13 +544,26 @@ after."
     (funcall right)
     (select-window left-window)))
 
+;; In lisp/llm-chats.el, loaded after this file
+(declare-function my/gptel-chat "llm-chats")
+(declare-function my/gptel-chat-name "llm-chats")
+(defvar gptel-display-buffer-action)
+
+(defun my/project-show-chat ()
+  "Show the workspace's gptel chat in the selected window."
+  ;; First: loading it sets the variable bound below
+  (require 'gptel)
+  (let ((gptel-display-buffer-action '(display-buffer-same-window)))
+    (my/gptel-chat (my/gptel-chat-name))))
+
 (defun my/project-show-agent (agent)
   "Show AGENT in the selected window: a buffer, or the name of an agent.
-\"claude\" is its claude-code-ide session (`my/project-claude-ide'); any
-other name, a terminal running it on its last session
-(`my/project-agent-command')."
+\"claude\" is its claude-code-ide session (`my/project-claude-ide');
+\"gptel\", the workspace's chat; any other name, a terminal running it on
+its last session (`my/project-agent-command')."
   (cond ((bufferp agent) (switch-to-buffer agent nil t))
         ((equal agent "claude") (my/project-claude-ide))
+        ((equal agent "gptel") (my/project-show-chat))
         (t (my/project-ghostel
             agent (my/project-agent-command
                    agent (project-root (project-current t)))))))
@@ -616,8 +630,8 @@ claude-code-ide session, any instance, or the terminal of one of
 (defun my/project-reset-layout (root &optional agent)
   "Lay out the project at ROOT again, as `my/project-terminals' does.
 The file is `my/project-layout-file''s; the agent AGENT, or the one still
-open, used last, or else one asked for and started; the shell, a new one if
-it is gone."
+open, used last, or the workspace's chat, or else one asked for and started;
+the shell, a new one if it is gone."
   (let* ((default-directory root)
          (file (my/project-layout-file
                 (window-buffer)
@@ -626,6 +640,7 @@ it is gone."
                 root))
          (agent (or agent
                     (my/project-agent-buffer (buffer-list))
+                    (get-buffer (my/gptel-chat-name))
                     (my/read-project-agent))))
     (my/project-layout file agent)))
 
@@ -654,7 +669,11 @@ new one."
                   (my/project-agent-buffer
                    (mapcar #'window-buffer (window-list nil 'never)))))
          (window (if shown (get-buffer-window shown) (my/agent-tabs-window)))
-         (agent (my/read-project-agent (and shown (my/project-agent-name shown)))))
+         (current (cond (shown (my/project-agent-name shown))
+                        ((and window (equal (buffer-name (window-buffer window))
+                                            (my/gptel-chat-name)))
+                         "gptel")))
+         (agent (my/read-project-agent current)))
     (if (not window)
         (my/project-reset-layout root agent)
       (select-window window)
