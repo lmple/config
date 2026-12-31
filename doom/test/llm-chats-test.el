@@ -54,6 +54,44 @@
         (when chat (kill-buffer chat))
         (kill-buffer agent)))))
 
+(ert-deftest llm-chats-named-after-the-workspace ()
+  "`my/gptel-chat' asks for no name: one chat per workspace, in its project."
+  (let* ((root (file-name-as-directory (make-temp-file "chat" t)))
+         (gptel-default-mode 'text-mode)
+         (workspace "proj")
+         (project root)
+         (secret nil))
+    (cl-letf (((symbol-function '+workspace-current-name) (lambda () workspace))
+              ((symbol-function 'my/workspace-project-root) (lambda () project))
+              ((symbol-function 'my/secrets-buffer-p) (lambda () secret))
+              ((symbol-function 'read-buffer) (lambda (&rest _) (error "Asked"))))
+      (save-window-excursion
+        (unwind-protect
+            (with-temp-buffer
+              (setq default-directory temporary-file-directory)
+              (let ((chat (my/gptel-chat (my/gptel-chat-name))))
+                (should (equal (buffer-name chat) "proj :: gptel"))
+                (should (buffer-local-value 'gptel-mode chat))
+                (should (equal (buffer-local-value 'default-directory chat) root))
+                ;; Again, with a selection: the same chat, at its end
+                (should (eq (my/gptel-chat (my/gptel-chat-name) "picked") chat))
+                (with-current-buffer chat
+                  (should (string-suffix-p "picked" (buffer-string)))
+                  (should-not (bound-and-true-p my/gptel-holds-secrets)))
+                ;; From a decrypted note: for the local model only, from now on
+                (setq secret t)
+                (my/gptel-chat (my/gptel-chat-name) "hidden")
+                (should (buffer-local-value 'my/gptel-holds-secrets chat)))
+              ;; No project: where you are
+              (setq workspace "main" project nil)
+              (let ((chat (my/gptel-chat (my/gptel-chat-name))))
+                (should (equal (buffer-name chat) "main :: gptel"))
+                (should (equal (buffer-local-value 'default-directory chat)
+                               default-directory))))
+          (dolist (name '("proj :: gptel" "main :: gptel"))
+            (when (get-buffer name) (kill-buffer name)))
+          (delete-directory root t))))))
+
 (defmacro my/test-with-chat (state &rest body)
   "Run BODY in a chat out of sight, its last request, REQUEST, in STATE."
   (declare (indent 1))

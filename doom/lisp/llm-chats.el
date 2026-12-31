@@ -2,7 +2,8 @@
 
 ;; gptel's chats in the agents list (lisp/agents.el), beside the coding
 ;; agents.  A chat has no terminal reporting its state, so it is read from
-;; gptel's own state machine for the chat's last request.
+;; gptel's own state machine for the chat's last request.  And C-c o l l, the
+;; workspace's chat.
 
 (require 'project)
 (require 'seq)
@@ -13,6 +14,12 @@
 (declare-function gptel-fsm-state "gptel-request")
 ;; From lisp/agents.el
 (defvar my/agents-row-functions)
+;; From lisp/llm-tools.el, lisp/secrets.el, lisp/terminals.el and Doom
+(defvar my/gptel-holds-secrets)
+(declare-function my/secrets-buffer-p "secrets")
+(declare-function my/workspace-project-root "terminals")
+(declare-function +workspace-current-name "workspaces")
+(declare-function gptel "gptel")
 
 (defvar-local my/gptel-chats--seen nil
   "The last finished request whose answer you have looked at, in this chat.")
@@ -111,3 +118,43 @@ Run when an answer ends and when you come to the chat."
   (advice-add 'gptel--reject-tool-calls :before #'my/gptel-chats--note-cancelled))
 
 (add-to-list 'my/agents-row-functions #'my/gptel-chats--rows t)
+
+;;; The workspace's chat
+
+(defun my/gptel-chat-name ()
+  "Return the name of the current workspace's chat, \"<workspace> :: gptel\"."
+  (format "%s :: gptel" (+workspace-current-name)))
+
+(defun my/gptel-chat--read-name ()
+  "Ask for the name of a chat, open or new, and return it."
+  (read-buffer "Chat: " nil nil
+               (lambda (item)
+                 (when-let* ((buffer (get-buffer (or (car-safe item) item))))
+                   (buffer-local-value 'gptel-mode buffer)))))
+
+(defun my/gptel-chat (name &optional text)
+  "Show the chat NAME, started if needed, and return its buffer.
+Interactively the workspace's, or with a prefix argument one you name.
+TEXT, the selection, goes at its end.  A new chat works in the workspace's
+project, or without one where you are."
+  (interactive (progn
+                 (require 'gptel)
+                 (list (if current-prefix-arg
+                           (my/gptel-chat--read-name)
+                         (my/gptel-chat-name))
+                       (when (use-region-p)
+                         (buffer-substring-no-properties
+                          (region-beginning) (region-end))))))
+  (let* ((secret (and text (my/secrets-buffer-p)))
+         (chat (let ((default-directory (or (my/workspace-project-root)
+                                            default-directory)))
+                 (gptel name nil nil t))))
+    (with-current-buffer chat
+      (goto-char (point-max))
+      (when text (insert text))
+      ;; Refused to any model but the local one, as what a tool reads there
+      (when secret (setq-local my/gptel-holds-secrets t)))
+    chat))
+
+(map! :leader
+      :desc "Chat with gptel" "o l l" #'my/gptel-chat)

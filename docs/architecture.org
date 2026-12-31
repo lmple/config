@@ -279,6 +279,8 @@ Models inside Emacs, and Emacs as tools for the agents.
   state read from gptel's own request, as no terminal reports it. A chat's
   row has no directory, so a review is never sent to it: gptel edits no
   files. It shows the model and the buffer's name, never the conversation.
+  =C-c o l l= opens the workspace's own chat, =<workspace> :: gptel=, in its
+  project; text selected in a secret note binds it to the local model.
 - =notes-tools.el= lets gptel add to today's note or create a note, asking
   first, and refuses in a chat that holds secret text, since the notes are
   backed up and may be searched by cloud agents. Its read-only search goes
