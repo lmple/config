@@ -81,9 +81,10 @@ so it doesn't land in the middle of what you're writing.")
 
 (defun my/agent-helpers--read (dir)
   "Return the helper in DIR as a plist, or nil while it is being created.
-Its meta.json's fields (:id, :agent, :task, :read_only, :cwd, :started
-and :parent, itself a plist), plus :dir, and once it has finished :status
-\(the exit code) and :finished (when, as a float time)."
+Its meta.json's fields (:id, :agent, :task, :read_only, :cwd, :started,
+:parent, itself a plist, and a Claude's :session), plus :dir, and once it
+has finished :status (the exit code) and :finished (when, as a float
+time)."
   (when-let* ((meta (my/agent-helpers--file dir "meta.json")))
     (let ((status (expand-file-name "status" dir)))
       (append (list :dir dir)
@@ -104,6 +105,16 @@ and :parent, itself a plist), plus :dir, and once it has finished :status
                                  (directory-files dir t "\\`[^.]")))
                (lambda (a b) (< (plist-get a :started)
                                 (plist-get b :started)))))))
+
+(defun my/agent-helpers-session (helper)
+  "Return the id of the session HELPER runs in, or nil if it isn't known.
+agent-helper chose a Claude's; Codex says its own at the start of its err,
+before the task; pi says none."
+  (pcase (plist-get helper :agent)
+    ("claude" (plist-get helper :session))
+    ("codex" (let ((err (or (my/agent-helpers--file (plist-get helper :dir) "err") "")))
+               (and (string-match "^session id: \\([0-9a-f-]+\\)$" err)
+                    (match-string 1 err))))))
 
 ;;; The message
 
@@ -406,6 +417,7 @@ busy agent."
                               ("buffer" (plist-get p :buffer))
                               (_ (format "Claude on port %s" (plist-get p :port)))))))
           :since (or (plist-get helper :finished) (plist-get helper :started))
+          :session (lambda () (my/agent-helpers-session helper))
           :visit (lambda () (my/agent-helpers-visit helper))
           :dismiss (lambda () (my/agent-helpers-dismiss helper)))))
 

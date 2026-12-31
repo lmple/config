@@ -100,7 +100,7 @@
 <!-- emacs&#45;agents/graph&#45;&gt;emacs&#45;agents/agents -->
 <g id="edge11" class="edge">
 <title>emacs&#45;agents/graph&#45;&gt;emacs&#45;agents/agents</title>
-<g id="a_edge11"><a xlink:title="calls: goes to the agent (doom/lisp/agent&#45;graph.el:99)">
+<g id="a_edge11"><a xlink:title="calls: goes to the agent (doom/lisp/agent&#45;graph.el:109)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M464.72,-427.97C509.74,-446.88 567.48,-473.44 615.45,-503.01 638.22,-517.04 661.7,-535.31 680.59,-551.11"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="678.9,-552.89 685.83,-555.53 682.07,-549.15 678.9,-552.89"/>
 </a>
@@ -183,7 +183,7 @@
 <!-- emacs&#45;agents/helpers&#45;&gt;agents -->
 <g id="edge6" class="edge">
 <title>emacs&#45;agents/helpers&#45;&gt;agents</title>
-<g id="a_edge6"><a xlink:title="calls: runs it as a process (doom/lisp/agent&#45;helpers.el:486)">
+<g id="a_edge6"><a xlink:title="calls: runs it as a process (doom/lisp/agent&#45;helpers.el:498)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M690.43,-796.89C671.39,-819.23 644.7,-846.21 615.45,-862.76 568.8,-889.15 549.68,-876.25 498.45,-892.01 486.63,-895.65 474.21,-899.84 462.17,-904.11"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="461.52,-901.74 455.76,-906.41 463.17,-906.35 461.52,-901.74"/>
 </a>
@@ -376,7 +376,7 @@
 <!-- agents&#45;&gt;emacs&#45;agents/helpers -->
 <g id="edge5" class="edge">
 <title>agents&#45;&gt;emacs&#45;agents/helpers</title>
-<g id="a_edge5"><a xlink:title="calls: asks Emacs to run it (agents/agent&#45;helper:90)">
+<g id="a_edge5"><a xlink:title="calls: asks Emacs to run it (agents/agent&#45;helper:104)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M456.24,-907.21C462.39,-903.54 468.26,-899.4 473.45,-894.76 489.85,-880.08 480.84,-865.21 498.45,-852.01 541.34,-819.86 566.04,-843.53 615.45,-822.76 629.48,-816.86 643.83,-809.24 657.21,-801.33"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="658.12,-803.65 662.86,-797.93 655.6,-799.45 658.12,-803.65"/>
 </a>
@@ -386,7 +386,7 @@
 <!-- agents&#45;&gt;emacs&#45;agents/helpers -->
 <g id="edge7" class="edge">
 <title>agents&#45;&gt;emacs&#45;agents/helpers</title>
-<g id="a_edge7"><a xlink:title="data: reports in done/ (agents/agent&#45;helper:160)">
+<g id="a_edge7"><a xlink:title="data: reports in done/ (agents/agent&#45;helper:175)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M465.5,-936.66C511.76,-936.29 570.53,-929.46 615.45,-902.76 653.51,-880.14 681.64,-837.63 699,-804.64"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="701.06,-806 702.07,-798.66 696.7,-803.77 701.06,-806"/>
 </a>

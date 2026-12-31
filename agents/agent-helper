@@ -57,6 +57,15 @@ elisp_string() {
   printf '"%s"' "$s"
 }
 
+# A session id for Claude Code: a UUID, in lower case. macOS has no /proc
+new_session() {
+  if [[ -r /proc/sys/kernel/random/uuid ]]; then
+    cat /proc/sys/kernel/random/uuid
+  else
+    uuidgen | tr '[:upper:]' '[:lower:]'
+  fi
+}
+
 start() {
   [[ -z "${AGENT_HELPER:-}" ]] || die "a helper can't start helpers"
   local read_only=false
@@ -78,11 +87,16 @@ start() {
   local dir id
   dir="$(mktemp -d "$STATE/running/XXXXXX")"
   id="$(basename "$dir")"
-  jq -n --arg id "$id" --arg agent "$agent" --arg task "$task" \
+  # Claude's session is chosen here, so that Emacs can show it (z in the
+  # agents list); Codex says its own in err, as it starts
+  local session=""
+  [[ "$agent" != claude ]] || session="$(new_session)"
+  jq -n --arg id "$id" --arg agent "$agent" --arg task "$task" --arg session "$session" \
     --argjson read_only "$read_only" --arg cwd "$PWD" \
     --argjson started "$(date +%s)" --argjson parent "$from" \
     '{id: $id, agent: $agent, task: $task, read_only: $read_only,
-      cwd: $cwd, started: $started, parent: $parent}' >"$dir/meta.json"
+      cwd: $cwd, started: $started, parent: $parent}
+      + if $session == "" then {} else {session: $session} end' >"$dir/meta.json"
 
   # Emacs runs it. One Emacs couldn't start leaves nothing behind. Started
   # for you, Emacs is the caller, waiting for this script: it can't answer
@@ -104,7 +118,8 @@ command_for() {
   local -a cmd
   case "$agent" in
     claude)
-      cmd=(claude -p --append-system-prompt "$HELPER_PROMPT")
+      cmd=(claude -p --session-id "$(jq -r .session "$meta")"
+        --append-system-prompt "$HELPER_PROMPT")
       [[ "$read_only" == true ]] && cmd+=(--permission-mode plan)
       ;;
     pi | pi-local)

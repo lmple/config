@@ -393,6 +393,21 @@ statuses STATUSES, an alist of root to status; no git is run."
           (my/agents-visit)
           (should (equal opened "/r/")))))))
 
+(ert-deftest my/agents-go-to-workspace-leaves-the-side ()
+  "In the workspace, if it is open, and never in the side column."
+  (let ((switched nil))
+    (cl-letf (((symbol-function '+workspace-list-names) (lambda () '("main" "a")))
+              ((symbol-function '+workspace-switch) (lambda (name) (push name switched))))
+      (save-window-excursion
+        (delete-other-windows)
+        (select-window (display-buffer-in-side-window
+                        (get-buffer-create "*side*") '((side . left) (dedicated . t))))
+        (my/agents--go-to-workspace "a")
+        (should-not (window-parameter nil 'window-side))
+        (my/agents--go-to-workspace "gone")
+        (should (equal switched '("a")))
+        (delete-other-windows)))))
+
 (ert-deftest my/agents-git-fetch-from-a-deleted-folder ()
   "The timer runs in whichever buffer is current: its folder may be gone."
   (let ((my/agents--git-processes (make-hash-table :test #'equal))

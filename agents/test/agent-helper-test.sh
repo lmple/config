@@ -91,6 +91,9 @@ check "claude: parent is the IDE port" \
 check "claude: report saved" grep -qx "report from claude" "$done_dir/out"
 check "claude: exit status 0" test "$(<"$done_dir/status")" = 0
 check "claude: headless" grep -qx -- "-p" "$WORK/args"
+session="$(jq -r .session "$done_dir/meta.json")"
+check "claude: a session of its own" grep -qE '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' <<<"$session"
+check "claude: runs in it" bash -c 'grep -x -A1 -- --session-id "$1" | tail -n 1 | grep -qx -- "$2"' _ "$WORK/args" "$session"
 check "claude: task last" test "$(tail -n 1 "$WORK/args")" = "find the bug"
 check "claude: not read-only" bash -c '! grep -qx -- plan "$1"' _ "$WORK/args"
 check "claude: IDE port dropped" bash -c '! grep -q "^CLAUDE_CODE_SSE_PORT=" "$1"' _ "$WORK/env"
@@ -123,6 +126,8 @@ check "leaked port: parent is the terminal" \
 # exec having no system prompt to add to
 id="$(helper "${terminal_parent[@]}" "$HELPER" start codex "fix the test")"
 check "codex: report saved" grep -qx "report from codex" "$WORK/state/done/$id/out"
+check "codex: says its session itself" \
+  test "$(jq 'has("session")' "$WORK/state/done/$id/meta.json")" = false
 check "codex: headless" test "$(head -n 1 "$WORK/args")" = exec
 check "codex: outside a repository too" grep -qx -- --skip-git-repo-check "$WORK/args"
 check "codex: not read-only" bash -c '! grep -qx -- --profile "$1"' _ "$WORK/args"

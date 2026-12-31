@@ -571,28 +571,28 @@
       "from": "agents/helper",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "agents/agent-helper:107",
+      "evidence": "agents/agent-helper:121",
       "label": "runs headless"
     },
     {
       "from": "agents/helper",
       "to": "emacs-agents/helpers",
       "kind": "calls",
-      "evidence": "agents/agent-helper:90",
+      "evidence": "agents/agent-helper:104",
       "label": "asks Emacs to run it"
     },
     {
       "from": "emacs-agents/helpers",
       "to": "agents/helper",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-helpers.el:486",
+      "evidence": "doom/lisp/agent-helpers.el:498",
       "label": "runs it as a process"
     },
     {
       "from": "agents/helper",
       "to": "emacs-agents/helpers",
       "kind": "data",
-      "evidence": "agents/agent-helper:160",
+      "evidence": "agents/agent-helper:175",
       "label": "reports in done/"
     },
     {
@@ -707,7 +707,7 @@
       "from": "emacs-agents/graph",
       "to": "emacs-agents/agents",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-graph.el:99",
+      "evidence": "doom/lisp/agent-graph.el:109",
       "label": "goes to the agent"
     },
     {

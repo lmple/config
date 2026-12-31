@@ -401,7 +401,7 @@
 <!-- agents&#45;&gt;emacs&#45;agents -->
 <g id="edge20" class="edge">
 <title>agents&#45;&gt;emacs&#45;agents</title>
-<g id="a_edge20"><a xlink:title="calls: asks Emacs to run it (agents/agent&#45;helper:90)">
+<g id="a_edge20"><a xlink:title="calls: asks Emacs to run it (agents/agent&#45;helper:104)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M472.78,-253.25C448.51,-261.33 426.08,-271.13 419,-281.31 416.53,-284.87 416.34,-287.64 419,-291.06 433.57,-309.84 485.61,-323.07 533.73,-331.59"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="533.09,-333.97 540.4,-332.74 533.92,-329.14 533.09,-333.97"/>
 </a>
@@ -411,7 +411,7 @@
 <!-- agents&#45;&gt;emacs&#45;agents -->
 <g id="edge21" class="edge">
 <title>agents&#45;&gt;emacs&#45;agents</title>
-<g id="a_edge21"><a xlink:title="data: reports in done/ (agents/agent&#45;helper:160)">
+<g id="a_edge21"><a xlink:title="data: reports in done/ (agents/agent&#45;helper:175)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M532.73,-256.63C527.3,-267.57 524.03,-280.48 530.25,-291.06 534.61,-298.49 540.45,-304.94 547.08,-310.54"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="545.36,-312.31 552.4,-314.65 548.36,-308.43 545.36,-312.31"/>
 </a>
@@ -431,7 +431,7 @@
 <!-- agents&#45;&gt;agent&#45;clis -->
 <g id="edge19" class="edge">
 <title>agents&#45;&gt;agent&#45;clis</title>
-<g id="a_edge19"><a xlink:title="calls: runs headless (agents/agent&#45;helper:107)">
+<g id="a_edge19"><a xlink:title="calls: runs headless (agents/agent&#45;helper:121)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M567.32,-207.32C576.53,-196.21 588.27,-183.22 600.25,-173.04 610.68,-164.18 622.88,-155.77 634.44,-148.53"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="635.56,-150.72 640.25,-144.97 633,-146.54 635.56,-150.72"/>
 </a>

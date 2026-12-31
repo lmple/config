@@ -29,14 +29,16 @@
 
 (defun my/test-helper (state id &rest fields)
   "Make helper ID in STATE's directory; return its directory.
-FIELDS: :parent (a JSON string), :task, :out, :err, :status, :cwd,
-:started; the meta.json only when :meta isn't `none'."
+FIELDS: :parent (a JSON string), :agent, :session, :task, :out, :err,
+:status, :cwd, :started; the meta.json only when :meta isn't `none'."
   (let ((dir (expand-file-name id (expand-file-name state my/agent-helpers-dir))))
     (make-directory dir t)
     (unless (eq (plist-get fields :meta) 'none)
       (with-temp-file (expand-file-name "meta.json" dir)
-        (insert (format "{\"id\":%S,\"agent\":\"pi-local\",\"task\":%S,\"read_only\":false,\"cwd\":%S,\"started\":%s,\"parent\":%s}"
-                        id (or (plist-get fields :task) "list the TODOs")
+        (insert (format "{\"id\":%S,\"agent\":%S,\"session\":%S,\"task\":%S,\"read_only\":false,\"cwd\":%S,\"started\":%s,\"parent\":%s}"
+                        id (or (plist-get fields :agent) "pi-local")
+                        (or (plist-get fields :session) "")
+                        (or (plist-get fields :task) "list the TODOs")
                         (or (plist-get fields :cwd) temporary-file-directory)
                         (or (plist-get fields :started) 1000)
                         (or (plist-get fields :parent)
@@ -379,6 +381,26 @@ would land in the input before the first's return."
        (should (equal my/agent-helpers--gone '("aa1111")))
        (should (my/agent-helpers-list "done"))
        (should-not my/agent-helpers--timer)))))
+
+;;; Its session
+
+(ert-deftest my/agent-helpers-session-of-each-agent ()
+  "Codex says it as it starts, before the task, which may say another;
+agent-helper chose Claude's; pi's isn't known."
+  (my/test-with-helpers
+   (my/test-helper "running" "aa1111" :agent "codex" :started 1
+                   :err "OpenAI Codex\n--------\nsession id: 01a2-c3\n--------\nuser\nsession id: 99\n")
+   (my/test-helper "running" "bb2222" :agent "claude" :started 2 :session "77-ab")
+   (my/test-helper "running" "cc3333" :agent "pi" :started 3)
+   (my/test-helper "running" "dd4444" :agent "codex" :started 4 :err "OpenAI Codex\n")
+   (should (equal (mapcar #'my/agent-helpers-session (my/agent-helpers-list "running"))
+                  '("01a2-c3" "77-ab" nil nil)))))
+
+(ert-deftest my/agent-helpers-row-gives-its-session ()
+  (my/test-with-helpers
+   (my/test-helper "done" "aa1111" :agent "codex" :status "0\n" :err "session id: 01a2\n")
+   (should (equal (funcall (plist-get (car (my/agent-helpers--rows)) :session))
+                  "01a2"))))
 
 ;;; In the agents list
 

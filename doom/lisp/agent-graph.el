@@ -18,6 +18,7 @@
 (declare-function my/terminal-role "terminals")
 (declare-function my/codex-last-session "terminals")
 (declare-function my/agents--go-to "agents")
+(declare-function my/agents--go-to-workspace "agents")
 (declare-function my/agents--leave-list "agents")
 (declare-function my/open-file--window "open-file")
 (defvar my/agents-mode-map)
@@ -27,40 +28,46 @@
   "Where each running Claude Code says its session, in <its process id>.json.")
 
 (defun my/agent-graph--claude-session (buffer)
-  "Return the id of the session Claude is in, in terminal BUFFER.
-Read each time: /clear and /resume change it.  Signal an error when Claude
-hasn't said it."
+  "Return the id of the session Claude is in, in terminal BUFFER, or nil.
+Read each time: /clear and /resume change it."
   (let* ((pid (with-current-buffer buffer (ghostel-foreground-pid)))
          (file (expand-file-name (format "%s.json" pid) my/agent-graph-claude-dir)))
-    (or (and (file-readable-p file)
-             (plist-get (let ((json-object-type 'plist)) (json-read-file file))
-                        :sessionId))
-        (user-error "Claude hasn't said which session it is in"))))
+    (and (file-readable-p file)
+         (plist-get (let ((json-object-type 'plist)) (json-read-file file))
+                    :sessionId))))
+
+(defun my/agent-graph--provider (agent)
+  "Return zoe's name for AGENT, as a row says it (claude-ide, codex #ab12).
+Signal an error for one zoe can't read."
+  (or (seq-find (lambda (provider) (string-prefix-p provider agent))
+                '("claude" "codex"))
+      (user-error "zoe can't read %s's sessions" agent)))
 
 (defun my/agent-graph--session (row)
   "Return the session of the agent of ROW, as zoe's arguments.
-Codex doesn't say its own: it is the last one written in its folder, by
-you and not by a helper.  Signal an error when there is none to show."
-  (let ((agent (or (plist-get row :agent) ""))
-        (buffer (plist-get row :buffer)))
-    (cond ((plist-get row :helper)
-           (user-error "Only an agent in a terminal has a graph, not a helper"))
-          ((not (buffer-live-p buffer))
-           (user-error "No agent runs here"))
-          ((string-prefix-p "claude" agent)
-           (list "--provider" "claude" (my/agent-graph--claude-session buffer)))
-          ((equal agent "codex")
-           (list "--provider" "codex"
-                 (or (my/codex-last-session (plist-get row :dir))
-                     (user-error "Codex has no session here yet"))))
-          (t (user-error "zoe can't read %s's sessions" agent)))))
+A helper's row says it.  A Codex in a terminal doesn't: it is the last one
+written in its folder, by you and not by a helper.  Signal an error when
+there is none to show."
+  (let ((agent (plist-get row :agent))
+        (buffer (plist-get row :buffer))
+        (helper (plist-get row :helper)))
+    (unless (or helper (buffer-live-p buffer))
+      (user-error "No agent runs here"))
+    (let ((provider (my/agent-graph--provider agent)))
+      (list "--provider" provider
+            (or (cond (helper (funcall (plist-get row :session)))
+                      ((equal provider "claude")
+                       (my/agent-graph--claude-session buffer))
+                      (t (my/codex-last-session (plist-get row :dir))))
+                (user-error "%s hasn't said which session it is in" agent))))))
 
 (defun my/agent-graph--name (row)
   "Return the name of the graph's buffer for the agent of ROW.
 Between stars, so a saved session leaves it out (lisp/terminals.el)."
-  (format "*zoe: %s %s*" (plist-get row :workspace)
-          (or (my/terminal-role (buffer-name (plist-get row :buffer)))
-              (plist-get row :agent))))
+  (let ((buffer (plist-get row :buffer)))
+    (format "*zoe: %s %s*" (plist-get row :workspace)
+            (or (and buffer (my/terminal-role (buffer-name buffer)))
+                (plist-get row :agent)))))
 
 (defun my/agent-graph--current-p (buffer command)
   "Non-nil if BUFFER is a terminal that still runs COMMAND, a list."
@@ -75,7 +82,7 @@ Over the code, beside the agent, as a file an agent opens
 agent's session before a /clear, is replaced."
   (let ((buffer (get-buffer-create name)))
     ;; Before the old one goes, to take its window
-    (select-window (my/open-file--window buffer nil))
+    (select-window (my/open-file--window buffer t))
     (unless (my/agent-graph--current-p buffer command)
       (let ((kill-buffer-query-functions nil))
         (kill-buffer buffer)))
@@ -87,16 +94,19 @@ agent's session before a /clear, is replaced."
 
 (defun my/agent-graph ()
   "Show the session of the agent on this line as a live graph.
-In the agent's workspace, beside it: its subagents and the tools each one
+In the agent's workspace, beside it, or over the code for a helper, which
+has no terminal and may have finished: its subagents and the tools each one
 runs, as they go; q there closes it, ? says the other keys."
   (interactive)
   (let* ((row (or (get-text-property (point) 'my/agents-row)
                   (user-error "No agent on this line")))
          (session (my/agent-graph--session row)))
     (unless (executable-find "zoe")
-      (user-error "zoe isn't installed: cargo install zoetrope --locked"))
+      (user-error "zoe isn't installed: cargo install zoetrope --version 0.2.0 --locked"))
     (my/agents--leave-list)
-    (my/agents--go-to (plist-get row :buffer) (plist-get row :workspace))
+    (if (plist-get row :helper)
+        (my/agents--go-to-workspace (plist-get row :workspace))
+      (my/agents--go-to (plist-get row :buffer) (plist-get row :workspace)))
     (my/agent-graph--show (my/agent-graph--name row)
                           (or (plist-get row :dir) default-directory)
                           `("zoe" ,@session "--follow"))))

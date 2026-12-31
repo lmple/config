@@ -76,12 +76,26 @@
       (should-error (my/agent-graph--session (my/test-row "codex" agent))
                     :type 'user-error))))
 
+(defun my/test-helper-row (agent session)
+  "Return the row of helper AGENT, which has no terminal, in SESSION or nil."
+  (my/test-row agent nil :helper t :session (lambda () session)))
+
+(ert-deftest my/agent-graph-helper-is-its-own-session ()
+  "A helper has no terminal: its row says its session."
+  (should (equal (my/agent-graph--session (my/test-helper-row "codex #x1" "01a2"))
+                 '("--provider" "codex" "01a2")))
+  (should (equal (my/agent-graph--session (my/test-helper-row "claude #x2" "77-ab"))
+                 '("--provider" "claude" "77-ab"))))
+
 (ert-deftest my/agent-graph-refuses-what-zoe-cannot-read ()
-  "pi, gptel, a helper, a worktree nobody works in."
+  "pi, gptel, a pi helper, one that hasn't said its session, a worktree
+nobody works in."
   (my/test-with-agent "proj :: pi"
     (dolist (row (list (my/test-row "pi" agent)
                        (my/test-row "gptel" agent)
-                       (my/test-row "claude #x1" agent :helper t)
+                       (my/test-helper-row "pi-local #x1" nil)
+                       (my/test-helper-row "codex #x2" nil)
+                       (my/test-row "" nil)
                        (my/test-row "codex" nil)))
       (should-error (my/agent-graph--session row) :type 'user-error))))
 
@@ -144,6 +158,26 @@ right, where `my/agents--go-to' leaves you."
       (should (equal went (list agent "proj")))
       (should (equal (my/test-graph-command "*zoe: proj claude-ide*")
                      '("zoe" "--provider" "claude" "abc-1" "--follow"))))))
+
+(ert-deftest my/agent-graph-of-a-helper ()
+  "In its workspace, over the code you have there: no window is added."
+  (my/test-with-agent "proj :: claude-ide"
+    (my/test-with-code-and-agent
+     (select-window (get-buffer-window file))
+     (let ((went nil)
+           (row (my/test-helper-row "codex #x1" "01a2")))
+       (cl-letf (((symbol-function 'executable-find) (lambda (&rest _) "/bin/zoe"))
+                 ((symbol-function 'my/agents--leave-list) #'ignore)
+                 ((symbol-function 'my/agents--go-to-workspace)
+                  (lambda (name) (setq went name))))
+         (with-temp-buffer
+           (insert (propertize "row" 'my/agents-row row))
+           (goto-char (point-min))
+           (my/agent-graph)))
+       (should (equal went "proj"))
+       (should (equal (buffer-name (window-buffer)) "*zoe: proj codex #x1*"))
+       (should (get-buffer-window agent))
+       (should (= (length (window-list)) 2))))))
 
 (ert-deftest my/agent-graph-needs-zoe-and-an-agent ()
   "Without them nothing moves."

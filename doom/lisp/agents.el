@@ -105,7 +105,8 @@ heading shows), :helper (non-nil for a helper, lisp/agent-helpers.el),
 :worktree (its worktree's name, shown instead of the agent's), :group and
 :root (the project it is listed under and that one's repository, when not
 its own), :info (shown before the task), :since (when it entered its
-state, when the source knows) and :visit (a function RET calls instead).")
+state, when the source knows), :session (a function returning a helper's
+session, or nil) and :visit (a function RET calls instead).")
 
 (defvar my/agents-arrange-functions nil
   "Functions given all the rows, each returning them changed or completed.
@@ -643,12 +644,16 @@ the layout left behind doesn't keep it."
               (window-parameter nil 'window-side))
     (quit-window)))
 
-(defun my/agents--magit (project root)
-  "Open magit's status of ROOT in PROJECT's workspace, outside the side column."
+(defun my/agents--go-to-workspace (project)
+  "Switch to PROJECT's workspace if it is open, outside the side column."
   (when (member project (+workspace-list-names))
     (+workspace-switch project))
   (when (window-parameter nil 'window-side)
-    (select-window (or (get-mru-window (selected-frame)) (selected-window))))
+    (select-window (or (get-mru-window (selected-frame)) (selected-window)))))
+
+(defun my/agents--magit (project root)
+  "Open magit's status of ROOT in PROJECT's workspace, outside the side column."
+  (my/agents--go-to-workspace project)
   (magit-status-setup-buffer root))
 
 (defun my/agents--visit-row (row)

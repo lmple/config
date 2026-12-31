@@ -182,18 +182,20 @@ Where the coding agents live inside Emacs.
   ([[file:../doom/lisp/terminals.el::750][terminals.el:750]]).
 - =agents.el= (=C-c o a=) lists the agents in terminals from their buffer's
   own status (OSC 7501), which Claude, pi's extension and Codex's hook all
-  send ([[file:../doom/lisp/agents.el::246][agents.el:246]]), and the helpers beside them.
+  send ([[file:../doom/lisp/agents.el::247][agents.el:247]]), and the helpers beside them.
   Each project's heading also shows its repository's git status, read in
-  the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::381][agents.el:381]]) so a
+  the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::382][agents.el:382]]) so a
   refresh every 3 s never takes the index lock from an agent's own git.
 - =agent-graph.el= (=z= in the list) runs =zoe= in a terminal on the
   session of the agent on the line. Given a folder, =zoe= takes the newest
   session there, maybe another agent's or a helper's, so it gets the
   session itself: Claude's from the file each running Claude keeps under
-  =~/.claude/sessions= ([[file:../doom/lisp/agent-graph.el::29][agent-graph.el:29]]), Codex's the last
+  =~/.claude/sessions= ([[file:../doom/lisp/agent-graph.el::30][agent-graph.el:30]]), Codex's the last
   interactive one written in the folder ([[file:../doom/lisp/terminals.el::324][terminals.el:324]]), so
-  two Codex in one folder can't be told apart. *Pitfall*: =zoe= 0.2.0 can't
-  read pi's sessions.
+  two Codex in one folder can't be told apart. A helper's is exact:
+  =agent-helper= chooses a Claude's, Codex says its own as it starts
+  ([[file:../doom/lisp/agent-helpers.el::109][agent-helpers.el:109]]). *Pitfall*: =zoe= 0.2.0 can't read pi's
+  sessions.
 - =agent-quota.el= shows how much of each plan's windows the agents have
   spent, read every 30 s: Claude's from the file the status line keeps
   ([[file:../agents/statusline.sh::44][statusline.sh:44]]), since Claude Code gives its limits only to the
@@ -205,14 +207,14 @@ Where the coding agents live inside Emacs.
   that asked, when it appears in =done/=. The delivery takes any agent as a
   target, not only a helper's parent: it waits while the agent works or while
   what you typed to it isn't sent, then pastes. It also runs the helpers, each as a process of
-  its own ([[file:../doom/lisp/agent-helpers.el::486][agent-helpers.el:486]]), so a helper stops with Emacs.
+  its own ([[file:../doom/lisp/agent-helpers.el::498][agent-helpers.el:498]]), so a helper stops with Emacs.
   *Invariant*: a report goes to a terminal only while an agent runs there
-  ([[file:../doom/lisp/agent-helpers.el::240][agent-helpers.el:240]]), never into the shell left after it quits.
+  ([[file:../doom/lisp/agent-helpers.el::251][agent-helpers.el:251]]), never into the shell left after it quits.
   =C-c o h= starts one for you: =agent-helper= records it with you as its
   parent and leaves the running to Emacs, which is waiting for the script
   and couldn't answer its =emacsclient=; the report stays in the list, with
   one popup, until you read it.
-  A killed workspace stops its helpers ([[file:../doom/lisp/agent-helpers.el::536][agent-helpers.el:536]]): each runs in a
+  A killed workspace stops its helpers ([[file:../doom/lisp/agent-helpers.el::548][agent-helpers.el:548]]): each runs in a
   process group of its own, so the agent under =agent-helper= stops too.
 - =worktrees.el= lets one agent lead others, each in a git worktree and a
   workspace of its own, through MCP tools. A worktree starts from a commit
@@ -320,8 +322,8 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
   a =cd=, or chained to another that isn't excluded, stays in the sandbox.
 - =agent-helper= hands side work to a headless helper: it records the task
   and asks Emacs to run it, failing loudly when no daemon answers
-  ([[file:../agents/agent-helper::84][agent-helper:84]]); its report lands in =done/=
-  atomically, for Emacs to deliver ([[file:../agents/agent-helper::154][agent-helper:154]]).
+  ([[file:../agents/agent-helper::97][agent-helper:97]]); its report lands in =done/=
+  atomically, for Emacs to deliver ([[file:../agents/agent-helper::169][agent-helper:169]]).
 - =codex/= sets Codex up like Claude Code, merged into
   =~/.codex/config.toml= ([[file:../installer/links.py::222][links.py:222]]). Its sandbox denies the same
   credential paths Claude's Read rules do, and a test keeps every agent's list
