@@ -90,6 +90,11 @@
           "role": "The login screen"
         },
         {
+          "id": "kde",
+          "path": "desktop/kde",
+          "role": "Plasma's colour schemes, one per palette, generated"
+        },
+        {
           "id": "firefox",
           "path": "firefox",
           "role": "Firefox's preferences (user.js), colours, policies (capture bookmarks) and profile lookup"
@@ -501,35 +506,42 @@
       "from": "theme/build",
       "to": "terminal/ghostty",
       "kind": "data",
-      "evidence": "theme/build.py:740",
+      "evidence": "theme/build.py:816",
       "label": "colours"
     },
     {
       "from": "theme/build",
       "to": "desktop/waybar",
       "kind": "data",
-      "evidence": "theme/build.py:743",
+      "evidence": "theme/build.py:819",
       "label": "colours"
     },
     {
       "from": "theme/build",
       "to": "desktop/hyprland",
       "kind": "data",
-      "evidence": "theme/build.py:745",
+      "evidence": "theme/build.py:821",
       "label": "colours"
     },
     {
       "from": "theme/build",
       "to": "desktop/firefox",
       "kind": "data",
-      "evidence": "theme/build.py:747",
+      "evidence": "theme/build.py:823",
       "label": "colours"
+    },
+    {
+      "from": "theme/build",
+      "to": "desktop/kde",
+      "kind": "data",
+      "evidence": "theme/build.py:889",
+      "label": "a scheme per palette"
     },
     {
       "from": "theme/build",
       "to": "emacs/themes",
       "kind": "data",
-      "evidence": "theme/build.py:812",
+      "evidence": "theme/build.py:888",
       "label": "a theme per palette"
     },
     {
@@ -796,7 +808,7 @@
       "from": "setup/links",
       "to": "desktop/firefox",
       "kind": "data",
-      "evidence": "installer/links.py:268",
+      "evidence": "installer/links.py:277",
       "label": "user.js and colours in the profile in use"
     },
     {

@@ -262,6 +262,21 @@ end)
 - Git ignores the file, as this repo is public: copy it yourself to keep it
   or to start another machine from it.
 
+* KDE colours
+:PROPERTIES:
+:CUSTOM_ID: kde-colours
+:END:
+
+=./bootstrap.py --links= adds a colour scheme per palette. An accent colour picked
+in System Settings wins over a scheme's own: remove it once, then apply one.
+
+#+begin_src sh
+kwriteconfig6 --file kdeglobals --group General --key AccentColor --delete
+plasma-apply-colorscheme catppuccin
+#+end_src
+
+KDE apps under Hyprland (Dolphin) read the same setting.
+
 * Login screen
 :PROPERTIES:
 :CUSTOM_ID: login-screen

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import configparser
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -291,6 +292,44 @@ def test_the_active_palette_drives_the_apps_and_every_palette_gets_an_emacs_them
     assert "(def-doom-theme other" in out[tmp_path / "doom/themes/other-theme.el"]
 
 
+def kde_scheme(t: build.Theme) -> configparser.ConfigParser:
+    """T's KDE colour scheme, read back as KDE's sections and keys."""
+    scheme = configparser.ConfigParser(interpolation=None)
+    # Keys keep their case, as in KDE; mypy takes the documented override for
+    # an assignment to a method
+    scheme.optionxform = str  # type: ignore[assignment, method-assign]
+    # A nested group, [Colors:Header][Inactive], is a name of its own here
+    scheme.read_string(build.kde(t).replace("][", "/"))
+    return scheme
+
+
+def test_every_palette_gets_a_kde_scheme_kde_can_find(tmp_path: Path) -> None:
+    for source, _ in build.TEMPLATES.values():
+        (tmp_path / source).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / source).write_text((build.REPO_DIR / source).read_text())
+    other = theme(name="other")
+    out = build.render(theme(), [theme(), other], tmp_path, system="Linux")
+    assert out[tmp_path / "desktop/kde/ember.colors"] == build.kde(theme())
+    # KDE finds a scheme by its file's name
+    assert out[tmp_path / "desktop/kde/other.colors"] == build.kde(other)
+    assert kde_scheme(other)["General"]["ColorScheme"] == "other"
+
+
+def test_a_kde_scheme_has_every_colour_as_decimals() -> None:
+    scheme = kde_scheme(theme())
+    sets = [s for s in scheme.sections() if s.startswith("Colors:")]
+    assert len(sets) == 8
+    for section in (*sets, "WM"):
+        for value in scheme[section].values():
+            channels = [int(c) for c in value.split(",")]
+            assert len(channels) == 3 and all(0 <= c <= 255 for c in channels)
+    assert len({frozenset(scheme[s]) for s in sets}) == 1
+    # #0c0f12, and the accent #eb6459 under text in that background
+    assert scheme["Colors:View"]["BackgroundNormal"] == "12,15,18"
+    assert scheme["Colors:Selection"]["BackgroundNormal"] == "235,100,89"
+    assert scheme["Colors:Selection"]["ForegroundNormal"] == "12,15,18"
+
+
 def test_style_reaches_emacs() -> None:
     el = build.emacs(theme(PALETTE + STYLE))
     assert "((font-lock-keyword-face &override) :weight 'normal :slant 'normal)" in el
@@ -344,7 +383,7 @@ def test_theme_local_wins_over_the_committed_default(tmp_path: Path) -> None:
     assert build.active_file(tmp_path) == tmp_path / "theme.local"
 
 
-def test_the_committed_emacs_themes_are_up_to_date() -> None:
+def test_the_committed_emacs_and_kde_themes_are_up_to_date() -> None:
     # The other outputs are gitignored, written per machine
     names = build.palette_names()
     every = [
@@ -352,13 +391,9 @@ def test_the_committed_emacs_themes_are_up_to_date() -> None:
         for n in names
     ]
     outputs = build.render(every[0], every)
-    emacs = {
-        p: t
-        for p, t in outputs.items()
-        if p.parent.name == "themes" and p.suffix == ".el"
-    }
-    assert len(emacs) == len(names)
-    assert build.stale(emacs) == []
+    committed = {p: t for p, t in outputs.items() if p.parent.name in ("themes", "kde")}
+    assert len(committed) == 2 * len(names)
+    assert build.stale(committed) == []
 
 
 CSS_VARIABLE = re.compile(r"  --([a-z-]+): (?:#[0-9a-f]{6}|transparent) !important;")

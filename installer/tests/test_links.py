@@ -55,6 +55,12 @@ def test_linux_gets_the_desktop_and_the_services(tmp_path: Path) -> None:
     assert str(tmp_path / ".config/hypr") in found
     assert str(tmp_path / ".config/systemd/user/org-backup.timer") in found
     assert str(REPO / "terminal/ghostty/os.ghostty") not in found
+    # A KDE colour scheme per palette, where Plasma lists them
+    schemes = {d for d in found if d.endswith(".colors")}
+    assert schemes == {
+        str(tmp_path / f".local/share/color-schemes/{p.stem}.colors")
+        for p in (REPO / "theme/palettes").glob("*.toml")
+    }
 
 
 def test_a_mac_gets_its_ghostty_settings_and_no_desktop(tmp_path: Path) -> None:

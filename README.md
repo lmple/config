@@ -339,5 +339,7 @@ A session beside Plasma, picked at the login screen.
 
 - Switch: `echo rogue > theme/theme.local`, `hyprctl reload` (outside
   Hyprland: `theme/build.py --verbose`), restart the Emacs daemon and Firefox.
+- KDE apps and Plasma: `plasma-apply-colorscheme rogue`, or System Settings →
+  Colors. [Setup](docs/setup.org#kde-colours), once.
 - Edit a palette in `theme/palettes/`, then `hyprctl reload`. Never edit
   a generated file: its template (`*.in`) or palette.

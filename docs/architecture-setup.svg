@@ -152,14 +152,14 @@
 <text xml:space="preserve" text-anchor="start" x="735.5" y="-98.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">The Hyprland session and Firefox:</text>
 <text xml:space="preserve" text-anchor="start" x="750.5" y="-89.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">windows, bar, notifications,</text>
 <text xml:space="preserve" text-anchor="start" x="776" y="-80.21" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">login, browser</text>
-<text xml:space="preserve" text-anchor="start" x="786.5" y="-72.16" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">5 modules</text>
+<text xml:space="preserve" text-anchor="start" x="786.5" y="-72.16" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">6 modules</text>
 </a>
 </g>
 </g>
 <!-- setup/links&#45;&gt;desktop -->
 <g id="edge7" class="edge">
 <title>setup/links&#45;&gt;desktop</title>
-<g id="a_edge7"><a xlink:title="data: user.js and colours in the profile in use (installer/links.py:268)">
+<g id="a_edge7"><a xlink:title="data: user.js and colours in the profile in use (installer/links.py:277)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M502.99,-516.63C507.28,-512.82 511.11,-508.54 514.2,-503.76 556.64,-438.15 488.21,-212.23 539.2,-153.01 562,-126.53 647.31,-110.84 714.99,-102.33"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="714.97,-104.8 721.62,-101.52 714.38,-99.94 714.97,-104.8"/>
 </a>

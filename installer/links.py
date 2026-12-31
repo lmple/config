@@ -220,6 +220,15 @@ def plan(system: System, probe: Probe) -> list[Action]:
             Link("desktop/hypr", config / "hypr"),
             Link("desktop/waybar", config / "waybar"),
             Link("desktop/mako", config / "mako"),
+            # KDE's colour schemes, one by one: the directory also holds
+            # those added in System Settings
+            *(
+                Link(
+                    f"desktop/kde/{scheme.name}",
+                    home / ".local/share/color-schemes" / scheme.name,
+                )
+                for scheme in sorted((probe.repo / "desktop/kde").glob("*.colors"))
+            ),
             # llama-server's presets and its service (enabled per machine,
             # docs/setup.org), and the embedding server for the notes' search
             Link("llama", config / "llama"),
