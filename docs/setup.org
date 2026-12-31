@@ -267,15 +267,24 @@ end)
 :CUSTOM_ID: kde-colours
 :END:
 
-=./bootstrap.py --links= adds a colour scheme per palette. An accent colour picked
-in System Settings wins over a scheme's own: remove it once, then apply one.
+On a machine running Plasma, once:
 
-#+begin_src sh
-kwriteconfig6 --file kdeglobals --group General --key AccentColor --delete
-plasma-apply-colorscheme catppuccin
-#+end_src
+1. =cat theme/theme.local=: if the file exists and names a palette that is no
+   longer in =theme/palettes/=, delete it, or the theme isn't built.
+2. =./bootstrap.py --links= builds the theme and adds a colour scheme per palette.
+   Start Firefox once before it on a new machine.
+3. An accent colour picked in System Settings wins over a scheme's own: remove
+   it, then apply the scheme (or System Settings → Colors).
 
-KDE apps under Hyprland (Dolphin) read the same setting.
+   #+begin_src sh
+   kwriteconfig6 --file kdeglobals --group General --key AccentColor --delete
+   plasma-apply-colorscheme catppuccin
+   #+end_src
+4. Restart Firefox, Ghostty, the Emacs daemon and the KDE apps still in the old
+   colours.
+
+KDE apps under Hyprland (Dolphin) read the same setting. To switch palettes
+later: [[file:../README.md][README]], "Theme".
 
 * Login screen
 :PROPERTIES:

@@ -337,9 +337,13 @@ A session beside Plasma, picked at the login screen.
 | rogue | a cold black console, its red eye the cursor |
 | disclosure | phosphor greens on black, violet constants |
 
-- Switch: `echo rogue > theme/theme.local`, `hyprctl reload` (outside
-  Hyprland: `theme/build.py --verbose`), restart the Emacs daemon and Firefox.
-- KDE apps and Plasma: `plasma-apply-colorscheme rogue`, or System Settings →
-  Colors. [Setup](docs/setup.org#kde-colours), once.
+| Switch to `rogue` | Commands |
+| --- | --- |
+| Hyprland | `echo rogue > theme/theme.local`, `hyprctl reload` |
+| KDE Plasma | `echo rogue > theme/theme.local`, `theme/build.py --verbose`, `plasma-apply-colorscheme rogue`. [First time](docs/setup.org#kde-colours) |
+| macOS, WSL | `echo rogue > theme/theme.local`, `theme/build.py --verbose` |
+
+- Then restart the Emacs daemon and Firefox, and Ghostty outside Hyprland.
+- KDE apps under Hyprland: `plasma-apply-colorscheme rogue` too.
 - Edit a palette in `theme/palettes/`, then `hyprctl reload`. Never edit
   a generated file: its template (`*.in`) or palette.
