@@ -550,14 +550,14 @@
       "from": "emacs-agents/terminals",
       "to": "terminal/zshrc",
       "kind": "calls",
-      "evidence": "doom/lisp/terminals.el:197",
+      "evidence": "doom/lisp/terminals.el:214",
       "label": "the command to run"
     },
     {
       "from": "emacs-agents/terminals",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "doom/lisp/terminals.el:426",
+      "evidence": "doom/lisp/terminals.el:443",
       "label": "Claude in a buffer"
     },
     {

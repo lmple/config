@@ -52,6 +52,23 @@
 ;; it was shown in another workspace too.
 (add-to-list 'doom-real-buffer-modes 'ghostel-mode)
 
+(declare-function +workspaces-add-current-buffer-h "config")
+
+(defvar my/terminals--restoring nil
+  "Non-nil while a saved session's terminal opens again.")
+
+(defun my/terminal-join-workspace-h ()
+  "Add this new terminal to the current workspace.
+Doom itself adds a buffer only once it is the one you are in when a command
+ends.  A project's agent and shell aren't, as its layout ends in the file:
+they had no tab, and outlived their workspace.  persp-mode puts a restored
+terminal in its own workspace, which may not be this one."
+  (unless my/terminals--restoring
+    (+workspaces-add-current-buffer-h)))
+
+(after! persp-mode
+  (add-hook 'ghostel-mode-hook #'my/terminal-join-workspace-h))
+
 ;; Always a fresh terminal at the project root, never a switch to an open one:
 ;; the workspace's agent and shell already cover the reusable terminals.
 ;; Defined below, with the other named terminals.
@@ -766,7 +783,8 @@ On `persp-load-buffer-functions'."
   (pcase record
     (`(my/terminal ,name ,dir)
      (let ((role (my/terminal-role name))
-           (default-directory dir))
+           (default-directory dir)
+           (my/terminals--restoring t))
        (cond ((get-buffer name))
              ((equal role "claude-ide")
               (save-window-excursion

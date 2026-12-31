@@ -15,6 +15,8 @@
 (defmacro after! (feature &rest body) `(with-eval-after-load ',feature ,@body))
 (defmacro map! (&rest _) nil)
 (defmacro use-package! (&rest _) nil)
+;; Doom's, which the tests about workspaces stub again
+(defun +workspaces-add-current-buffer-h () nil)
 ;; Doom's own value, before terminals.el adds to it
 (defvar doom-real-buffer-modes '(dired-mode comint-mode term-mode shell-mode eshell-mode))
 (load (expand-file-name "../lisp/terminals.el" my/test-dir) nil t)
@@ -632,6 +634,31 @@ persp-mode."
             (should-not (my/terminals-session-load '(def-buffer "notes.txt" nil text-mode))))
         (dolist (name '("proj :: pi" "box :: ssh" "proj :: shell" "proj :: term-2"
                         "proj :: claude-ide"))
+          (when (get-buffer name) (kill-buffer name)))))))
+
+(defvar ghostel-mode-hook)
+
+(ert-deftest my/terminal-joins-the-workspace-it-opens-in ()
+  "At once: Doom adds only the buffer you are in when a command ends, and a
+project's layout ends in its file.  Not one a saved session brings back,
+which persp-mode puts in its own workspace."
+  (provide 'persp-mode)
+  (let (joined)
+    (cl-letf (((symbol-function '+workspaces-add-current-buffer-h)
+               (lambda () (push (buffer-name) joined)))
+              ((symbol-function 'my/ghostel-terminal)
+               (lambda (_dir buffer &optional _command)
+                 (with-current-buffer (get-buffer-create buffer)
+                   (run-hooks 'ghostel-mode-hook)
+                   (current-buffer)))))
+      (unwind-protect
+          (progn
+            (my/ghostel-terminal "/tmp/" "proj :: shell")
+            (should (equal joined '("proj :: shell")))
+            (my/terminals-session-load '(my/terminal "other :: shell" "/tmp/"))
+            (should (get-buffer "other :: shell"))
+            (should (equal joined '("proj :: shell"))))
+        (dolist (name '("proj :: shell" "other :: shell"))
           (when (get-buffer name) (kill-buffer name)))))))
 
 (ert-deftest my/terminals-session-on-persp ()

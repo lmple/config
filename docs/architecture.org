@@ -169,17 +169,18 @@ Where the coding agents live inside Emacs.
   NAME=. It ends with Emacs; the agents in it resume their conversations
   when started again. It ends with its workspace too: Doom keeps a
   workspace's buffers only if they are "real", so ghostel's mode is made
-  one ([[file:../doom/lisp/terminals.el::53][terminals.el:53]]). Emacs passes the buffer's name in
+  one ([[file:../doom/lisp/terminals.el::53][terminals.el:53]]), and each joins the workspace as it opens: Doom
+  itself waits until you are in it. Emacs passes the buffer's name in
   =MY_TERMINAL_BUFFER=, so a helper started there knows where to report
-  ([[file:../doom/lisp/terminals.el::196][terminals.el:196]]); =M-x ghostel-new= is redirected there too.
+  ([[file:../doom/lisp/terminals.el::213][terminals.el:213]]); =M-x ghostel-new= is redirected there too.
   Claude runs as a claude-code-ide session in a buffer, wired to Emacs over
-  MCP ([[file:../doom/lisp/terminals.el::426][terminals.el:426]]). An agent starts on its last session
-  ([[file:../doom/lisp/terminals.el::347][terminals.el:347]]): pi always with =--continue=, Codex with =resume --last=
+  MCP ([[file:../doom/lisp/terminals.el::443][terminals.el:443]]). An agent starts on its last session
+  ([[file:../doom/lisp/terminals.el::364][terminals.el:364]]): pi always with =--continue=, Codex with =resume --last=
   only when the project has an interactive session of its own, since
   without one it exits at once. *Pitfall*: Doom's session saves a terminal
   as an empty buffer that would pass for the open terminal, so terminals
   are saved by name and opened again by their name's role, running
-  ([[file:../doom/lisp/terminals.el::757][terminals.el:757]]).
+  ([[file:../doom/lisp/terminals.el::774][terminals.el:774]]).
 - =agents.el= (=C-c o a=) lists the agents in terminals from their buffer's
   own status (OSC 7501), which Claude, pi's extension and Codex's hook all
   send ([[file:../doom/lisp/agents.el::247][agents.el:247]]), and the helpers beside them.
@@ -191,7 +192,7 @@ Where the coding agents live inside Emacs.
   session there, maybe another agent's or a helper's, so it gets the
   session itself: Claude's from the file each running Claude keeps under
   =~/.claude/sessions= ([[file:../doom/lisp/agent-graph.el::33][agent-graph.el:33]]), Codex's the last
-  interactive one written in the folder ([[file:../doom/lisp/terminals.el::324][terminals.el:324]]), so
+  interactive one written in the folder ([[file:../doom/lisp/terminals.el::341][terminals.el:341]]), so
   two Codex in one folder can't be told apart. A helper's is exact:
   =agent-helper= chooses a Claude's, Codex says its own as it starts
   ([[file:../doom/lisp/agent-helpers.el::109][agent-helpers.el:109]]). The graph is in the
