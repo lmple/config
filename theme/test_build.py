@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -357,6 +359,43 @@ def test_the_committed_emacs_themes_are_up_to_date() -> None:
     }
     assert len(emacs) == len(names)
     assert build.stale(emacs) == []
+
+
+CSS_VARIABLE = re.compile(r"  --([a-z-]+): (?:#[0-9a-f]{6}|transparent) !important;")
+
+
+@pytest.mark.parametrize("make", [build.firefox_chrome, build.firefox_content])
+def test_firefox_css_only_sets_variables_over_a_theme_add_on(
+    make: Callable[[build.Theme], str],
+) -> None:
+    css = make(theme())
+    assert css.count("{") == css.count("}")
+    lines = [line for line in css.splitlines() if line.startswith("  --")]
+    # A line without !important would lose to an add-on's inline style
+    assert lines and all(CSS_VARIABLE.fullmatch(line) for line in lines)
+    names = [line.split(":")[0] for line in lines]
+    assert len(names) == len(set(names))
+
+
+def test_firefox_follows_the_palette_and_its_accent() -> None:
+    t = theme(PALETTE.replace('accent = "red"', 'accent = "orange"'))
+    chrome, content = build.firefox_chrome(t), build.firefox_content(t)
+    assert "--toolbar-background-color: #0c0f12 !important;" in chrome
+    assert "--newtab-background-color: #0c0f12 !important;" in content
+    for css in (chrome, content):
+        assert "--color-accent-primary: #eb883b !important;" in css
+
+
+def test_firefox_private_windows_keep_their_own_look() -> None:
+    assert ":root:not([privatebrowsingmode]) {" in build.firefox_chrome(theme())
+    selector = re.search(r'regexp\("(.*)"\)', build.firefox_content(theme()))
+    assert selector
+    page = re.compile(selector[1])
+    for url in ("about:home", "about:newtab", "about:preferences#privacy"):
+        assert page.fullmatch(url)
+    for url in ("about:privatebrowsing", "about:reader?url=x", "about:blank"):
+        assert not page.fullmatch(url)
+    assert not page.fullmatch("https://example.org/about:home")
 
 
 def test_vtrgb_is_three_lines_of_16_colours_with_the_background_first() -> None:

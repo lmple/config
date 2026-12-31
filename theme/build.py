@@ -383,6 +383,107 @@ return {{
 """
 
 
+def _css_variables(variables: dict[str, str]) -> str:
+    """VARIABLES as custom properties of a :root rule, one per line."""
+    # !important: a theme add-on writes its own values into the style attribute
+    return "\n".join(f"  --{k}: {v} !important;" for k, v in variables.items())
+
+
+def firefox_tokens(theme: Theme) -> dict[str, str]:
+    """The design tokens Firefox's windows and its own pages both draw from."""
+    n, bright = theme.n, theme.palette.bright[theme.palette.accent]
+    return {
+        "background-color-canvas": n["bg"],
+        "background-color-box": n["bg_alt"],
+        "card-background-color": n["bg_alt"],
+        "border-color": n["border"],
+        "text-color": n["fg"],
+        "text-color-deemphasized": n["comment"],
+        "color-accent-primary": theme.accent,
+        "color-accent-primary-hover": bright,
+        "color-accent-primary-active": bright,
+        "color-accent-primary-selected": theme.accent,
+        "text-color-accent-primary-selected": n["bg"],
+        "button-text-color-primary": n["bg"],
+        "button-text-color-primary-hover": n["bg"],
+        "button-text-color-primary-active": n["bg"],
+        "focus-outline-color": theme.accent,
+        "link-color": theme.palette.hue["blue"],
+        "link-color-hover": theme.palette.bright["blue"],
+        "link-color-active": theme.palette.bright["blue"],
+    }
+
+
+def firefox_chrome(theme: Theme) -> str:
+    """Firefox's windows: tabs, toolbars, address bar, menus and sidebar."""
+    n = theme.n
+    variables = firefox_tokens(theme) | {
+        "lwt-accent-color": n["bg_alt"],
+        "lwt-text-color": n["fg"],
+        "toolbox-background-color": n["bg_alt"],
+        "toolbox-background-color-inactive": n["bg_alt"],
+        "toolbox-text-color": n["fg"],
+        "toolbox-text-color-inactive": n["comment"],
+        "tab-background-color-selected": n["surface"],
+        "tab-text-color-selected": n["fg"],
+        "lwt-tab-line-color": theme.accent,
+        "tab-icon-fill-loading": theme.accent,
+        "toolbar-background-color": n["bg"],
+        "toolbar-text-color": n["fg"],
+        "toolbarbutton-icon-fill": n["fg"],
+        "toolbarbutton-icon-fill-attention": theme.accent,
+        "toolbar-field-background-color": n["surface"],
+        "toolbar-field-text-color": n["fg"],
+        "toolbar-field-border-color": "transparent",
+        "toolbar-field-background-color-focus": n["bg_alt"],
+        "toolbar-field-text-color-focus": n["fg"],
+        "toolbar-field-border-color-focus": theme.accent,
+        "lwt-toolbar-field-highlight": theme.accent,
+        "lwt-toolbar-field-highlight-text": n["bg"],
+        "urlbarview-background-color-selected": n["surface"],
+        "urlbarview-text-color-selected": n["fg"],
+        "panel-background-color": n["bg_alt"],
+        "panel-text-color": n["fg"],
+        "panel-border-color": n["border"],
+        "sidebar-background-color": n["bg_alt"],
+        "sidebar-text-color": n["fg"],
+        "sidebar-border-color": n["border"],
+        "tabs-navbar-separator-color": "transparent",
+        "chrome-content-separator-color": n["border"],
+        # What shows before a page paints
+        "tabpanel-background-color": n["bg"],
+    }
+    return f"""/* {theme.generated}. */
+/* Private windows keep Firefox's own colours, to tell them apart */
+:root:not([privatebrowsingmode]) {{
+  color-scheme: dark !important;
+{_css_variables(variables)}
+}}
+"""
+
+
+def firefox_content(theme: Theme) -> str:
+    """Firefox's own pages: new tab, settings, add-ons."""
+    n = theme.n
+    variables = firefox_tokens(theme) | {
+        # The new tab page's own names, which a theme add-on sets too
+        "newtab-background-color": n["bg"],
+        "newtab-background-color-secondary": n["bg_alt"],
+        "newtab-background-card": n["bg_alt"],
+        "newtab-text-primary-color": n["fg"],
+    }
+    return f"""/* {theme.generated}. */
+/* Not the reader, which has colours of its own to pick from, nor the page
+   that says a window is private */
+@-moz-document regexp("about:(?!reader|privatebrowsing|blank).*") {{
+:root {{
+  color-scheme: dark !important;
+{_css_variables(variables)}
+}}
+}}
+"""
+
+
 # The faces a [style] syntax role or comments set
 STYLE_FACES = {
     "keyword": "font-lock-keyword-face",
@@ -643,6 +744,8 @@ WHOLE = {
     "desktop/hypr/colors.conf": hyprlock,
     "desktop/hypr/colors.lua": hyprland,
     "terminal/zsh-theme.zsh": zsh,
+    "firefox/userChrome.css": firefox_chrome,
+    "firefox/userContent.css": firefox_content,
 }
 # Generated file: (its template, the blocks to fill in)
 TEMPLATES = {
@@ -783,9 +886,10 @@ def main(argv: list[str] | None = None) -> int:
             f"{active} ({path_name}): "
             + (f"{len(changed)} files written" if changed else "already up to date")
             + (
-                "; restart Ghostty and Emacs to apply it"
+                "; restart Ghostty, Emacs and Firefox to apply it"
                 if platform.system() == "Darwin"
-                else "; `hyprctl reload` applies it to the desktop"
+                else "; `hyprctl reload` applies it to the desktop,"
+                " a restart to Emacs and Firefox"
             )
         )
     return 0

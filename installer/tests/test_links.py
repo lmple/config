@@ -100,7 +100,11 @@ def test_user_js_once_firefox_has_a_profile(tmp_path: Path) -> None:
     root = tmp_path / ".config/mozilla/firefox"
     (root / "p").mkdir(parents=True)
     (root / "profiles.ini").write_text("[InstallAAAA]\nDefault=p\n")
-    assert str(root / "p/user.js") in dests(links.plan(ARCH, probe(tmp_path)))
+    found = dests(links.plan(ARCH, probe(tmp_path)))
+    assert str(root / "p/user.js") in found
+    # The active palette's colours, from where Firefox reads them
+    assert str(root / "p/chrome/userChrome.css") in found
+    assert str(root / "p/chrome/userContent.css") in found
 
 
 def test_the_private_directories_come_before_their_contents(tmp_path: Path) -> None:

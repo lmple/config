@@ -21,3 +21,5 @@ desktop/hypr/colors.lua
 desktop/mako/config
 desktop/greetd/vtrgb
 desktop/greetd/config.toml
+firefox/userChrome.css
+firefox/userContent.css

@@ -92,7 +92,7 @@
         {
           "id": "firefox",
           "path": "firefox",
-          "role": "Firefox's preferences (user.js), policies (capture bookmarks) and profile lookup"
+          "role": "Firefox's preferences (user.js), colours, policies (capture bookmarks) and profile lookup"
         }
       ]
     },
@@ -501,28 +501,35 @@
       "from": "theme/build",
       "to": "terminal/ghostty",
       "kind": "data",
-      "evidence": "theme/build.py:638",
+      "evidence": "theme/build.py:740",
       "label": "colours"
     },
     {
       "from": "theme/build",
       "to": "desktop/waybar",
       "kind": "data",
-      "evidence": "theme/build.py:641",
+      "evidence": "theme/build.py:743",
       "label": "colours"
     },
     {
       "from": "theme/build",
       "to": "desktop/hyprland",
       "kind": "data",
-      "evidence": "theme/build.py:643",
+      "evidence": "theme/build.py:745",
+      "label": "colours"
+    },
+    {
+      "from": "theme/build",
+      "to": "desktop/firefox",
+      "kind": "data",
+      "evidence": "theme/build.py:747",
       "label": "colours"
     },
     {
       "from": "theme/build",
       "to": "emacs/themes",
       "kind": "data",
-      "evidence": "theme/build.py:692",
+      "evidence": "theme/build.py:812",
       "label": "a theme per palette"
     },
     {
@@ -789,8 +796,8 @@
       "from": "setup/links",
       "to": "desktop/firefox",
       "kind": "data",
-      "evidence": "installer/links.py:154",
-      "label": "user.js in the profile in use"
+      "evidence": "installer/links.py:268",
+      "label": "user.js and colours in the profile in use"
     },
     {
       "from": "setup/base",

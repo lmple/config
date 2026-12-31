@@ -3,6 +3,10 @@
 // at each start and its values win over about:config; a line taken out here
 // leaves its last value in prefs.js until reset in about:config.
 
+// Read chrome/userChrome.css and userContent.css, the active palette's
+// colours (theme/build.py writes them, bootstrap.py links them)
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+
 // No telemetry: usage and health data, studies, crash reports
 user_pref("datareporting.healthreport.uploadEnabled", false);
 user_pref("datareporting.policy.dataSubmissionEnabled", false);

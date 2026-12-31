@@ -56,7 +56,7 @@ doesn't offer them.
   same cask.
 - Ghostty also reads `terminal/ghostty/macos.ghostty`: font size 14, a title bar,
   the left Option as Alt.
-- After switching palettes, restart Ghostty and Emacs.
+- After switching palettes, restart Ghostty, Emacs and Firefox.
 
 ## Emacs
 
@@ -300,8 +300,10 @@ a shell command built to hide what it reads. [Setup](docs/setup.org#secrets).
 
 ## Firefox
 
-`firefox/user.js`: no telemetry, studies, Pocket or sponsored content. On a
-new machine, start Firefox once, then `./bootstrap.py --links`.
+`firefox/user.js`: no telemetry, studies, Pocket or sponsored content. Its
+colours are the active palette's, over any theme add-on; private windows keep
+Firefox's own. On a new machine, start Firefox once, then
+`./bootstrap.py --links`.
 
 ## Hyprland desktop
 
@@ -336,6 +338,6 @@ A session beside Plasma, picked at the login screen.
 | disclosure | phosphor greens on black, violet constants |
 
 - Switch: `echo rogue > theme/theme.local`, `hyprctl reload` (outside
-  Hyprland: `theme/build.py --verbose`), restart the Emacs daemon.
+  Hyprland: `theme/build.py --verbose`), restart the Emacs daemon and Firefox.
 - Edit a palette in `theme/palettes/`, then `hyprctl reload`. Never edit
   a generated file: its template (`*.in`) or palette.

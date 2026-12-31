@@ -259,15 +259,22 @@ def plan(system: System, probe: Probe) -> list[Action]:
         )
         if system.wsl:
             actions += _windows_org_protocol(probe)
-    # Firefox's preferences (README, "Firefox"), in the profile it opens,
-    # which Firefox makes on its first start
+    # Firefox's preferences and the active palette's colours (README,
+    # "Firefox"), in the profile it opens, which Firefox makes on its first
+    # start. The colours are linked one by one: chrome/ may hold other files.
     profile = firefox.find(home, system)
-    actions.append(
-        Link("firefox/user.js", profile / "user.js")
+    actions += (
+        [
+            Link("firefox/user.js", profile / "user.js"),
+            Link("firefox/userChrome.css", profile / "chrome/userChrome.css"),
+            Link("firefox/userContent.css", profile / "chrome/userContent.css"),
+        ]
         if profile
-        else Note(
-            "Firefox has no profile yet: start it once, then ./bootstrap.py --links"
-        )
+        else [
+            Note(
+                "Firefox has no profile yet: start it once, then ./bootstrap.py --links"
+            )
+        ]
     )
     actions += [
         # pi: its launcher and guard, and in its own directory, which also
