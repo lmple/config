@@ -303,6 +303,44 @@ modes keep theirs."
       (goto-char (point-min))
       (should-error (my/agents-visit) :type 'user-error))))
 
+;;; The next agent waiting, C-c o n
+
+(defmacro my/test-with-waiting (count &rest body)
+  "Run BODY with `agents', COUNT buffers of agents needing you, the most
+urgent first, and `went', those `my/agents-next' went to, the last first."
+  (declare (indent 1))
+  `(let ((agents (mapcar (lambda (n) (generate-new-buffer (format "p%d :: claude-ide" n)))
+                         (number-sequence 1 ,count)))
+         (went nil))
+     (unwind-protect
+         ;; ghostel isn't here: what it says is.  Not a `let' of `features',
+         ;; which binds it lexically
+         (cl-letf (((symbol-value 'features) (cons 'ghostel-status features))
+                   ((symbol-function 'ghostel-status-buffers) (lambda (&rest _) agents))
+                   ((symbol-function 'my/agents--go-to)
+                    (lambda (buffer &rest _) (push buffer went) (set-buffer buffer)))
+                   ((symbol-function 'message) #'ignore))
+           (with-temp-buffer ,@body))
+       (mapc #'kill-buffer agents))))
+
+(ert-deftest my/agents-next-walks-and-starts-over ()
+  "The most urgent first, then each of the others, then the first again."
+  (my/test-with-waiting 3
+    (dotimes (_ 4) (my/agents-next))
+    (should (equal (reverse went) (append agents (list (car agents)))))))
+
+(ert-deftest my/agents-next-with-one-agent ()
+  "It goes there, and stays when it is the one you are in."
+  (my/test-with-waiting 1
+    (my/agents-next)
+    (my/agents-next)
+    (should (equal went agents))))
+
+(ert-deftest my/agents-next-with-none ()
+  (my/test-with-waiting 0
+    (should-error (my/agents-next) :type 'user-error)
+    (should-not went)))
+
 ;;; Each project's git status, on its heading
 
 (ert-deftest my/agents-parse-git-status ()

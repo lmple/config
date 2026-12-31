@@ -205,6 +205,30 @@ are sent to (lisp/agent-review.el)."
          (my/agent-helpers-deliver)
          (should (= (length pasted) 1)))))))
 
+(ert-deftest my/agent-helpers-says-nothing-while-you-type ()
+  "What you typed is on its way: you hear of the message only if you stop."
+  (my/test-with-helpers
+   (my/test-with-ide-buffer "idle"
+     (let (said)
+       (cl-letf (((symbol-function 'message)
+                  (lambda (format &rest args) (push (apply #'format format args) said))))
+         (with-current-buffer buffer
+           (setq-local my/agent-helpers--draft t)
+           (setq-local ghostel--last-send-time (current-time)))
+         (my/agent-helpers-tell-draft buffer)
+         (should-not said)
+         (with-current-buffer buffer
+           (setq-local ghostel--last-send-time
+                       (time-subtract nil (1+ my/agent-helpers-typing-seconds))))
+         (my/agent-helpers-tell-draft buffer)
+         (should (= (length said) 1))
+         ;; Nothing typed, or no terminal: nothing to say
+         (with-current-buffer buffer
+           (setq-local my/agent-helpers--draft nil))
+         (my/agent-helpers-tell-draft buffer)
+         (my/agent-helpers-tell-draft nil)
+         (should (= (length said) 1)))))))
+
 (defmacro my/test-with-terminal (name app &rest body)
   "Run BODY with `buffer', terminal NAME where APP reports, nil for none."
   (declare (indent 2))

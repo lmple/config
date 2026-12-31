@@ -314,3 +314,16 @@ its text is."
    ;; Whose folder would it be relative to?
    (should-error (my/open-file "code.py" nil ""))
    (should (equal (my/test-shown) '("app :: codex" "code.py")))))
+
+(ert-deftest open-file-refuses-what-is-too-large ()
+  "A file of the largest size still opens; one byte more doesn't."
+  (my/test-with-projects
+   (let ((my/open-file-max-bytes 10))
+     (my/test-file "app/fits.txt" (make-string 10 ?a))
+     (my/test-file "app/large.txt" (make-string 11 ?a))
+     (my/test-open "fits.txt")
+     (should (get-buffer-window "fits.txt"))
+     (should (string-match-p
+              "too large"
+              (cadr (should-error (my/test-open "large.txt")))))
+     (should-not (get-buffer "large.txt")))))
