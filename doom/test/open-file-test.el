@@ -18,6 +18,9 @@
 ;; From lisp/agent-graph.el
 (defun my/agent-graph-p (buffer)
   (string-prefix-p "*zoe: " (buffer-name buffer)))
+;; From lisp/agent-tabs.el
+(defun my/agent-buffer-p (buffer)
+  (equal (buffer-name buffer) "*llama-cpp*"))
 (load (expand-file-name "../lisp/open-file.el" my/test-dir) nil t)
 
 ;;; Stand-ins
@@ -194,6 +197,13 @@ its text is."
        (my/test-open (my/test-file "app/spec.md"))
        (ert-info ((format "%s, selected: %s" mode selected))
          (should (equal (my/test-shown) '("a shell" "app :: codex" "spec.md"))))))))
+
+(ert-deftest open-file-never-goes-over-a-chat ()
+  "gptel's, an agent like the others, though its buffer is no terminal."
+  (my/test-with-projects
+   (set-window-buffer (get-buffer-window code) (get-buffer-create "*llama-cpp*"))
+   (my/test-open (my/test-file "app/spec.md"))
+   (should (equal (my/test-shown) '("*llama-cpp*" "app :: codex" "spec.md")))))
 
 (ert-deftest open-file-goes-over-an-agent-s-graph ()
   "Which stays a tab away; but not while you are in it, where your keys

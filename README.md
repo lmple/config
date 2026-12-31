@@ -75,7 +75,8 @@ doesn't offer them.
 | --- | --- |
 | `C-c p p` | open a project: files, the agent you pick, a shell, treemacs, the agents list |
 | `C-c p P` | the same without the agent and the shell |
-| `C-c o A` | another agent in the open project, in the current one's window (quota used up); the first stays open |
+| `C-c o A` | another agent in the open project, a tab beside the current one (quota used up) |
+| `C-c o l l` | a gptel chat, a tab beside the agents; a popup when none is on screen |
 | `C-c o a` | the agents list, gptel's chats included (also below treemacs) |
 | `C-c o n`, or a click on the mode-line count | the next agent waiting for you |
 | `C-c o c` | Claude's menu; `M-x claude-code-ide` starts another Claude |
@@ -96,6 +97,8 @@ doesn't offer them.
 | `⚠ api, docs: app.py` | a file changed in two worktrees |
 | `Claude 5h 34% ↻21:40 · 7d 12%` | each plan's usage, a line each, and when the 5-hour window resets |
 
+- The agents and gptel's chats share one window, a tab each; the shell and
+  its like have their own tabs below.
 - The mode line shows each agent's fullest window, `C 34% X 77%`: orange
   above 80%, red above 95%, a popup past 90%.
 - An agent that waits, finishes or fails out of sight raises a desktop

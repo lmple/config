@@ -634,12 +634,16 @@ it is gone."
   (let ((role (my/terminal-role (buffer-name buffer))))
     (if (string-prefix-p "claude-ide" role) "claude" role)))
 
+;; In lisp/agent-tabs.el, loaded after this file
+(declare-function my/agent-tabs-window "agent-tabs")
+
 (defun my/project-switch-agent ()
   "Continue the open project with another agent, picked from the others.
 For when one runs out of quota: the new agent takes its window, on its own
 last session in the project (`my/project-show-agent'), and the old one
-stays open, a jump away in the agents list.  With no agent's window in the
-frame, the project is laid out again around the new one."
+stays open, a tab away.  A chat of gptel's leaves it its window too.  With
+no agent's window in the frame, the project is laid out again around the
+new one."
   (interactive)
   (let* ((root (or (my/workspace-project-root)
                    (when-let* ((project (project-current)))
@@ -649,10 +653,11 @@ frame, the project is laid out again around the new one."
          (shown (let ((default-directory root))
                   (my/project-agent-buffer
                    (mapcar #'window-buffer (window-list nil 'never)))))
+         (window (if shown (get-buffer-window shown) (my/agent-tabs-window)))
          (agent (my/read-project-agent (and shown (my/project-agent-name shown)))))
-    (if (not shown)
+    (if (not window)
         (my/project-reset-layout root agent)
-      (select-window (get-buffer-window shown))
+      (select-window window)
       ;; Bound here: it is the current buffer's, which the line above changed
       (let ((default-directory root))
         (my/project-show-agent agent)))))

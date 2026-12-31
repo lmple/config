@@ -21,6 +21,7 @@
 (declare-function nerd-icons-sucicon "nerd-icons")
 ;; lisp/terminals.el, loaded first
 (declare-function my/terminal-role "terminals")
+(declare-function my/agent-tabs-show "agent-tabs")
 
 (declare-function magit-status-setup-buffer "magit-status")
 
@@ -660,17 +661,19 @@ one redraw is scheduled however many changes come in."
   "Show agent BUFFER in PROJECT's workspace and select it.
 PROJECT is by default the one a terminal's name says.  Doom names a
 project's workspace after it, as the terminals' buffers are; a buffer
-with no such workspace is shown where you are."
+with no such workspace is shown where you are.  It goes to the window it is
+in, else to the one the agents share (`my/agent-tabs-show')."
   (let ((workspace (or project (my/agents--project buffer))))
     (when (and workspace (member workspace (+workspace-list-names)))
       (+workspace-switch workspace))
     (if-let* ((window (get-buffer-window buffer)))
         (select-window window)
-      ;; Not in the side column (the list, treemacs): those are dedicated,
-      ;; which the most recently used window found here never is
-      (when (window-parameter nil 'window-side)
-        (select-window (or (get-mru-window (selected-frame)) (selected-window))))
-      (switch-to-buffer buffer))))
+      (unless (my/agent-tabs-show buffer)
+        ;; Not in the side column (the list, treemacs): those are dedicated,
+        ;; which the most recently used window found here never is
+        (when (window-parameter nil 'window-side)
+          (select-window (or (get-mru-window (selected-frame)) (selected-window))))
+        (switch-to-buffer buffer)))))
 
 (defun my/agents--leave-list ()
   "Close the list's window if it was shown only for a jump.

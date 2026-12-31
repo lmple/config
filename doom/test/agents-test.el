@@ -23,6 +23,8 @@
 (defun my/terminal-role (buffer-name)
   (and (string-match ".* :: \\(.+\\)\\'" buffer-name)
        (match-string 1 buffer-name)))
+(defvar my/project-agents '("claude" "codex"))
+(load (expand-file-name "../lisp/agent-tabs.el" my/test-dir) nil t)
 (load (expand-file-name "../lisp/agents.el" my/test-dir) nil t)
 
 (defun my/test-row (id state project &rest more)
@@ -603,5 +605,22 @@ The workspace is \"proj\"; the timer is off."
             (should (eq (window-buffer) agent))
             (should-not (window-parameter nil 'window-side)))
         (kill-buffer agent)))))
+
+(ert-deftest my/agents-visit-goes-to-the-agents-window ()
+  "Over the agent shown there, not over the code, used last."
+  (my/test-with-frame
+    (let* ((shown (get-buffer-create "proj :: codex"))
+           (agent (get-buffer-create "proj :: claude"))
+           (code (window-buffer))
+           (pane (split-window nil nil 'right)))
+      (unwind-protect
+          (progn
+            (set-window-buffer pane shown)
+            (my/agents--go-to agent)
+            (should (eq (selected-window) pane))
+            (should (eq (window-buffer pane) agent))
+            (should (get-buffer-window code)))
+        (kill-buffer agent)
+        (kill-buffer shown)))))
 
 ;;; agents-test.el ends here

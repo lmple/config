@@ -202,6 +202,11 @@
           "role": "Project terminals as ghostel buffers; Claude in a buffer; agents back on their last session"
         },
         {
+          "id": "tabs",
+          "path": "doom/lisp/agent-tabs.el",
+          "role": "The agents and gptel's chats in one window, a tab each, never over the code"
+        },
+        {
           "id": "agents",
           "path": "doom/lisp/agents.el",
           "role": "C-c o a: every agent, its state, each project's git status; RET to jump or review"
@@ -537,7 +542,7 @@
       "from": "emacs/config",
       "to": "emacs-llm/llm",
       "kind": "imports",
-      "evidence": "doom/config.el:179"
+      "evidence": "doom/config.el:182"
     },
     {
       "from": "terminal/zshrc",
@@ -673,7 +678,7 @@
       "from": "emacs/config",
       "to": "emacs/notes",
       "kind": "imports",
-      "evidence": "doom/config.el:176"
+      "evidence": "doom/config.el:179"
     },
     {
       "from": "emacs-llm/notes-tools",
@@ -702,6 +707,13 @@
       "kind": "calls",
       "evidence": "doom/lisp/emacs-tools.el:364",
       "label": "opens a file for you"
+    },
+    {
+      "from": "emacs-agents/agents",
+      "to": "emacs-agents/tabs",
+      "kind": "calls",
+      "evidence": "doom/lisp/agents.el:671",
+      "label": "the agents' window"
     },
     {
       "from": "emacs-agents/graph",

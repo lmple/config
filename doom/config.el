@@ -154,6 +154,9 @@ still resolves FILE against this file's directory."
 (my/load! "lisp/ui")
 (my/load! "lisp/alerts")
 (my/load! "lisp/terminals")
+;; The agents share a window, a tab each (after lisp/terminals, whose names
+;; tell them)
+(my/load! "lisp/agent-tabs")
 (my/load! "lisp/agents")
 (my/load! "lisp/agent-helpers")
 ;; After those three, which it builds on

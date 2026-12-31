@@ -21,6 +21,7 @@
 (defvar doom-real-buffer-modes '(dired-mode comint-mode term-mode shell-mode eshell-mode))
 (load (expand-file-name "../lisp/terminals.el" my/test-dir) nil t)
 (load (expand-file-name "../lisp/remote.el" my/test-dir) nil t)
+(load (expand-file-name "../lisp/agent-tabs.el" my/test-dir) nil t)
 ;; From Doom and org, bound in the tests
 (defvar +workspaces-main)
 (defvar org-directory)
@@ -531,6 +532,27 @@ one `codex resume --last' exits at once."
           (should (equal (car opened) (list pi "pi-local --continue")))
           (should (equal (my/test-windows) (list "a.txt" pi shell)))
           (should (buffer-live-p claude)))))))
+
+(ert-deftest my/project-switch-agent-over-a-chat ()
+  "A gptel chat in the agents' window: the new agent joins it there."
+  (my/test-with-project root
+    (my/test-with-layout
+      (let* ((project (file-name-nondirectory (directory-file-name root)))
+             (chat (get-buffer-create "*llama-cpp*"))
+             (pi (format "%s :: pi-local" project))
+             (left-out 'unasked))
+        (with-current-buffer chat (setq-local gptel-mode t))
+        (cl-letf (((symbol-function 'my/workspace-project-root) (lambda () root))
+                  ((symbol-function 'my/read-project-agent)
+                   (lambda (&optional current) (setq left-out current) "pi-local")))
+          (let ((default-directory root))
+            (my/project-layout (find-file-noselect (expand-file-name "a.txt" root)) chat))
+          (my/project-switch-agent)
+          (should-not left-out)
+          (should (equal (my/test-windows)
+                         (list "a.txt" pi (format "%s :: shell" project))))
+          ;; Its window only: laid out again, the shell would open again
+          (should (equal (car opened) (list pi "pi-local --continue"))))))))
 
 (ert-deftest my/project-switch-agent-without-an-agent-shown ()
   "No agent's window to take: the project is laid out again around the new one."

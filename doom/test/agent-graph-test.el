@@ -15,6 +15,9 @@
 (defun my/terminal-role (buffer-name)
   (and (string-match ".* :: \\(.+\\)\\'" buffer-name)
        (match-string 1 buffer-name)))
+;; From lisp/agent-tabs.el, chats aside
+(defun my/agent-buffer-p (buffer)
+  (my/terminal-role (buffer-name buffer)))
 (load (expand-file-name "../lisp/open-file.el" my/test-dir) nil t)
 (load (expand-file-name "../lisp/agent-graph.el" my/test-dir) nil t)
 

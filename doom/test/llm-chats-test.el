@@ -20,6 +20,8 @@
 (defun my/terminal-role (buffer-name)
   (and (string-match ".* :: \\(.+\\)\\'" buffer-name)
        (match-string 1 buffer-name)))
+(defvar my/project-agents '("claude" "codex"))
+(load (expand-file-name "../lisp/agent-tabs.el" my/test-dir) nil t)
 (load (expand-file-name "../lisp/agents.el" my/test-dir) nil t)
 (load (expand-file-name "../lisp/llm-chats.el" my/test-dir) nil t)
 
@@ -27,9 +29,30 @@
 (defconst my/test-rows-before-gptel
   (if (featurep 'gptel) 'loaded-too-early (my/gptel-chats--rows)))
 (require 'gptel)
+;; Its default backend, which starting a chat makes
+(require 'gptel-openai)
 
 (ert-deftest llm-chats-none-while-gptel-is-not-loaded ()
   (should-not my/test-rows-before-gptel))
+
+(ert-deftest llm-chats-open-with-the-agents ()
+  "`gptel' itself puts a chat over the agent on screen, and selects it."
+  (let ((agent (get-buffer-create "proj :: codex"))
+        (gptel-default-mode 'text-mode)
+        (chat nil))
+    (save-window-excursion
+      (unwind-protect
+          (progn
+            (switch-to-buffer "*scratch*")
+            (delete-other-windows)
+            (let ((pane (split-window nil nil 'right)))
+              (set-window-buffer pane agent)
+              (setq chat (gptel "*a chat*" nil nil t))
+              (should (eq (selected-window) pane))
+              (should (eq (window-buffer pane) chat))))
+        (delete-other-windows)
+        (when chat (kill-buffer chat))
+        (kill-buffer agent)))))
 
 (defmacro my/test-with-chat (state &rest body)
   "Run BODY in a chat out of sight, its last request, REQUEST, in STATE."

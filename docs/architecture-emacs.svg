@@ -64,7 +64,7 @@
 <!-- emacs/config&#45;&gt;emacs/notes -->
 <g id="edge8" class="edge">
 <title>emacs/config&#45;&gt;emacs/notes</title>
-<g id="a_edge8"><a xlink:title="imports: doom/config.el:176 (doom/config.el:176)">
+<g id="a_edge8"><a xlink:title="imports: doom/config.el:179 (doom/config.el:179)">
 <path fill="none" stroke="#8b949e" stroke-width="0.7" d="M463.76,-719.52C469.44,-715.91 474.78,-711.83 479.45,-707.22 620.08,-568.56 681.8,-326.67 700.02,-240.67"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="0.7" points="702.07,-241.13 701.24,-234.83 697.96,-240.27 702.07,-241.13"/>
 </a>
@@ -101,7 +101,7 @@
 <text xml:space="preserve" text-anchor="start" x="645.62" y="-903.67" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">Terminals, the agents list, plan</text>
 <text xml:space="preserve" text-anchor="start" x="635.5" y="-894.67" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">usage, reviews and the project map</text>
 <text xml:space="preserve" text-anchor="start" x="679.75" y="-885.67" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#8b949e">inside Emacs</text>
-<text xml:space="preserve" text-anchor="start" x="686.5" y="-877.62" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">10 modules</text>
+<text xml:space="preserve" text-anchor="start" x="686.5" y="-877.62" font-family="Helvetica,Arial,sans-serif" font-style="italic" font-size="8.00" fill="#8b949e">11 modules</text>
 </a>
 </g>
 </g>
@@ -129,7 +129,7 @@
 <!-- emacs/config&#45;&gt;emacs&#45;llm -->
 <g id="edge6" class="edge">
 <title>emacs/config&#45;&gt;emacs&#45;llm</title>
-<g id="a_edge6"><a xlink:title="imports: doom/config.el:179 (doom/config.el:179)">
+<g id="a_edge6"><a xlink:title="imports: doom/config.el:182 (doom/config.el:182)">
 <path fill="none" stroke="#8b949e" stroke-width="0.7" d="M323.83,-741C290.84,-735.52 254.26,-722.89 233.47,-694.72 156.27,-590.13 155.97,-214.1 233.47,-109.72 249.72,-87.85 275.54,-75.49 301.76,-68.6"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="0.7" points="302.07,-70.69 307.4,-67.22 301.07,-66.61 302.07,-70.69"/>
 </a>

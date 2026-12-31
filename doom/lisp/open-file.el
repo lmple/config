@@ -20,6 +20,7 @@
 (declare-function set-persp-parameter "persp-mode")
 ;; Loaded before this file
 (declare-function my/worktree-name "terminals")
+(declare-function my/agent-buffer-p "agent-tabs")
 (declare-function my/agents--project "agents")
 (declare-function my/agents--root "agents")
 (declare-function my/agent-helpers--target-buffer "agent-helpers")
@@ -114,11 +115,12 @@ Changes you haven't saved stay."
   "The modes of agents and shells, which no file goes over.")
 
 (defun my/open-file--shell-p (buffer)
-  "Non-nil if BUFFER holds an agent or a shell.
+  "Non-nil if BUFFER holds an agent, gptel's chats included, or a shell.
 Not an agent's graph, a terminal too: covered, it is still a tab away."
   (and (not (my/agent-graph-p buffer))
-       (with-current-buffer buffer
-         (apply #'derived-mode-p my/open-file--shell-modes))))
+       (or (my/agent-buffer-p buffer)
+           (with-current-buffer buffer
+             (apply #'derived-mode-p my/open-file--shell-modes)))))
 
 (defun my/open-file--editable-p (buffer)
   "Non-nil if you press keys in BUFFER that a file would take as text.

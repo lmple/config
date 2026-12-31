@@ -180,12 +180,18 @@ Where the coding agents live inside Emacs.
   without one it exits at once. *Pitfall*: Doom's session saves a terminal
   as an empty buffer that would pass for the open terminal, so terminals
   are saved by name and opened again by their name's role, running
-  ([[file:../doom/lisp/terminals.el::774][terminals.el:774]]).
+  ([[file:../doom/lisp/terminals.el::779][terminals.el:779]]).
+- =agent-tabs.el= keeps the agents and gptel's chats in one window, a tab
+  each, apart from the shells. That window is whichever already shows an
+  agent ([[file:../doom/lisp/agent-tabs.el::67][agent-tabs.el:67]]); a jump, a new chat or a second Claude goes
+  there, never over the code. *Pitfall*: a chat is a tab in every
+  workspace but belongs to none ([[file:../doom/lisp/agent-tabs.el::53][agent-tabs.el:53]]): Doom kills a
+  workspace's buffers with it, unsaved chats too.
 - =agents.el= (=C-c o a=) lists the agents in terminals from their buffer's
   own status (OSC 7501), which Claude, pi's extension and Codex's hook all
-  send ([[file:../doom/lisp/agents.el::247][agents.el:247]]), and the helpers beside them.
+  send ([[file:../doom/lisp/agents.el::248][agents.el:248]]), and the helpers beside them.
   Each project's heading also shows its repository's git status, read in
-  the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::382][agents.el:382]]) so a
+  the background with =--no-optional-locks= ([[file:../doom/lisp/agents.el::383][agents.el:383]]) so a
   refresh every 3 s never takes the index lock from an agent's own git.
 - =agent-graph.el= (=z= in the list) runs =zoe= in a terminal on the
   session of the agent on the line. Given a folder, =zoe= takes the newest
@@ -233,7 +239,7 @@ Where the coding agents live inside Emacs.
   inside it, an empty dotfile) or what you still use
   ([[file:../doom/lisp/worktrees.el::922][worktrees.el:922]]). An agent in a worktree can't open others.
 - =open-file.el= is how an agent shows you a file: in the workspace of its
-  project ([[file:../doom/lisp/open-file.el::80][open-file.el:80]]), over the code or an agent's graph, never over an agent or a shell, and in the window you are in
+  project ([[file:../doom/lisp/open-file.el::81][open-file.el:81]]), over the code or an agent's graph, never over an agent, a chat or a shell, and in the window you are in
   only while you can't type there. *Pitfall*: a picture's buffer isn't
   read-only, only its text is. *Invariant*: a workspace not on screen isn't touched; the file
   waits in it as a parameter, read when you arrive. =emacsclient FILE= would
