@@ -707,7 +707,7 @@
       "from": "emacs-agents/graph",
       "to": "emacs-agents/agents",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-graph.el:109",
+      "evidence": "doom/lisp/agent-graph.el:138",
       "label": "goes to the agent"
     },
     {

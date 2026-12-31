@@ -100,7 +100,7 @@
 <!-- emacs&#45;agents/graph&#45;&gt;emacs&#45;agents/agents -->
 <g id="edge11" class="edge">
 <title>emacs&#45;agents/graph&#45;&gt;emacs&#45;agents/agents</title>
-<g id="a_edge11"><a xlink:title="calls: goes to the agent (doom/lisp/agent&#45;graph.el:109)">
+<g id="a_edge11"><a xlink:title="calls: goes to the agent (doom/lisp/agent&#45;graph.el:138)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M464.72,-427.97C509.74,-446.88 567.48,-473.44 615.45,-503.01 638.22,-517.04 661.7,-535.31 680.59,-551.11"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="678.9,-552.89 685.83,-555.53 682.07,-549.15 678.9,-552.89"/>
 </a>

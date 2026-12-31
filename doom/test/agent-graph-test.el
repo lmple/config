@@ -99,6 +99,23 @@ nobody works in."
                        (my/test-row "codex" nil)))
       (should-error (my/agent-graph--session row) :type 'user-error))))
 
+;;; Its tab
+
+(ert-deftest my/agent-graph-tab-goes-with-the-project-s-files ()
+  "Its tab bar is the one of a file in the agent's folder; other buffers
+keep theirs."
+  (let ((default-directory "/tmp/proj/"))
+    (cl-letf (((symbol-function 'centaur-tabs-project-name)
+               (lambda () (and (buffer-file-name)
+                               (concat "Project: " (file-name-directory
+                                                    (buffer-file-name)))))))
+      (with-temp-buffer
+        (rename-buffer "*zoe: proj codex*")
+        (should (equal (my/agent-graph--tab-group) "Project: /tmp/proj/"))
+        (should-not (buffer-file-name)))
+      (with-temp-buffer
+        (should-not (my/agent-graph--tab-group))))))
+
 ;;; Showing it
 
 (defun my/test-graph-command (name)
@@ -141,6 +158,37 @@ right, where `my/agents--go-to' leaves you."
        (should-not (buffer-live-p first))
        (should (equal (my/test-graph-command "*zoe: a*") '("zoe" "y")))
        (should (= (length (window-list)) 2))))))
+
+(ert-deftest my/agent-graph-closed-brings-the-code-back ()
+  "The buffer it covered, not the next tab, where centaur-tabs goes from
+`kill-buffer-hook'."
+  (my/test-with-agent "proj :: claude-ide"
+    (my/test-with-code-and-agent
+     (let* ((graph nil)
+            (next-tab (lambda ()
+                        (when (and (eq (current-buffer) graph)
+                                   (eq (window-buffer) graph))
+                          (switch-to-buffer "*Messages*")))))
+       (unwind-protect
+           (progn
+             (add-hook 'kill-buffer-hook next-tab)
+             (my/agent-graph--show "*zoe: a*" "/tmp" '("zoe" "x"))
+             (setq graph (current-buffer))
+             (kill-buffer graph)
+             (should (eq (window-buffer) file)))
+         (remove-hook 'kill-buffer-hook next-tab))))))
+
+(ert-deftest my/agent-graph-of-another-agent-takes-the-window ()
+  "The first one stays, a tab away; no window is added."
+  (my/test-with-agent "proj :: claude-ide"
+    (my/test-with-code-and-agent
+     (my/agent-graph--show "*zoe: a*" "/tmp" '("zoe" "x"))
+     (select-window (get-buffer-window agent))
+     (my/agent-graph--show "*zoe: b*" "/tmp" '("zoe" "y"))
+     (should (equal (buffer-name (window-buffer)) "*zoe: b*"))
+     (should (get-buffer "*zoe: a*"))
+     (should (get-buffer-window agent))
+     (should (= (length (window-list)) 2)))))
 
 (ert-deftest my/agent-graph-from-the-list ()
   "z on a row goes to the agent's workspace, then follows its session."

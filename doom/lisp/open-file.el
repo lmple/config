@@ -25,6 +25,7 @@
 (declare-function my/agent-helpers--target-buffer "agent-helpers")
 (declare-function my/worktrees--target "worktrees")
 ;; After it, before any agent calls
+(declare-function my/agent-graph-p "agent-graph")
 (defvar my/gptel-tool-denied-regexp)
 (declare-function my/secrets-file-p "secrets")
 
@@ -113,16 +114,19 @@ Changes you haven't saved stay."
   "The modes of agents and shells, which no file goes over.")
 
 (defun my/open-file--shell-p (buffer)
-  "Non-nil if BUFFER holds an agent or a shell."
-  (with-current-buffer buffer
-    (apply #'derived-mode-p my/open-file--shell-modes)))
+  "Non-nil if BUFFER holds an agent or a shell.
+Not an agent's graph, a terminal too: covered, it is still a tab away."
+  (and (not (my/agent-graph-p buffer))
+       (with-current-buffer buffer
+         (apply #'derived-mode-p my/open-file--shell-modes))))
 
 (defun my/open-file--editable-p (buffer)
-  "Non-nil if a key pressed in BUFFER can change its text.
+  "Non-nil if you press keys in BUFFER that a file would take as text.
 Not a picture: `image-mode' protects its text, but leaves the buffer
-itself writable."
+itself writable.  An agent's graph, read-only as it is, has its own keys."
   (with-current-buffer buffer
-    (not (or buffer-read-only (derived-mode-p 'image-mode)))))
+    (or (my/agent-graph-p buffer)
+        (not (or buffer-read-only (derived-mode-p 'image-mode))))))
 
 (defun my/open-file--usable-p (window arriving)
   "Non-nil if a file can go in WINDOW.

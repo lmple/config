@@ -15,6 +15,9 @@
 (defconst my/gptel-tool-denied-regexp
   (concat "\\.\\(" "gpg" "\\|age\\)\\'"))
 (define-derived-mode ghostel-mode fundamental-mode "Terminal")
+;; From lisp/agent-graph.el
+(defun my/agent-graph-p (buffer)
+  (string-prefix-p "*zoe: " (buffer-name buffer)))
 (load (expand-file-name "../lisp/open-file.el" my/test-dir) nil t)
 
 ;;; Stand-ins
@@ -191,6 +194,22 @@ its text is."
        (my/test-open (my/test-file "app/spec.md"))
        (ert-info ((format "%s, selected: %s" mode selected))
          (should (equal (my/test-shown) '("a shell" "app :: codex" "spec.md"))))))))
+
+(ert-deftest open-file-goes-over-an-agent-s-graph ()
+  "Which stays a tab away; but not while you are in it, where your keys
+would land in the file."
+  (my/test-with-projects
+   (let ((graph (get-buffer-create "*zoe: app codex*"))
+         (window (get-buffer-window code)))
+     (with-current-buffer graph (ghostel-mode) (setq buffer-read-only t))
+     (set-window-buffer window graph)
+     (my/test-open (my/test-file "app/spec.md"))
+     (should (equal (my/test-shown) '("app :: codex" "spec.md")))
+     (set-window-buffer window graph)
+     (select-window window)
+     (my/test-open (my/test-file "app/plan.md"))
+     (should (eq (window-buffer) graph))
+     (should (equal (my/test-shown) '("*zoe: app codex*" "app :: codex" "plan.md"))))))
 
 (ert-deftest open-file-leaves-dedicated-and-side-windows ()
   "Over a picture too, with you in it."

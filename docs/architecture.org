@@ -190,11 +190,14 @@ Where the coding agents live inside Emacs.
   session of the agent on the line. Given a folder, =zoe= takes the newest
   session there, maybe another agent's or a helper's, so it gets the
   session itself: Claude's from the file each running Claude keeps under
-  =~/.claude/sessions= ([[file:../doom/lisp/agent-graph.el::30][agent-graph.el:30]]), Codex's the last
+  =~/.claude/sessions= ([[file:../doom/lisp/agent-graph.el::33][agent-graph.el:33]]), Codex's the last
   interactive one written in the folder ([[file:../doom/lisp/terminals.el::324][terminals.el:324]]), so
   two Codex in one folder can't be told apart. A helper's is exact:
   =agent-helper= chooses a Claude's, Codex says its own as it starts
-  ([[file:../doom/lisp/agent-helpers.el::109][agent-helpers.el:109]]). *Pitfall*: =zoe= 0.2.0 can't read pi's
+  ([[file:../doom/lisp/agent-helpers.el::109][agent-helpers.el:109]]). The graph is in the
+  tab bar of its project's files, which goes by project only for files, so
+  it lends centaur-tabs a file's name
+  ([[file:../doom/lisp/agent-graph.el::71][agent-graph.el:71]]). *Pitfall*: =zoe= 0.2.0 can't read pi's
   sessions.
 - =agent-quota.el= shows how much of each plan's windows the agents have
   spent, read every 30 s: Claude's from the file the status line keeps
@@ -229,7 +232,7 @@ Where the coding agents live inside Emacs.
   inside it, an empty dotfile) or what you still use
   ([[file:../doom/lisp/worktrees.el::922][worktrees.el:922]]). An agent in a worktree can't open others.
 - =open-file.el= is how an agent shows you a file: in the workspace of its
-  project ([[file:../doom/lisp/open-file.el::79][open-file.el:79]]), over the code, never over an agent or a shell, and in the window you are in
+  project ([[file:../doom/lisp/open-file.el::80][open-file.el:80]]), over the code or an agent's graph, never over an agent or a shell, and in the window you are in
   only while you can't type there. *Pitfall*: a picture's buffer isn't
   read-only, only its text is. *Invariant*: a workspace not on screen isn't touched; the file
   waits in it as a parameter, read when you arrive. =emacsclient FILE= would

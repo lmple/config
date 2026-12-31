@@ -22,6 +22,9 @@
 (declare-function my/agents--leave-list "agents")
 (declare-function my/open-file--window "open-file")
 (defvar my/agents-mode-map)
+;; Doom's :ui tabs
+(defvar centaur-tabs-custom-buffer-groups)
+(declare-function centaur-tabs-project-name "centaur-tabs-functions")
 
 (defvar my/agent-graph-claude-dir
   (expand-file-name "sessions" (or (getenv "CLAUDE_CONFIG_DIR") "~/.claude"))
@@ -61,6 +64,21 @@ there is none to show."
                       (t (my/codex-last-session (plist-get row :dir))))
                 (user-error "%s hasn't said which session it is in" agent))))))
 
+(defun my/agent-graph-p (buffer)
+  "Non-nil if BUFFER holds an agent's graph, by its name."
+  (string-prefix-p "*zoe: " (buffer-name buffer)))
+
+(defun my/agent-graph--tab-group ()
+  "Return the tab group of the graph in this buffer, nil for any other buffer.
+That of the files of its project, which centaur-tabs knows by a file's
+name: hence the one lent here.  A name between stars would have put it
+with *Messages*."
+  (when (my/agent-graph-p (current-buffer))
+    (let ((buffer-file-name (expand-file-name "graph" default-directory)))
+      (centaur-tabs-project-name))))
+
+(setq centaur-tabs-custom-buffer-groups #'my/agent-graph--tab-group)
+
 (defun my/agent-graph--name (row)
   "Return the name of the graph's buffer for the agent of ROW.
 Between stars, so a saved session leaves it out (lisp/terminals.el)."
@@ -75,6 +93,13 @@ Between stars, so a saved session leaves it out (lisp/terminals.el)."
        (equal (alist-get 'command (buffer-local-value 'ghostel-identity buffer))
               command)))
 
+(defun my/agent-graph--leave-h ()
+  "Put back what this graph covers, in every window that shows it.
+Before it closes, as centaur-tabs would then go to the next tab: this hook
+is the buffer's own, which runs before that one."
+  (dolist (window (get-buffer-window-list nil nil t))
+    (switch-to-prev-buffer window)))
+
 (defun my/agent-graph--show (name dir command)
   "Show COMMAND, a list, running in DIR in terminal NAME, and select it.
 Over the code, beside the agent, as a file an agent opens
@@ -86,11 +111,15 @@ agent's session before a /clear, is replaced."
     (unless (my/agent-graph--current-p buffer command)
       (let ((kill-buffer-query-functions nil))
         (kill-buffer buffer)))
-    (switch-to-buffer (get-buffer-create name))
+    (with-current-buffer (get-buffer-create name)
+      ;; First: its tab goes by it
+      (setq default-directory (file-name-as-directory dir)))
+    (switch-to-buffer name)
     (unless (get-buffer-process (current-buffer))
-      (setq default-directory (file-name-as-directory dir))
       ;; Once shown: the terminal takes its window's size
-      (ghostel-exec (current-buffer) (car command) (cdr command)))))
+      (ghostel-exec (current-buffer) (car command) (cdr command))
+      ;; After: the terminal's mode clears the buffer's own hooks
+      (add-hook 'kill-buffer-hook #'my/agent-graph--leave-h nil t))))
 
 (defun my/agent-graph ()
   "Show the session of the agent on this line as a live graph.
