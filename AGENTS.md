@@ -6,7 +6,9 @@
 editing them edits the repo, and a change to `agents/claude-settings.json`
 applies to Claude Code's running session. pi's settings.json and Codex's config.toml
 are merged instead, from `agents/pi/settings.json` and `agents/codex/config.toml`:
-re-run `./bootstrap.py --links` after changing those.
+re-run `./bootstrap.py --links` after changing those. Codex's list of sites,
+`agents/codex/requirements.toml`, is copied to `/etc/codex` with sudo: after changing it,
+ask the user to run the command `./bootstrap.py --links` prints.
 
 # Checks
 `./check.sh` runs them all in parallel, in a few seconds: run it before

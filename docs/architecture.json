@@ -438,35 +438,35 @@
       "from": "setup/links",
       "to": "emacs/config",
       "kind": "data",
-      "evidence": "installer/links.py:107",
+      "evidence": "installer/links.py:214",
       "label": "links ~/.config/doom"
     },
     {
       "from": "setup/links",
       "to": "agents/rules",
       "kind": "data",
-      "evidence": "installer/links.py:180",
+      "evidence": "installer/links.py:309",
       "label": "links the agents' setup"
     },
     {
       "from": "setup/links",
       "to": "pi",
       "kind": "data",
-      "evidence": "installer/links.py:166",
+      "evidence": "installer/links.py:294",
       "label": "links ~/.config/pi"
     },
     {
       "from": "setup/links",
       "to": "theme/build",
       "kind": "calls",
-      "evidence": "installer/links.py:212",
+      "evidence": "installer/links.py:340",
       "label": "builds the theme"
     },
     {
       "from": "setup/base",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "installer/base.py:414",
+      "evidence": "installer/base.py:436",
       "label": "registers Emacs's MCP server"
     },
     {
@@ -480,26 +480,26 @@
       "from": "desktop/hyprland",
       "to": "desktop/waybar",
       "kind": "calls",
-      "evidence": "desktop/hypr/hyprland.lua:43"
+      "evidence": "desktop/hypr/hyprland.lua:49"
     },
     {
       "from": "desktop/hyprland",
       "to": "desktop/mako",
       "kind": "calls",
-      "evidence": "desktop/hypr/hyprland.lua:46"
+      "evidence": "desktop/hypr/hyprland.lua:49"
     },
     {
       "from": "desktop/hyprland",
       "to": "terminal/ghostty",
       "kind": "calls",
-      "evidence": "desktop/hypr/hyprland.lua:186",
+      "evidence": "desktop/hypr/hyprland.lua:189",
       "label": "Super+Return"
     },
     {
       "from": "desktop/hyprland",
       "to": "emacs/config",
       "kind": "calls",
-      "evidence": "desktop/hypr/hyprland.lua:49",
+      "evidence": "desktop/hypr/hyprland.lua:52",
       "label": "starts the daemon"
     },
     {
@@ -567,7 +567,7 @@
       "from": "terminal/zshrc",
       "to": "pi/local",
       "kind": "calls",
-      "evidence": "terminal/zshrc:132",
+      "evidence": "terminal/zshrc:136",
       "label": "pi-local"
     },
     {
@@ -669,7 +669,7 @@
       "from": "pi/local-model",
       "to": "emacs-llm/memory",
       "kind": "data",
-      "evidence": "agents/pi/extensions/local-model.ts:118",
+      "evidence": "agents/pi/extensions/local-model.ts:124",
       "label": "memory.org"
     },
     {
@@ -683,14 +683,14 @@
       "from": "setup/links",
       "to": "pi/settings",
       "kind": "data",
-      "evidence": "installer/links.py:176",
+      "evidence": "installer/links.py:304",
       "label": "merged into each machine's"
     },
     {
       "from": "setup/links",
       "to": "emacs/backup",
       "kind": "data",
-      "evidence": "installer/links.py:124",
+      "evidence": "installer/links.py:245",
       "label": "links the script and timer"
     },
     {
@@ -773,21 +773,21 @@
       "from": "setup/links",
       "to": "setup/merge-toml",
       "kind": "calls",
-      "evidence": "installer/links.py:223",
+      "evidence": "installer/links.py:353",
       "label": "merge_toml"
     },
     {
       "from": "setup/links",
       "to": "agents/codex",
       "kind": "data",
-      "evidence": "installer/links.py:223",
+      "evidence": "installer/links.py:353",
       "label": "merged into ~/.codex/config.toml"
     },
     {
       "from": "setup/base",
       "to": "agent-clis",
       "kind": "calls",
-      "evidence": "installer/base.py:398",
+      "evidence": "installer/base.py:397",
       "label": "installs Codex"
     },
     {
@@ -822,7 +822,7 @@
       "from": "setup/links",
       "to": "emacs/org-protocol",
       "kind": "data",
-      "evidence": "installer/links.py:130",
+      "evidence": "installer/links.py:249",
       "label": "the org-protocol handler"
     },
     {
@@ -877,7 +877,7 @@
       "from": "emacs-agents/quota",
       "to": "emacs-agents/agents",
       "kind": "calls",
-      "evidence": "doom/lisp/agent-quota.el:197",
+      "evidence": "doom/lisp/agent-quota.el:192",
       "label": "a line under the summary"
     },
     {
@@ -891,7 +891,7 @@
       "from": "setup/bootstrap",
       "to": "setup/links",
       "kind": "calls",
-      "evidence": "installer/plan.py:99",
+      "evidence": "installer/plan.py:96",
       "label": "before and after the packages"
     },
     {

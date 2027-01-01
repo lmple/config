@@ -55,7 +55,7 @@
 <!-- terminal/zshrc&#45;&gt;pi -->
 <g id="edge3" class="edge">
 <title>terminal/zshrc&#45;&gt;pi</title>
-<g id="a_edge3"><a xlink:title="calls: pi&#45;local (terminal/zshrc:132)">
+<g id="a_edge3"><a xlink:title="calls: pi&#45;local (terminal/zshrc:136)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M449.87,-45C472.62,-45 497.54,-45 520.21,-45"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="520.14,-47.45 527.14,-45 520.14,-42.55 520.14,-47.45"/>
 </a>
@@ -111,7 +111,7 @@
 <!-- desktop&#45;&gt;terminal/ghostty -->
 <g id="edge1" class="edge">
 <title>desktop&#45;&gt;terminal/ghostty</title>
-<g id="a_edge1"><a xlink:title="calls: Super+Return (desktop/hypr/hyprland.lua:186)">
+<g id="a_edge1"><a xlink:title="calls: Super+Return (desktop/hypr/hyprland.lua:189)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M163.71,-119C206.23,-119 258.04,-119 299.31,-119"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="299.25,-121.45 306.25,-119 299.25,-116.55 299.25,-121.45"/>
 </a>

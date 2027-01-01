@@ -42,7 +42,7 @@
 <!-- desktop/hyprland&#45;&gt;desktop/waybar -->
 <g id="edge2" class="edge">
 <title>desktop/hyprland&#45;&gt;desktop/waybar</title>
-<g id="a_edge2"><a xlink:title="calls: desktop/hypr/hyprland.lua:43 (desktop/hypr/hyprland.lua:43)">
+<g id="a_edge2"><a xlink:title="calls: desktop/hypr/hyprland.lua:49 (desktop/hypr/hyprland.lua:49)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M523.45,-360.45C572.61,-350.42 636.09,-337.47 683.59,-327.79"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="683.96,-330.21 690.33,-326.41 682.98,-325.41 683.96,-330.21"/>
 </a>
@@ -62,7 +62,7 @@
 <!-- desktop/hyprland&#45;&gt;desktop/mako -->
 <g id="edge3" class="edge">
 <title>desktop/hyprland&#45;&gt;desktop/mako</title>
-<g id="a_edge3"><a xlink:title="calls: desktop/hypr/hyprland.lua:46 (desktop/hypr/hyprland.lua:46)">
+<g id="a_edge3"><a xlink:title="calls: desktop/hypr/hyprland.lua:49 (desktop/hypr/hyprland.lua:49)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M523.45,-376.68C581.43,-377.26 659.32,-378.02 707.43,-378.5"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="707.35,-380.95 714.37,-378.57 707.4,-376.05 707.35,-380.95"/>
 </a>
@@ -104,7 +104,7 @@
 <!-- desktop/hyprland&#45;&gt;terminal -->
 <g id="edge4" class="edge">
 <title>desktop/hyprland&#45;&gt;terminal</title>
-<g id="a_edge4"><a xlink:title="calls: Super+Return (desktop/hypr/hyprland.lua:186)">
+<g id="a_edge4"><a xlink:title="calls: Super+Return (desktop/hypr/hyprland.lua:189)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M515.66,-351.41C520.62,-347.78 525.15,-343.65 528.95,-338.93 561.98,-297.96 527.06,-268.43 553.95,-223.18 588.87,-164.42 611.21,-154.15 674.93,-119.22"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="675.81,-121.53 680.76,-116.01 673.45,-117.24 675.81,-121.53"/>
 </a>
@@ -126,7 +126,7 @@
 <!-- desktop/hyprland&#45;&gt;emacs -->
 <g id="edge5" class="edge">
 <title>desktop/hyprland&#45;&gt;emacs</title>
-<g id="a_edge5"><a xlink:title="calls: starts the daemon (desktop/hypr/hyprland.lua:49)">
+<g id="a_edge5"><a xlink:title="calls: starts the daemon (desktop/hypr/hyprland.lua:52)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M516.92,-351.23C521.47,-347.66 525.57,-343.58 528.95,-338.93 587,-259.06 496.31,-198.35 553.95,-118.18 580.36,-81.46 625.15,-58.92 665.42,-45.32"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="666.17,-47.66 672.07,-43.16 664.65,-43 666.17,-47.66"/>
 </a>

@@ -218,7 +218,7 @@
 <!-- pi&#45;&gt;emacs&#45;llm/memory -->
 <g id="edge5" class="edge">
 <title>pi&#45;&gt;emacs&#45;llm/memory</title>
-<g id="a_edge5"><a xlink:title="data: memory.org (agents/pi/extensions/local&#45;model.ts:118)">
+<g id="a_edge5"><a xlink:title="data: memory.org (agents/pi/extensions/local&#45;model.ts:124)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M143.39,-508.76C181.07,-508.76 228.19,-508.76 265.93,-508.76"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="265.85,-511.21 272.85,-508.76 265.85,-506.31 265.85,-511.21"/>
 </a>

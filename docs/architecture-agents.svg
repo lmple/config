@@ -245,7 +245,7 @@
 <!-- setup&#45;&gt;agents/rules -->
 <g id="edge1" class="edge">
 <title>setup&#45;&gt;agents/rules</title>
-<g id="a_edge1"><a xlink:title="data: links the agents&#39; setup (installer/links.py:180)">
+<g id="a_edge1"><a xlink:title="data: links the agents&#39; setup (installer/links.py:309)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M147.01,-616.91C199.72,-628.57 270.99,-644.35 325.79,-656.48"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="325.15,-658.84 332.52,-657.97 326.21,-654.06 325.15,-658.84"/>
 </a>
@@ -255,7 +255,7 @@
 <!-- setup&#45;&gt;agents/codex -->
 <g id="edge8" class="edge">
 <title>setup&#45;&gt;agents/codex</title>
-<g id="a_edge8"><a xlink:title="data: merged into ~/.codex/config.toml (installer/links.py:223)">
+<g id="a_edge8"><a xlink:title="data: merged into ~/.codex/config.toml (installer/links.py:353)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M147.01,-584.83C198.35,-573.62 267.3,-558.57 321.49,-546.74"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="321.82,-549.17 328.13,-545.28 320.77,-544.38 321.82,-549.17"/>
 </a>

@@ -45,7 +45,7 @@
 <!-- setup/bootstrap&#45;&gt;setup/links -->
 <g id="edge9" class="edge">
 <title>setup/bootstrap&#45;&gt;setup/links</title>
-<g id="a_edge9"><a xlink:title="calls: before and after the packages (installer/plan.py:99)">
+<g id="a_edge9"><a xlink:title="calls: before and after the packages (installer/plan.py:96)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M166.18,-545.76C221.23,-545.76 296.22,-545.76 352.87,-545.76"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="352.83,-548.21 359.83,-545.76 352.83,-543.31 352.83,-548.21"/>
 </a>
@@ -114,7 +114,7 @@
 <!-- setup/links&#45;&gt;setup/merge&#45;toml -->
 <g id="edge6" class="edge">
 <title>setup/links&#45;&gt;setup/merge&#45;toml</title>
-<g id="a_edge6"><a xlink:title="calls: merge_toml (installer/links.py:223)">
+<g id="a_edge6"><a xlink:title="calls: merge_toml (installer/links.py:353)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M508.36,-545.76C566.39,-545.76 648.31,-545.76 711.18,-545.76"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="710.95,-548.21 717.95,-545.76 710.95,-543.31 710.95,-548.21"/>
 </a>
@@ -136,7 +136,7 @@
 <!-- setup/links&#45;&gt;theme -->
 <g id="edge4" class="edge">
 <title>setup/links&#45;&gt;theme</title>
-<g id="a_edge4"><a xlink:title="calls: builds the theme (installer/links.py:212)">
+<g id="a_edge4"><a xlink:title="calls: builds the theme (installer/links.py:340)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M502.88,-516.56C507.19,-512.76 511.06,-508.51 514.2,-503.76 547.43,-453.56 499.68,-279.42 539.2,-234.01 582.62,-184.12 657.79,-170.19 716.95,-167.81"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="716.67,-170.27 723.59,-167.6 716.52,-165.37 716.67,-170.27"/>
 </a>
@@ -181,7 +181,7 @@
 <!-- setup/links&#45;&gt;emacs -->
 <g id="edge1" class="edge">
 <title>setup/links&#45;&gt;emacs</title>
-<g id="a_edge1"><a xlink:title="data: links ~/.config/doom (installer/links.py:107)">
+<g id="a_edge1"><a xlink:title="data: links ~/.config/doom (installer/links.py:214)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M498.66,-516.56C553.99,-491.16 637.45,-453.93 719.26,-422.18"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="719.69,-424.64 725.34,-419.83 717.92,-420.07 719.69,-424.64"/>
 </a>
@@ -203,7 +203,7 @@
 <!-- setup/links&#45;&gt;agents -->
 <g id="edge2" class="edge">
 <title>setup/links&#45;&gt;agents</title>
-<g id="a_edge2"><a xlink:title="data: links the agents&#39; setup (installer/links.py:180)">
+<g id="a_edge2"><a xlink:title="data: links the agents&#39; setup (installer/links.py:309)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M500.81,-516.73C505.76,-512.86 510.33,-508.54 514.2,-503.76 539.17,-472.9 512.15,-447.07 539.2,-418.01 586.23,-367.48 661.61,-342.81 719.91,-330.84"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="720.07,-333.31 726.46,-329.55 719.12,-328.51 720.07,-333.31"/>
 </a>
@@ -225,7 +225,7 @@
 <!-- setup/links&#45;&gt;pi -->
 <g id="edge3" class="edge">
 <title>setup/links&#45;&gt;pi</title>
-<g id="a_edge3"><a xlink:title="data: links ~/.config/pi (installer/links.py:166)">
+<g id="a_edge3"><a xlink:title="data: links ~/.config/pi (installer/links.py:294)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M502.3,-516.71C506.8,-512.87 510.87,-508.56 514.2,-503.76 560.7,-436.78 485.83,-383.66 539.2,-322.01 586.03,-267.91 668.55,-251 729.03,-246.29"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="729.01,-248.75 735.82,-245.82 728.67,-243.86 729.01,-248.75"/>
 </a>
@@ -256,7 +256,7 @@
 <!-- setup/base&#45;&gt;agent&#45;clis -->
 <g id="edge5" class="edge">
 <title>setup/base&#45;&gt;agent&#45;clis</title>
-<g id="a_edge5"><a xlink:title="calls: registers Emacs&#39;s MCP server (installer/base.py:414)">
+<g id="a_edge5"><a xlink:title="calls: registers Emacs&#39;s MCP server (installer/base.py:436)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M439.09,-433.51C448.37,-347.53 479.97,-98.46 539.2,-47.01 587.8,-4.8 661.91,-0.47 719.36,-5.28"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="718.91,-7.7 726.11,-5.91 719.37,-2.82 718.91,-7.7"/>
 </a>

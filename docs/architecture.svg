@@ -35,7 +35,7 @@
 <!-- setup&#45;&gt;theme -->
 <g id="edge4" class="edge">
 <title>setup&#45;&gt;theme</title>
-<g id="a_edge4"><a xlink:title="calls: builds the theme (installer/links.py:212)">
+<g id="a_edge4"><a xlink:title="calls: builds the theme (installer/links.py:340)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M268.45,-874.29C314.03,-857.81 374.21,-836.06 421.09,-819.12"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="421.78,-821.47 427.53,-816.79 420.12,-816.86 421.78,-821.47"/>
 </a>
@@ -80,7 +80,7 @@
 <!-- setup&#45;&gt;emacs -->
 <g id="edge1" class="edge">
 <title>setup&#45;&gt;emacs</title>
-<g id="a_edge1"><a xlink:title="data: links ~/.config/doom (installer/links.py:107)">
+<g id="a_edge1"><a xlink:title="data: links ~/.config/doom (installer/links.py:214)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M275.11,-889.35C435.33,-867.47 805.13,-806.98 874,-707.39 888.54,-686.36 885.82,-672.54 874,-649.87 862.01,-626.9 840.45,-608.98 818.93,-595.77"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="820.31,-593.74 813.03,-592.29 817.82,-597.96 820.31,-593.74"/>
 </a>
@@ -102,7 +102,7 @@
 <!-- setup&#45;&gt;agents -->
 <g id="edge2" class="edge">
 <title>setup&#45;&gt;agents</title>
-<g id="a_edge2"><a xlink:title="data: links the agents&#39; setup (installer/links.py:180)">
+<g id="a_edge2"><a xlink:title="data: links the agents&#39; setup (installer/links.py:309)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M189.63,-874.35C180.79,-853.18 170,-821.42 170,-792.4 170,-792.4 170,-792.4 170,-619 170,-584.19 163.54,-571.11 182,-541.6 192.33,-525.08 203.62,-529.74 218,-516.6 318.68,-424.6 302.83,-358.89 415,-281.31 431.09,-270.18 450.01,-261.38 468.59,-254.51"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="469.17,-256.9 474.95,-252.24 467.53,-252.28 469.17,-256.9"/>
 </a>
@@ -124,7 +124,7 @@
 <!-- setup&#45;&gt;pi -->
 <g id="edge3" class="edge">
 <title>setup&#45;&gt;pi</title>
-<g id="a_edge3"><a xlink:title="data: links ~/.config/pi (installer/links.py:166)">
+<g id="a_edge3"><a xlink:title="data: links ~/.config/pi (installer/links.py:294)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M126.73,-889.67C69.47,-878.09 0,-851.81 0,-792.4 0,-792.4 0,-792.4 0,-231.05 0,-168.29 194.27,-140.97 305.36,-130.48"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="305.49,-132.93 312.24,-129.85 305.04,-128.05 305.49,-132.93"/>
 </a>
@@ -145,7 +145,7 @@
 <!-- setup&#45;&gt;agent&#45;clis -->
 <g id="edge5" class="edge">
 <title>setup&#45;&gt;agent&#45;clis</title>
-<g id="a_edge5"><a xlink:title="calls: registers Emacs&#39;s MCP server (installer/base.py:414)">
+<g id="a_edge5"><a xlink:title="calls: registers Emacs&#39;s MCP server (installer/base.py:436)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M153.58,-874.27C125.36,-856.03 95,-828.1 95,-792.4 95,-792.4 95,-792.4 95,-231.05 95,-215.87 106.32,-214.37 120,-207.79 162.03,-187.58 449.16,-151.81 595.55,-134.59"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="595.51,-137.06 602.18,-133.81 594.94,-132.19 595.51,-137.06"/>
 </a>
@@ -206,7 +206,7 @@
 <!-- desktop&#45;&gt;terminal -->
 <g id="edge7" class="edge">
 <title>desktop&#45;&gt;terminal</title>
-<g id="a_edge7"><a xlink:title="calls: Super+Return (desktop/hypr/hyprland.lua:186)">
+<g id="a_edge7"><a xlink:title="calls: Super+Return (desktop/hypr/hyprland.lua:189)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M423.43,-648.89C399.31,-598.05 347.06,-489.08 300,-398.58 274.34,-349.23 242.73,-292.6 224.32,-260.01"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="226.49,-258.86 220.91,-253.97 222.22,-261.27 226.49,-258.86"/>
 </a>
@@ -216,7 +216,7 @@
 <!-- desktop&#45;&gt;emacs -->
 <g id="edge8" class="edge">
 <title>desktop&#45;&gt;emacs</title>
-<g id="a_edge8"><a xlink:title="calls: starts the daemon (desktop/hypr/hyprland.lua:49)">
+<g id="a_edge8"><a xlink:title="calls: starts the daemon (desktop/hypr/hyprland.lua:52)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M518.04,-659.73C554.32,-650.77 597.31,-638.86 635,-624.87 657.41,-616.55 681.27,-605.51 701.76,-595.28"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="702.83,-597.49 707.98,-592.15 700.62,-593.11 702.83,-597.49"/>
 </a>
@@ -236,7 +236,7 @@
 <!-- terminal&#45;&gt;pi -->
 <g id="edge15" class="edge">
 <title>terminal&#45;&gt;pi</title>
-<g id="a_edge15"><a xlink:title="calls: pi&#45;local (terminal/zshrc:132)">
+<g id="a_edge15"><a xlink:title="calls: pi&#45;local (terminal/zshrc:136)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M240.15,-211.81C266.65,-195.43 305.09,-171.68 335.12,-153.13"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="336.22,-155.33 340.88,-149.57 333.64,-151.16 336.22,-155.33"/>
 </a>
@@ -451,7 +451,7 @@
 <!-- pi&#45;&gt;emacs&#45;llm -->
 <g id="edge25" class="edge">
 <title>pi&#45;&gt;emacs&#45;llm</title>
-<g id="a_edge25"><a xlink:title="data: memory.org (agents/pi/extensions/local&#45;model.ts:118)">
+<g id="a_edge25"><a xlink:title="data: memory.org (agents/pi/extensions/local&#45;model.ts:124)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M448.11,-131.46C547.23,-142.54 726.41,-167.56 776,-207.79 845.42,-264.11 876.88,-370.61 888.82,-424.14"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="886.42,-424.63 890.29,-430.96 891.21,-423.6 886.42,-424.63"/>
 </a>

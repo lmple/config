@@ -146,7 +146,7 @@
 <!-- emacs&#45;agents/quota&#45;&gt;emacs&#45;agents/agents -->
 <g id="edge20" class="edge">
 <title>emacs&#45;agents/quota&#45;&gt;emacs&#45;agents/agents</title>
-<g id="a_edge20"><a xlink:title="calls: a line under the summary (doom/lisp/agent&#45;quota.el:197)">
+<g id="a_edge20"><a xlink:title="calls: a line under the summary (doom/lisp/agent&#45;quota.el:192)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M467.92,-342.66C514.38,-361.45 572.51,-389.99 615.45,-428.01 654.17,-462.29 684.7,-514.14 702.44,-548.94"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="700.04,-549.61 705.37,-554.77 704.42,-547.42 700.04,-549.61"/>
 </a>
