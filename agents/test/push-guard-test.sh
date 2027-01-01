@@ -47,6 +47,40 @@ asks $'git \\\n  push'
 asks 'gh pr create --fill'
 asks 'gh pr merge 3; echo done'
 asks 'gh -R me/repo pr create'
+# What changes something on GitHub leaves the machine as a push does
+asks 'gh gist create notes.md'
+asks 'gh issue create --title x'
+asks 'gh issue -R me/repo comment 3 --body x'
+asks 'gh pr comment 3 --body x'
+asks 'gh repo create x --public --source . --push'
+asks 'gh secret set NAME'
+asks 'gh workflow run build.yml'
+asks 'gh extension install me/x'
+asks 'cd /x && rtk gh release create v1'
+asks 'gh auth token'
+asks 'gh auth status --show-token'
+asks 'gh config get oauth_token'
+asks 'gh api -X POST repos/me/repo/issues'
+asks 'gh api repos/me/repo/issues -f title=x'
+asks 'gh api --method=patch repos/me/repo'
+asks "gh api repos/me/repo --jq '.[] | .id' -X DELETE"
+asks 'gh api repos/me/repo/issues --input body.json'
+asks "gh api graphql -f query='mutation { x }'"
+asks $'gh api graphql -f query=\'\n  mutation { x }\''
+asks 'gh api graphql -F query=@change.graphql'
+# shellcheck disable=SC2016 # the command as written
+asks 'gh api graphql -f query="$QUERY"'
+passes 'gh pr checkout 3'
+passes 'gh pr diff 3 | head'
+passes 'gh issue list --search "create label"'
+passes 'gh run view 3 --log'
+passes 'gh repo clone me/repo'
+passes 'gh auth status'
+passes 'gh api repos/me/repo/pulls --paginate'
+passes 'gh api -X GET search/issues -f q=x'
+passes "gh api graphql -F n=3 -f query='query(\$n: Int!) { viewer { login } }'"
+passes 'gh --version'
+passes 'git commit -m "gh issue: fix the link"'
 passes 'git stash push'
 passes 'git push-notes'
 passes 'gh pr list --search create'
@@ -114,6 +148,9 @@ codex_leaves 'git push -u origin main'
 codex_leaves 'gh pr create --title "Fix it" --body '"'two
 lines'"
 codex_leaves 'gh pr merge 3 --squash'
+codex_leaves 'gh issue comment 3 --body "Fixed"'
+codex_leaves 'gh api -X POST repos/me/repo/issues -f title=x'
+codex_leaves 'gh api repos/me/repo/issues'
 codex_leaves 'git status'
 codex_leaves 'gh pr view 3'
 codex_leaves "git -c alias.x='!id' x" # stays in Codex's sandbox
@@ -122,6 +159,10 @@ codex_refuses 'git -c a.b=c push'
 codex_refuses 'gh -R me/repo pr create'
 codex_refuses 'gh pr -R me/repo create'
 codex_refuses 'rtk git push'
+codex_refuses 'cd /x && gh issue create'
+codex_refuses 'gh api repos/me/repo/issues -f title=x'
+codex_refuses 'gh api repos/me/repo/issues -X POST'
+codex_refuses 'gh extension install me/x'
 codex_refuses 'cd /x && git push'
 codex_refuses 'git push 2>&1 | tail'
 codex_refuses 'FOO=1 git push'
@@ -129,5 +170,13 @@ codex_refuses 'bash -c "git push"'
 # shellcheck disable=SC2016 # the command as written
 codex_refuses 'git push origin "$(cat branch)"'
 codex_refuses $'git push\ngit status'
+
+# pi: the same questions, but for a git command that runs another
+pi_decision() {
+  jq --null-input --arg c "$1" '{tool_name: "Bash", tool_input: {command: $c}}' |
+    "$HOOK" pi | jq --raw-output '.hookSpecificOutput.permissionDecision // ""'
+}
+if [[ "$(pi_decision 'gh gist create a.md')" == ask ]]; then pass "pi: asks"; else fail "pi: asks"; fi
+if [[ -z "$(pi_decision "git -c alias.x='!id' x")" ]]; then pass "pi: passes"; else fail "pi: passes"; fi
 
 if ((failures == 0)); then echo "all passed"; else exit 1; fi

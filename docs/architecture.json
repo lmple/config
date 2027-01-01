@@ -323,7 +323,7 @@
         {
           "id": "hooks",
           "path": "agents/hooks",
-          "role": "Keep Claude out of secrets, ask before git push; rtk's rewrite"
+          "role": "Keep agents out of secrets, ask before a push or a GitHub change; rtk's rewrite"
         },
         {
           "id": "codex",

@@ -1,9 +1,11 @@
 # Codex asks before anything leaves the machine, as Claude's push-guard does:
-# the sandbox has network, so nothing else stops a push. Codex splits a plain
+# the sandbox has network, so nothing else stops a push, or a gist. Codex splits a plain
 # "zsh -lc 'a && b'" chain and checks each command, the strictest rule
 # winning over the prefixes it saved as allowed. A pattern matches a command's
-# first words, so the hook (agents/hooks/push-guard.sh) refuses a push in any
-# other form, such as `git -C dir push`. A push inside a script isn't seen.
+# first words, so the hook (agents/hooks/push-guard.sh) refuses a push or a
+# change on GitHub in any other form, such as `git -C dir push`. A push inside
+# a script isn't seen. The hook's GH_ASKED holds the same gh commands:
+# installer/tests/test_push_rules.py fails when they differ.
 prefix_rule(
     pattern = ["git", "push"],
     decision = "prompt",
@@ -13,9 +15,168 @@ prefix_rule(
 )
 
 prefix_rule(
-    pattern = ["gh", "pr", ["create", "merge"]],
+    pattern = ["gh", "api", ["-X", "--method"], ["POST", "PUT", "PATCH", "DELETE"]],
     decision = "prompt",
-    justification = "Opening or merging a PR leaves the machine: ask first",
-    match = ["gh pr create --fill", "gh pr merge 3"],
-    not_match = ["gh pr list", "gh pr view 3"],
+    justification = "This API call changes something on GitHub: ask first",
+    match = ["gh api -X POST repos/me/repo/issues -f title=x"],
+    not_match = ["gh api repos/me/repo/issues"],
+)
+
+prefix_rule(
+    pattern = ["gh", "agent-task", "create"],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh agent-task create"],
+    not_match = ["gh agent-task list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "auth", "token"],
+    decision = "prompt",
+    justification = "This shows GitHub's token: ask first",
+    match = ["gh auth token"],
+    not_match = ["gh auth status"],
+)
+
+prefix_rule(
+    pattern = ["gh", "cache", "delete"],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh cache delete"],
+    not_match = ["gh cache list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "discussion", [
+        "comment", "create", "edit",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh discussion comment"],
+    not_match = ["gh discussion list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "gist", [
+        "create", "delete", "edit", "new", "rename",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh gist create"],
+    not_match = ["gh gist list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "issue", [
+        "close", "comment", "create", "delete", "develop", "edit", "lock", "new", "pin",
+        "reopen", "transfer", "unlock", "unpin",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh issue close"],
+    not_match = ["gh issue list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "label", [
+        "clone", "create", "delete", "edit", "new",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh label clone"],
+    not_match = ["gh label list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "pr", [
+        "close", "comment", "create", "edit", "lock", "merge", "new", "ready", "reopen",
+        "revert", "review", "unlock", "update-branch",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh pr close"],
+    not_match = ["gh pr list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "project", [
+        "close", "copy", "create", "delete", "edit", "field-create", "field-delete",
+        "item-add", "item-archive", "item-create", "item-delete", "item-edit", "link",
+        "mark-template", "unlink",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh project close"],
+    not_match = ["gh project list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "release", [
+        "create", "delete", "delete-asset", "edit", "new", "upload",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh release create"],
+    not_match = ["gh release list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "repo", [
+        "archive", "autolink", "create", "delete", "deploy-key", "edit", "fork", "new",
+        "rename", "sync", "unarchive",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh repo archive"],
+    not_match = ["gh repo list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "run", [
+        "cancel", "delete", "rerun",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh run cancel"],
+    not_match = ["gh run list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "secret", [
+        "delete", "set",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh secret delete"],
+    not_match = ["gh secret list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "ssh-key", [
+        "add", "delete",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh ssh-key add"],
+    not_match = ["gh ssh-key list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "variable", [
+        "delete", "set",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh variable delete"],
+    not_match = ["gh variable list"],
+)
+
+prefix_rule(
+    pattern = ["gh", "workflow", [
+        "disable", "enable", "run",
+    ]],
+    decision = "prompt",
+    justification = "This changes something on GitHub: ask first",
+    match = ["gh workflow disable"],
+    not_match = ["gh workflow list"],
 )

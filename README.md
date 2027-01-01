@@ -193,14 +193,15 @@ says which one it waits in: it shows when you go there.
 | `HANDOFF.md`, in a project | the agents' notes on the task in progress, for the next agent; git ignores it |
 | `agents/claude-settings.json` | Claude Code's settings; it writes there too: check `git diff` |
 | `agents/codex/config.toml` | Codex's, merged into `~/.codex/config.toml`: `./bootstrap.py --links` |
-| `agents/codex/rules/push.rules` | Codex asks before `git push`, `gh pr create`, `gh pr merge`; its hook refuses them in any other form |
+| `agents/codex/rules/push.rules` | Codex asks before `git push` and a `gh` command that changes something; its hook refuses them in any other form |
 | `agents/subagents/` | `implementer`, on Sonnet, for small specified tasks |
 | `agents/statusline.sh` | Claude's status line: context used, plan usage |
 
 - Codex runs inline, like Claude Code: its conversation stays in the
   terminal's scrollback, to select and copy.
-- Every `git push`, `gh pr create` and `gh pr merge` asks first. In Claude, so
-  does a `git` command that runs another one (`-c alias.x='!…'`, `rebase --exec`).
+- Every `git push` asks first, and so does every `gh` command that changes
+  something on GitHub (a PR, an issue, a comment, a gist, `gh api -X POST`) or
+  shows its token. In Claude, so does a `git` command that runs another one (`-c alias.x='!…'`, `rebase --exec`).
   `~/org/secrets`, encrypted files, `.env` files and credentials, the agents'
   own logins included, are off limits to every agent; so are pi's saved
   sessions, the logins of `gh`, npm, Docker, Kubernetes and the clouds
