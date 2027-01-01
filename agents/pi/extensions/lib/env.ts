@@ -1,4 +1,4 @@
-// The environment pi's shell commands get, for clean-env.ts. In lib/, with no
+// The environment pi's shell commands get, for ../sandbox/index.ts. In lib/, with no
 // import from pi, so plain node can load it to test it.
 
 // A variable that holds a key, by its name: GH_TOKEN, FOO_API_KEY, DB_PASSWORD.

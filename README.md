@@ -201,7 +201,8 @@ says which one it waits in: it shows when you go there.
   terminal's scrollback, to select and copy.
 - Every `git push` asks first, and so does every `gh` command that changes
   something on GitHub (a PR, an issue, a comment, a gist, `gh api -X POST`) or
-  shows its token. In Claude, so does a `git` command that runs another one (`-c alias.x='!…'`, `rebase --exec`).
+  shows its token. In Claude and pi, so does a `git` command that runs another
+  one (`-c alias.x='!…'`, `rebase --exec`).
   `~/org/secrets`, encrypted files, `.env` files and credentials, the agents'
   own logins included, are off limits to every agent; so are pi's saved
   sessions, the logins of `gh`, npm, Docker, Kubernetes and the clouds
@@ -233,6 +234,12 @@ Claude Code writes JavaScript that makes several tool calls in one step;
 | `/todos` | the model's todo list |
 | `/implement`, `/scout-and-plan`, `/implement-and-review` | workflows over the subagents |
 
+- Shell commands run in a sandbox with Claude's rules, except `git`, `gh` and
+  `agent-helper`. pi asks before a command reaches a site that isn't on the
+  list, runs outside the sandbox, or a file outside the project is edited. A
+  machine's own sites: [`~/.pi/agent/sandbox.json`](docs/setup.org#work-logins).
+- "The sandbox can't start": run the `npm ci` line it shows, or
+  `pi --no-sandbox` to do without.
 - On the local model, picked with `pi-local` or `/model`: file tools only,
   every edit asked first, no shell, web or MCP.
 - A session the local model has worked in stays on this machine: a cloud model

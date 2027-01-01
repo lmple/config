@@ -171,12 +171,4 @@ codex_refuses 'bash -c "git push"'
 codex_refuses 'git push origin "$(cat branch)"'
 codex_refuses $'git push\ngit status'
 
-# pi: the same questions, but for a git command that runs another
-pi_decision() {
-  jq --null-input --arg c "$1" '{tool_name: "Bash", tool_input: {command: $c}}' |
-    "$HOOK" pi | jq --raw-output '.hookSpecificOutput.permissionDecision // ""'
-}
-if [[ "$(pi_decision 'gh gist create a.md')" == ask ]]; then pass "pi: asks"; else fail "pi: asks"; fi
-if [[ -z "$(pi_decision "git -c alias.x='!id' x")" ]]; then pass "pi: passes"; else fail "pi: passes"; fi
-
 if ((failures == 0)); then echo "all passed"; else exit 1; fi

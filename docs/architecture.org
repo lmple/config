@@ -384,9 +384,19 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 pi's own setup, on a cloud model or the local one.
 
 - Every pi loads the extensions: the secrets guard, a confirmation before
-  risky shell commands, and before what Claude's push-guard asks about, a shell
-  without the environment's keys (=extensions/clean-env.ts=), and status reports in OSC 7501, so the agents list
-  sees pi as it sees Claude ([[file:../agents/pi/extensions/status.ts::36][status.ts:36]]).
+  risky shell commands, and before what Claude's push-guard asks about, the
+  sandbox, and status reports in OSC 7501, so the agents list sees pi as it
+  sees Claude ([[file:../agents/pi/extensions/status.ts::36][status.ts:36]]).
+- pi has no sandbox of its own, so =extensions/sandbox/= replaces its shell tool
+  with one that runs commands through =@anthropic-ai/sandbox-runtime=
+  (bubblewrap, and a proxy that lets the listed sites through), without the
+  environment's keys. The rules are read from =claude-settings.json=, so both
+  agents share one list (=extensions/lib/sandbox.ts=). It fails closed: with no
+  package or no bubblewrap, no command runs. pi's file tools don't go through
+  the shell, so =edit= and =write= ask outside the project, and for git's own
+  files. *Pitfall*: patterns such as =.env= files cover the project only, since
+  the sandbox would walk the whole disk for them before each command; elsewhere
+  the secrets guard stands alone.
 - Plan mode, and a read-only helper, run a shell line only when every command
   on it is on the allowlist, with no option that writes a file or runs
   another program (=extensions/plan-mode/readonly.ts=). What it can't follow,

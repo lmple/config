@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -261,6 +262,18 @@ def test_wsl_without_windows(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("system", [ARCH, UBUNTU, DEBIAN], ids=lambda s: s.distro)
 def test_claude_s_sandbox_has_its_programs(system: System, tmp_path: Path) -> None:
-    """Without them Claude Code runs its commands outside the sandbox."""
+    """Without them Claude Code doesn't start, and pi runs no command."""
     plan = text(base.plan(system, machine(tmp_path)))
     assert "bubblewrap socat" in plan
+
+
+def test_pi_s_sandbox_is_installed_from_its_lockfile(tmp_path: Path) -> None:
+    """Exactly the versions reviewed, and none of their install scripts."""
+    folder = REPO / "agents/pi/extensions/sandbox"
+    plan = text(base.plan(ARCH, machine(tmp_path)))
+    assert f"npm ci --ignore-scripts --prefix {folder}" in plan
+    wanted = json.loads((folder / "package.json").read_text())["dependencies"]
+    lock = json.loads((folder / "package-lock.json").read_text())["packages"]
+    for name, version in wanted.items():
+        assert lock[f"node_modules/{name}"]["version"] == version
+    assert all("integrity" in p for path, p in lock.items() if path)

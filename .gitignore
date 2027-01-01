@@ -8,6 +8,7 @@ doom/extra_packages.el
 desktop/hypr/extra_config.lua
 doom/custom.el
 __pycache__/
+node_modules/
 # Written by theme/build.py from this machine's active palette (README, "Theme")
 theme/theme.local
 terminal/ghostty/theme

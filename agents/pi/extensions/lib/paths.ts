@@ -4,7 +4,7 @@
 // plain node can load it to test it.
 
 import { realpathSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -92,4 +92,15 @@ export function pathBlock(tool: string, input: Record<string, unknown>, cwd: str
     }
   }
   return undefined;
+}
+
+// What to ask before edit or write touches INPUT's path, or undefined when it
+// is where the sandbox lets a command write: the project and /tmp. git's own
+// files ask too: a hook or a setting there runs commands, outside the sandbox.
+export function writeQuestion(tool: string, input: Record<string, unknown>, cwd: string): string | undefined {
+  if (tool !== "edit" && tool !== "write") return undefined;
+  const path = fileToolPath(input, cwd);
+  if (path.split(sep).includes(".git")) return `Let pi change ${path}, one of git's own files?`;
+  if ([cwd, "/tmp", tmpdir()].some((dir) => within(path, truename(dir)))) return undefined;
+  return `Let pi change ${path}, outside the project?`;
 }

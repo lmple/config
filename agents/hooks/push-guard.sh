@@ -15,8 +15,8 @@
 # leaves asking to Codex's own rules, which match a command by its first words
 # only, and refuses a push or a GitHub change in any form they wouldn't see.
 #
-# pi calls it as `push-guard.sh pi` (agents/pi/extensions/confirm-bash.ts):
-# without a sandbox there, a git command that runs another is like any other.
+# pi asks what Claude Code would (agents/pi/extensions/confirm-bash.ts): its git
+# runs outside its sandbox as well.
 #
 # It still reads text, so a push hidden behind a script gets through, and so
 # does a command named in the config of a repository git is sent to with -C:
@@ -156,15 +156,14 @@ ask() {
   }}'
 }
 
-readonly AGENT=${1:-claude}
-if [[ "$AGENT" == codex ]]; then
+if [[ "${1:-}" == codex ]]; then
   if leaves_p "$command" && ! bare_p "$command"; then
     # shellcheck disable=SC2016 # code marks, not substitutions
     refuse 'the user approves every push and every change on GitHub, and is asked only for a plain one: run `git push`, `gh pr create`, `gh issue comment`... as a command of its own, from the repository, with no option before the subcommand, no variable and no redirection, and an API call as `gh api -X METHOD ...`, the method first. If that is refused too, leave it to the user. If this only mentions one, write the text to a file first.'
   fi
 elif leaves_p "$command"; then
   ask "every git push, and every gh command that changes something on GitHub or shows its token, needs your approval"
-elif [[ "$AGENT" == claude ]] && git_runs_p "$command"; then
+elif git_runs_p "$command"; then
   ask "this git command has git run another one, outside the sandbox"
 fi
 exit 0

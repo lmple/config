@@ -69,8 +69,8 @@ def _arch(probe: Probe) -> list[Action]:
         # fuzzy search in Emacs; jq reads JSON for agent-helper and the
         # agents' hooks
         _pacman("zsh", "starship", "pyenv", "direnv", "fzf", "ripgrep", "fd", "jq"),
-        # The sandbox Claude Code runs its shell commands in; without them it
-        # runs them outside
+        # The sandbox Claude Code and pi run their shell commands in; without
+        # them Claude Code doesn't start, and pi runs none
         _pacman("bubblewrap", "socat"),
         # Terminal: Ghostty and Doom use JetBrainsMono Nerd Font, as Waybar,
         # mako and hyprlock do (--hyprland); tmux, by hand, for a session that
@@ -171,8 +171,8 @@ def _apt_packages(distro: str, probe: Probe) -> list[Action]:
         _apt("zsh", "starship", "pyenv", "direnv", "fzf", "ripgrep", "fd-find", "jq"),
         Cmd(("mkdir", "-p", str(probe.home / ".local/bin"))),
         Sh('ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"'),
-        # The sandbox Claude Code runs its shell commands in; without them it
-        # runs them outside
+        # The sandbox Claude Code and pi run their shell commands in; without
+        # them Claude Code doesn't start, and pi runs none
         _apt("bubblewrap", "socat"),
         # Terminal: Ghostty isn't in Debian's or Ubuntu's archive, so it's
         # left to you. It and Doom use JetBrainsMono Nerd Font, which is not
@@ -416,6 +416,20 @@ def _agents(probe: Probe) -> list[Action]:
         # third-party code that runs inside pi, reviewed at this version.
         # Bump the version only after reading what changed.
         _with_nvm(probe, f"{shlex.quote(pi)} install npm:pi-web-access@0.48.0"),
+        # The sandbox of pi's shell commands, pinned by its lockfile; pi runs
+        # no command without it
+        _with_nvm(
+            probe,
+            shlex.join(
+                (
+                    "npm",
+                    "ci",
+                    "--ignore-scripts",
+                    "--prefix",
+                    str(probe.repo / "agents/pi/extensions/sandbox"),
+                )
+            ),
+        ),
         _with_nvm(
             probe,
             shlex.join(

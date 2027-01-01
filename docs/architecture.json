@@ -375,7 +375,7 @@
         {
           "id": "extensions",
           "path": "agents/pi/extensions",
-          "role": "Guards, status reports, plan mode, todos, subagents"
+          "role": "Guards, the sandbox, status reports, plan mode, todos, subagents"
         },
         {
           "id": "subagents",
@@ -815,7 +815,7 @@
       "from": "setup/base",
       "to": "desktop/firefox",
       "kind": "data",
-      "evidence": "installer/base.py:565",
+      "evidence": "installer/base.py:578",
       "label": "policies in /etc"
     },
     {

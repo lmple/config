@@ -2,9 +2,10 @@
 // to undo or reaches credentials, the way Claude Code's auto mode stops for
 // them. Adapted from pi's examples/extensions/permission-gate.ts, with more
 // patterns. Pushes and changes on GitHub are agents/hooks/push-guard.sh's to
-// find, so one script decides for every agent. The local model has no bash (local-model.ts), so this is for a cloud one.
-// With no terminal to ask in (print mode, a subagent), the command is
-// refused. It goes by what a command says: a guard rail, not a sandbox.
+// find, so one script decides for every agent. The local model has no bash
+// (local-model.ts), so this is for a cloud one. With no terminal to ask in
+// (print mode, a subagent), the command is refused. It goes by what a command says: the sandbox (sandbox/index.ts) is
+// what holds, and this is for what it lets through, or what runs outside it.
 // Only type imports from pi, so plain node can load this file to test it.
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -48,13 +49,13 @@ export const DONT_WORK_AROUND =
 // pays for starting it.
 export function leaving(command: string, guard: string = PUSH_GUARD): string | undefined {
   if (!/git|gh/.test(command)) return undefined;
-  const run = spawnSync(guard, ["pi"], {
+  const run = spawnSync(guard, [], {
     input: JSON.stringify({ tool_name: "Bash", tool_input: { command } }),
     encoding: "utf8",
     timeout: 10_000,
   });
   if (run.status !== 0) return `couldn't be checked by push-guard (${run.error?.message ?? `exit ${run.status}`})`;
-  return run.stdout.trim() === "" ? undefined : "pushes, changes something on GitHub or shows its token";
+  return run.stdout.trim() === "" ? undefined : "pushes, changes something on GitHub, shows its token or has git run another command";
 }
 
 // Why COMMAND needs the user's approval, or undefined if it doesn't

@@ -10,6 +10,8 @@ import { test } from "node:test";
 import localModel, { LOCAL_PROVIDER, decide as guard, notesHint, memoryHint, usedLocal } from "../extensions/local-model.ts";
 import { leaving, risk } from "../extensions/confirm-bash.ts";
 import { withoutSecrets } from "../extensions/lib/env.ts";
+import { writeQuestion } from "../extensions/lib/paths.ts";
+import { machineDomains, readSettings, runsOutside, sandboxConfig } from "../extensions/lib/sandbox.ts";
 import { HOOK, asClaudeCalls, decide as secrets, hookBlock } from "../extensions/secrets.ts";
 import { promptKind, sequence } from "../extensions/status.ts";
 
@@ -106,11 +108,12 @@ test("confirm-bash: asks before what is hard to undo or reaches credentials", ()
     "gh gist create a.md", "gh api -X POST repos/o/r/issues", "gh auth token", "cat ~/.config/gh/hosts.yml", "cat ~/.npmrc", "cat ~/.kube/config",
     "cat /mnt/c/Users/me/x", "ls /mnt/c", "/mnt/c/Windows/System32/cmd.exe /c dir", "ps eww", "ps -ww e", "ps auxe",
     "cat /proc/1234/environ", "dd if=/dev/zero of=disk.img", "npm publish", "systemctl --user stop llama-server@home",
+    "git -c alias.x='!id' x", // git runs outside the sandbox
   ]) {
     assert.ok(risk(command), command);
   }
   for (const command of ["ls -la", "git status", "rm file.txt", "git stash push", "gh pr list --search create", "npm test", "grep -r foo .",
-    "gh pr view 3", "gh api repos/o/r/issues", "ls ~/.config/ghostty", "ls /mnt/cache", "ps aux", "ps -ef", "ps -o pid,etime -C emacs", "git -c alias.x='!id' x"]) {
+    "gh pr view 3", "gh api repos/o/r/issues", "ls ~/.config/ghostty", "ls /mnt/cache", "ps aux", "ps -ef", "ps -o pid,etime -C emacs"]) {
     assert.equal(risk(command), undefined, command);
   }
 });
@@ -377,11 +380,176 @@ async function registeredTool(extension: string) {
   }
 }
 
-test("clean env: pi's own bash tool, its environment without the keys", async () => {
-  const tool = await registeredTool("../extensions/clean-env.ts");
-  assert.equal(tool.name, "bash");
-  const spawn = { command: "env", cwd: "/x", env: { PATH: "/bin", GH_TOKEN: "x" } };
-  assert.deepEqual(tool.options.spawnHook(spawn), { ...spawn, env: { PATH: "/bin" } });
+const SETTINGS = new URL("../../claude-settings.json", import.meta.url).pathname;
+
+test("sandbox: Claude's rules, in the runtime's form", () => {
+  const settings = readSettings(SETTINGS);
+  const { network, filesystem } = sandboxConfig(settings, "/p", ["npm.example.com"], ["/locked"]);
+  for (const path of ["~/org/secrets", "~/.ssh", "~/.npmrc", "~/.config/gh", "/mnt/c", `/p/**/*${ENC}`, "/p/**/.env"]) {
+    assert.ok(filesystem.denyRead.includes(path), path);
+  }
+  assert.equal(filesystem.denyRead.length, settings.permissions.deny.filter((rule) => rule.startsWith("Read(")).length);
+  assert.ok(network.allowedDomains.includes("registry.npmjs.org") && network.allowedDomains.includes("npm.example.com"));
+  assert.ok(filesystem.allowWrite.includes("/p") && !filesystem.allowWrite.includes("~"));
+  assert.ok(filesystem.denyWrite.includes("~/.pi/agent/extensions") && filesystem.denyWrite.includes("/locked"));
+  const odd = { ...settings, permissions: { deny: ["Read(relative/**)"] } };
+  assert.throws(() => sandboxConfig(odd, "/p", [], []), /can't read the rule/);
+});
+
+test("sandbox: only git, gh and agent-helper alone run outside it", () => {
+  const excluded = readSettings(SETTINGS).sandbox.excludedCommands;
+  for (const command of ["git status", "git commit -m 'a; b'", 'gh pr list --search "x y"', "agent-helper start pi 'look'"]) {
+    assert.ok(runsOutside(command, excluded), command);
+  }
+  for (const command of [
+    "ls", "gitk", "git status; id", "git log | sh", "git log && id", "git status\nid", "git show > x", "git show $(id)",
+    'git log "$(id)"', "git log `id`", "git log $HOME", "cd /x && git status", "X=1 git status", "git log & id", "git log \\; id",
+  ]) {
+    assert.ok(!runsOutside(command, excluded), command);
+  }
+});
+
+test("sandbox: this machine's own sites", async () => {
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const file = `${mkdtempSync(`${tmpdir()}/pi-test-`)}/sandbox.json`;
+  assert.deepEqual(machineDomains(file), []);
+  writeFileSync(file, '{"allowedDomains": ["npm.example.com"]}');
+  assert.deepEqual(machineDomains(file), ["npm.example.com"]);
+  writeFileSync(file, '{"allowedDomains": "npm.example.com"}');
+  assert.throws(() => machineDomains(file), /must be a list/);
+});
+
+test("sandbox: edit and write ask where a command couldn't write", () => {
+  for (const tool of ["edit", "write"]) {
+    for (const path of ["a.txt", "sub/new/b.txt", "/tmp/x"]) assert.equal(writeQuestion(tool, { path }, cwd), undefined, path);
+    for (const path of ["../other/a.txt", "~/new.txt", "/etc/hosts", "~/sources/config-other/a"]) {
+      assert.match(writeQuestion(tool, { path }, cwd) ?? "", /outside the project/, path);
+    }
+    for (const path of [".git/config", "sub/.git/hooks/pre-commit"]) assert.match(writeQuestion(tool, { path }, cwd) ?? "", /git's own/, path);
+  }
+  assert.equal(writeQuestion("read", { path: "/etc/hosts" }, cwd), undefined);
+});
+
+// The sandbox extension with pi and the runtime stubbed: RUN runs a command,
+// ASKED is what it asked you, ANSWER what you say
+let loads = 0;
+async function loadSandbox({ hasUI = true, flag = false, installed = true } = {}) {
+  const stub = new URL("./pi-stub.ts", import.meta.url).href;
+  const { sandbox } = await import(stub);
+  Object.assign(sandbox, { errors: [], warnings: [], stopped: "", starts: 0, config: undefined, ask: undefined });
+  const hooks = registerHooks({
+    resolve: (name, context, next) => {
+      if (name === "@anthropic-ai/sandbox-runtime" && !installed) throw new Error("Cannot find package");
+      const stubbed = name === "typebox" || name.startsWith("@earendil-works/") || name.startsWith("@anthropic-ai/");
+      return stubbed ? { url: stub, shortCircuit: true } : next(name, context);
+    },
+  });
+  const { default: load } = await import(`../extensions/sandbox/index.ts?${++loads}`);
+  const on: Record<string, (event: unknown, ctx: unknown) => Promise<any>> = {};
+  let tool: any; // any: pi's types aren't here
+  load({
+    on: (name: string, handler: (typeof on)[string]) => (on[name] = handler),
+    registerFlag: () => {},
+    getFlag: () => flag,
+    registerTool: (registered: unknown) => (tool = registered),
+  });
+  const state = { answer: false, asked: [] as string[], provider: "github-copilot" };
+  const confirm = async (title: string) => (state.asked.push(title), state.answer);
+  const ctx = { cwd, hasUI, get model() { return { provider: state.provider }; }, ui: { confirm, setStatus: () => {}, notify: () => {} } };
+  await on.session_start({}, ctx);
+  const run = (command: string, params = {}) => tool.execute("1", { command, ...params }, undefined, undefined, ctx);
+  return { sandbox, on, ctx, state, run, tool, done: () => hooks.deregister() };
+}
+
+test("sandbox: commands run inside, without the keys, and say what was stopped", async () => {
+  const pi = await loadSandbox();
+  process.env.PI_TEST_TOKEN = "x";
+  try {
+    assert.equal(pi.tool.name, "bash");
+    pi.sandbox.stopped = "deny example.com";
+    const [first, second] = [await pi.run("env"), await pi.run("env")];
+    assert.deepEqual([first.ran, first.said, second.ran], ["inside", "deny example.com", "inside"]);
+    assert.equal(pi.sandbox.starts, 1);
+    assert.ok(pi.sandbox.config.filesystem.denyWrite.some((path: string) => path.endsWith("agents/claude-settings.json")));
+    const outside = await pi.run("git status");
+    assert.equal(outside.ran, "outside");
+    for (const { env } of [first, outside]) assert.ok(env.PATH && !("PI_TEST_TOKEN" in env));
+  } finally {
+    delete process.env.PI_TEST_TOKEN;
+    pi.done();
+  }
+});
+
+test("sandbox: no command runs when it can't start, and it tries again", async () => {
+  const missing = await loadSandbox({ installed: false });
+  await assert.rejects(missing.run("ls"), /npm ci --ignore-scripts --prefix .*sandbox/);
+  missing.done();
+  const pi = await loadSandbox();
+  for (const problem of [{ errors: ["bwrap not installed"] }, { warnings: ["seccomp not available"] }]) {
+    Object.assign(pi.sandbox, { errors: [], warnings: [] }, problem);
+    await assert.rejects(pi.run("ls"), /no command runs: .*not/);
+  }
+  assert.equal(pi.sandbox.starts, 0);
+  Object.assign(pi.sandbox, { errors: [], warnings: [] });
+  assert.equal((await pi.run("ls")).ran, "inside");
+  pi.done();
+});
+
+test("sandbox: --no-sandbox, yours to give", async () => {
+  const pi = await loadSandbox({ flag: true });
+  assert.equal((await pi.run("ls")).ran, "outside");
+  assert.equal(pi.sandbox.starts, 0);
+  pi.done();
+});
+
+test("sandbox: another site asks once, a no until your next message", async () => {
+  const pi = await loadSandbox();
+  await pi.run("ls");
+  const reach = (port = 443) => pi.sandbox.ask({ host: "example.com", port });
+  assert.deepEqual(await Promise.all([reach(), reach()]), [false, false]);
+  assert.equal(pi.state.asked.length, 1);
+  await pi.on.before_agent_start({}, pi.ctx);
+  pi.state.answer = true;
+  assert.equal(await reach(), true);
+  await pi.on.before_agent_start({}, pi.ctx);
+  pi.state.answer = false;
+  assert.equal(await reach(), true); // a yes holds
+  assert.equal(await reach(8080), false); // for that port only
+  assert.equal(pi.state.asked.length, 3);
+  pi.done();
+});
+
+test("sandbox: outside it only if you say so", async () => {
+  const pi = await loadSandbox();
+  await assert.rejects(pi.run("make", { unsandboxed: true }), /didn't let/);
+  pi.state.answer = true;
+  assert.equal((await pi.run("make", { unsandboxed: true })).ran, "outside");
+  assert.equal(pi.state.asked.length, 2);
+  pi.done();
+});
+
+test("sandbox: a file tool outside the project asks, but for the local model, asked already", async () => {
+  const pi = await loadSandbox();
+  const write = { toolName: "write", input: { path: "/etc/hosts" } };
+  assert.equal((await pi.on.tool_call(write, pi.ctx)).block, true);
+  pi.state.answer = true;
+  assert.equal(await pi.on.tool_call(write, pi.ctx), undefined);
+  pi.state.provider = LOCAL_PROVIDER;
+  assert.equal(await pi.on.tool_call(write, pi.ctx), undefined);
+  assert.equal(pi.state.asked.length, 2);
+  pi.done();
+});
+
+test("sandbox: with nobody to ask, the answer is no", async () => {
+  const pi = await loadSandbox({ hasUI: false });
+  pi.state.answer = true;
+  await pi.run("ls");
+  assert.equal(await pi.sandbox.ask({ host: "example.com", port: 443 }), false);
+  await assert.rejects(pi.run("make", { unsandboxed: true }), /didn't let/);
+  assert.equal((await pi.on.tool_call({ toolName: "edit", input: { path: "/etc/hosts" } }, pi.ctx)).block, true);
+  assert.equal(pi.state.asked.length, 0);
+  pi.done();
 });
 
 test("subagent: an untrusted project's agents need your approval, whatever the model passes", async () => {

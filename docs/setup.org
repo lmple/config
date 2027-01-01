@@ -48,15 +48,20 @@ What you run once per machine, or rarely. The [[file:../README.md][README]] has 
   =PASSWORD= in it). Claude Code only takes whole names: add yours to
   =sandbox.credentials.envVars= in =agents/claude-settings.json= if it isn't
   there. =git= and =gh= run outside Claude's sandbox and still get them.
-- =~/.npmrc= can't be read by Claude's and Codex's commands, and npm then uses
+- =~/.npmrc= can't be read by the agents' commands, and npm then uses
   the public registry without a word. With a company registry, put its
   =registry== line, without the token, in the project's =.npmrc=, and run
   =npm install= yourself when a package needs the login.
+- pi's commands reach the sites in =agents/claude-settings.json=. Add this
+  machine's, such as the company registry, in =~/.pi/agent/sandbox.json=, which
+  stays out of the repo: ={"allowedDomains": ["npm.example.com"]}=.
+- On a machine set up before pi had its sandbox, once:
+  =npm ci --ignore-scripts --prefix agents/pi/extensions/sandbox=.
 - =~/.config/gh= stays readable for Codex, whose git and gh need it.
 - Maven's =~/.m2/settings.xml= isn't protected: builds need it. Keep an
   encrypted password there, not a plain one.
-- Claude Code stops with "sandbox required but unavailable" when bubblewrap
-  can't start. On Ubuntu that can be AppArmor:
+- Claude Code stops with "sandbox required but unavailable", and pi runs no
+  command, when bubblewrap can't start. On Ubuntu that can be AppArmor:
   [[https://code.claude.com/docs/en/sandbox-troubleshooting#apparmor-restriction-stops-bubblewrap][the fix]].
 
 * pi on a cloud model
