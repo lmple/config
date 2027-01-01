@@ -17,8 +17,8 @@
 # directory can't be read (paru's build folders under ~). Encrypted files
 # and .env files are left to the hook, as they are to Claude's. gh's login
 # (~/.config/gh) is the one path Claude is denied and Codex isn't: its git and
-# gh run in the sandbox and need it, where there is no keyring (WSL). /mnt/c is
-# Windows' drive under WSL, its programs included: they'd run outside the sandbox.
+# gh run in the sandbox and need it, where there is no keyring (WSL). WSL has one
+# more: agents/codex/wsl.toml.
 default_permissions = "agents"
 
 # A project's instructions in CLAUDE.md too, as Claude Code and pi read them,
@@ -76,7 +76,6 @@ enabled = true
 "~/.cargo/credentials.toml" = "deny"
 "~/.azure" = "deny"
 "~/.config/gcloud" = "deny"
-"/mnt/c" = "deny"
 # Godot's editor settings, its data and its shader cache: without them it
 # only runs with XDG_DATA_HOME moved to /tmp
 "~/.config/godot" = "write"
@@ -132,7 +131,6 @@ extends = ":read-only"
 "~/.cargo/credentials.toml" = "deny"
 "~/.azure" = "deny"
 "~/.config/gcloud" = "deny"
-"/mnt/c" = "deny"
 
 # Inline, as Claude Code runs: on the alternate screen Codex also tracks the
 # mouse, so a terminal in Emacs (ghostel) has no scrollback to select from

@@ -17,6 +17,7 @@ from installer.links import (
     Link,
     LinkError,
     MergeJson,
+    MergeToml,
     Note,
     PrivateDirs,
     Run,
@@ -82,6 +83,16 @@ def test_a_mac_without_emacs_client_app_is_told(tmp_path: Path) -> None:
     (tmp_path / "Applications/Emacs Client.app").mkdir(parents=True)
     assert not told(links.plan(MAC, probe(tmp_path)))
     assert not told(links.plan(ARCH, probe(tmp_path)))
+
+
+def test_codex_is_kept_off_windows_drive_under_wsl_only(tmp_path: Path) -> None:
+    def merged(system: System) -> list[str]:
+        actions = links.plan(system, probe(tmp_path))
+        return [a.src for a in actions if isinstance(a, MergeToml)]
+
+    assert merged(ARCH) == ["agents/codex/config.toml"]
+    wsl = System("ubuntu", True)
+    assert merged(wsl) == ["agents/codex/config.toml", "agents/codex/wsl.toml"]
 
 
 def test_xdg_mime_once_it_is_installed(tmp_path: Path) -> None:

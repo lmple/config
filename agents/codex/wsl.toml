@@ -1,0 +1,9 @@
+# Merged into ~/.codex/config.toml after config.toml, under WSL only: Windows'
+# drive, its programs included, which would run outside the sandbox. Elsewhere
+# there is no /mnt/c, and the sandbox can't put a deny on a folder it would have
+# to make there: every command you let run outside the sandbox failed.
+[permissions.agents.filesystem]
+"/mnt/c" = "deny"
+
+[permissions.agents-read-only.filesystem]
+"/mnt/c" = "deny"

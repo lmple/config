@@ -350,6 +350,11 @@ def plan(system: System, probe: Probe) -> list[Action]:
         Link("agents/hooks/codex-status.sh", codex / "hooks/codex-status.sh"),
         Link("agents/codex/read-only.config.toml", codex / "read-only.config.toml"),
         MergeToml("agents/codex/config.toml", codex / "config.toml", str(home)),
+        *(
+            [MergeToml("agents/codex/wsl.toml", codex / "config.toml", str(home))]
+            if system.wsl
+            else []
+        ),
         # Codex's sandbox guards ~/.aws itself when it runs in ~; its deny
         # rule on a missing one asks for a file in the same place, and the
         # sandbox won't start. An empty folder keeps both happy.

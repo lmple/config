@@ -80,12 +80,16 @@ def shared_paths() -> set[str]:
 
 @pytest.mark.parametrize("profile", ["agents", "agents-read-only"])
 def test_codex_denies_the_same_paths(profile: str) -> None:
-    """All but gh's login."""
-    config = tomllib.loads((AGENTS / "codex" / "config.toml").read_text())
-    filesystem = config["permissions"][profile]["filesystem"]
-    assert {k for k, v in filesystem.items() if v == "deny"} == claude_paths() - {
-        GH_LOGIN
-    }
+    """All but gh's login; Windows' drive under WSL only, since where it
+    doesn't exist no command could be approved to run outside the sandbox."""
+
+    def denied(name: str) -> set[str]:
+        config = tomllib.loads((AGENTS / "codex" / name).read_text())
+        filesystem = config["permissions"][profile]["filesystem"]
+        return {k for k, v in filesystem.items() if v == "deny"}
+
+    assert denied("config.toml") == claude_paths() - {GH_LOGIN, WINDOWS}
+    assert denied("wsl.toml") == {WINDOWS}
 
 
 def test_pi_denies_the_same_paths() -> None:

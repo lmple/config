@@ -350,7 +350,9 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
   credential paths Claude's Read rules do, and a test keeps every agent's list
   the same, but for gh's login, which its git needs
   ([[file:../installer/tests/test_protected_paths.py::1][test_protected_paths.py]]); paths only, because a pattern makes Codex scan the workspace at
-  start and fail on any unreadable directory. The patterns (encrypted files,
+  start and fail on any unreadable directory. =codex/wsl.toml= adds Windows' drive
+  under WSL only: where that folder doesn't exist, no approved command could
+  run outside the sandbox. The patterns (encrypted files,
   =.env=) are left to the secrets hook, which also reads Codex's patches
   ([[file:../agents/codex/hooks.json::9][hooks.json:9]]). *Pitfall*: Codex runs a hook only once you trust it,
   and asks again whenever it changes.
