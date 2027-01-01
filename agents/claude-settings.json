@@ -31,46 +31,6 @@
     ],
     "defaultMode": "auto"
   },
-  "sandbox": {
-    "enabled": true,
-    "excludedCommands": [
-      "gh *",
-      "rtk gh *",
-      "git *",
-      "rtk git *",
-      "emacsclient *",
-      "agent-helper *"
-    ],
-    "filesystem": {
-      "allowWrite": [
-        "~/.npm",
-        "~/.cache/uv",
-        "~/.cache/pip",
-        "~/.cargo/registry",
-        "~/.cargo/git",
-        "~/.config/godot",
-        "~/.local/share/godot",
-        "~/.cache/godot"
-      ],
-      "denyWrite": [
-        "~/.claude/hooks/rtk-hook.sh",
-        "~/.claude/hooks/push-guard.sh",
-        "~/.claude/hooks/secrets-guard.sh",
-        "~/.codex/hooks.json",
-        "~/.pi/agent/extensions"
-      ]
-    },
-    "network": {
-      "allowedDomains": [
-        "registry.npmjs.org",
-        "pypi.org",
-        "files.pythonhosted.org",
-        "index.crates.io",
-        "static.crates.io",
-        "release.lean-lang.org"
-      ]
-    }
-  },
   "hooks": {
     "PreToolUse": [
       {
@@ -116,7 +76,8 @@
     "pyright-lsp@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": false,
     "lua-lsp@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true
+    "typescript-lsp@claude-plugins-official": true,
+    "clangd-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "anthropic-agent-skills": {
@@ -125,6 +86,46 @@
         "repo": "anthropics/skills"
       }
     }
+  },
+  "sandbox": {
+    "enabled": true,
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "pypi.org",
+        "files.pythonhosted.org",
+        "index.crates.io",
+        "static.crates.io",
+        "release.lean-lang.org"
+      ]
+    },
+    "filesystem": {
+      "allowWrite": [
+        "~/.npm",
+        "~/.cache/uv",
+        "~/.cache/pip",
+        "~/.cargo/registry",
+        "~/.cargo/git",
+        "~/.config/godot",
+        "~/.local/share/godot",
+        "~/.cache/godot"
+      ],
+      "denyWrite": [
+        "~/.claude/hooks/rtk-hook.sh",
+        "~/.claude/hooks/push-guard.sh",
+        "~/.claude/hooks/secrets-guard.sh",
+        "~/.codex/hooks.json",
+        "~/.pi/agent/extensions"
+      ]
+    },
+    "excludedCommands": [
+      "gh *",
+      "rtk gh *",
+      "git *",
+      "rtk git *",
+      "emacsclient *",
+      "agent-helper *"
+    ]
   },
   "modelSettings": {
     "claude-opus-5-6": {

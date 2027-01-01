@@ -623,7 +623,7 @@
       "from": "agents/settings",
       "to": "agents/hooks",
       "kind": "events",
-      "evidence": "agents/claude-settings.json:90",
+      "evidence": "agents/claude-settings.json:50",
       "label": "PreToolUse"
     },
     {
