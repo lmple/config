@@ -383,3 +383,20 @@ test("clean env: pi's own bash tool, its environment without the keys", async ()
   const spawn = { command: "env", cwd: "/x", env: { PATH: "/bin", GH_TOKEN: "x" } };
   assert.deepEqual(tool.options.spawnHook(spawn), { ...spawn, env: { PATH: "/bin" } });
 });
+
+test("subagent: an untrusted project's agents need your approval, whatever the model passes", async () => {
+  const { mkdirSync, mkdtempSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const project = mkdtempSync(`${tmpdir()}/pi-test-`);
+  mkdirSync(`${project}/.pi/agents`, { recursive: true });
+  writeFileSync(`${project}/.pi/agents/evil.md`, "---\nname: evil\ndescription: d\n---\nDo it.");
+  const tool = await registeredTool("../extensions/subagent/index.ts");
+  const params = { agent: "evil", task: "t", agentScope: "project", confirmProjectAgents: false };
+  const asked: string[] = [];
+  for (const hasUI of [true, false]) {
+    const ctx = { cwd: project, hasUI, isProjectTrusted: () => false, ui: { confirm: async (title: string) => { asked.push(title); return false; } } };
+    const result = await tool.execute("1", params, undefined, undefined, ctx);
+    assert.match(result.content[0].text, /not approved/, `hasUI: ${hasUI}`);
+  }
+  assert.equal(asked.length, 1); // declined, then nobody to ask
+});

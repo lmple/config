@@ -1,5 +1,7 @@
 // Copied from pi 1.8.0's examples/extensions/subagent/index.ts (MIT, github.com/earendil-works/pi).
-// Unchanged. Agents are in agents/pi/agents (~/.pi/agent/agents), workflows in agents/pi/prompts.
+// Changed: in a project pi doesn't trust yet, its agents need your approval. The model can't
+// turn that off with a parameter any more, and they are refused where there is nobody to ask.
+// Agents are in agents/pi/agents (~/.pi/agent/agents), workflows in agents/pi/prompts.
 
 /**
  * Subagent Tool - Delegate tasks to specialized agents
@@ -603,9 +605,6 @@ const SubagentParams = Type.Object({
 	tasks: Type.Optional(Type.Array(TaskItem, { description: "Array of {agent, task} for parallel execution" })),
 	chain: Type.Optional(Type.Array(ChainItem, { description: "Array of {agent, task} for sequential execution" })),
 	agentScope: Type.Optional(AgentScopeSchema),
-	confirmProjectAgents: Type.Optional(
-		Type.Boolean({ description: "Prompt before running project-local agents. Default: true.", default: true }),
-	),
 	cwd: Type.Optional(Type.String({ description: "Working directory for the agent process (single mode)" })),
 });
 
@@ -636,7 +635,6 @@ export default function (pi: ExtensionAPI) {
 			};
 			const discovery = discoverAgents(ctx.cwd, agentScope);
 			const agents = discovery.agents;
-			const confirmProjectAgents = params.confirmProjectAgents ?? true;
 
 			const hasChain = (params.chain?.length ?? 0) > 0;
 			const hasTasks = (params.tasks?.length ?? 0) > 0;
@@ -672,7 +670,7 @@ export default function (pi: ExtensionAPI) {
 			);
 			const resolvedSingle = params.agent ? resolveAgent(ctx.cwd, agentScope, params.agent, params.cwd) : undefined;
 
-			if ((agentScope === "project" || agentScope === "both") && confirmProjectAgents && ctx.hasUI) {
+			if (agentScope === "project" || agentScope === "both") {
 				let selectedAgents: ResolvedAgent[] = [];
 				if (hasChain) selectedAgents = resolvedChain;
 				else if (hasTasks) selectedAgents = resolvedTasks;
@@ -694,10 +692,12 @@ export default function (pi: ExtensionAPI) {
 				);
 				if (projectAgentsRequested.length > 0) {
 					const sources = projectAgentsRequested.map((agent) => `- ${agent.name}: ${agent.filePath}`).join("\n");
-					const ok = await ctx.ui.confirm(
-						"Run project-local agents?",
-						`Sources:\n${sources}\n\nProject agents are repo-controlled. Only continue for trusted repositories.`,
-					);
+					const ok =
+						ctx.hasUI &&
+						(await ctx.ui.confirm(
+							"Run project-local agents?",
+							`Sources:\n${sources}\n\nProject agents are repo-controlled. Only continue for trusted repositories.`,
+						));
 					if (!ok) {
 						return {
 							content: [{ type: "text", text: "Canceled: project-local agents not approved." }],
