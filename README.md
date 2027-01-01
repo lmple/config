@@ -202,7 +202,9 @@ says which one it waits in: it shows when you go there.
 - Every `git push`, `gh pr create` and `gh pr merge` asks first. In Claude, so
   does a `git` command that runs another one (`-c alias.x='!…'`, `rebase --exec`).
   `~/org/secrets`, encrypted files, `.env` files and credentials, the agents'
-  own logins included, are off limits to every agent; so are pi's saved sessions.
+  own logins included, are off limits to every agent; so are pi's saved
+  sessions, the logins of `gh`, npm, Docker, Kubernetes and the clouds
+  ([details](docs/setup.org#work-logins)), and Windows' drive under WSL.
 - Claude's shell commands run in a sandbox, except `git`, `gh`, `emacsclient`
   and `agent-helper`: `/sandbox` shows it and turns it off for a project. On
   Linux it needs `bubblewrap` and `socat`, which `--base` installs.

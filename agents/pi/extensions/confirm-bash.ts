@@ -31,7 +31,9 @@ const RISKY: [RegExp, string][] = [
   [/\b(curl|wget)\b[^|]*\|\s*(sudo\s+)?(ba|z|da)?sh\b/, "runs a downloaded script"],
   [/\b(systemctl|loginctl)(\s+--?\S+)*\s+(poweroff|reboot|suspend|stop|disable|mask)\b|\b(reboot|shutdown|poweroff)\b/, "stops the system or a service"],
   [/\bkill(all)?\s+-9\b|\bpkill\b/, "kills processes"],
-  [/(^|[\s'"=:])(~|\$HOME|\/home\/[^/\s]+)\/(\.ssh|\.gnupg|\.aws|\.password-store|\.config\/llama-server|\.extra_config|\.authinfo|\.netrc|\.claude|\.codex\/auth\.json|\.pi\/agent\/auth\.json|\.pi\/agent\/sessions|\.local\/share\/keyrings)\b/, "reaches credentials"],
+  [/(^|[\s'"=:])(~|\$HOME|\/home\/[^/\s]+)\/(\.ssh|\.gnupg|\.aws|\.password-store|\.config\/llama-server|\.extra_config|\.authinfo|\.netrc|\.claude|\.codex\/auth\.json|\.pi\/agent\/auth\.json|\.pi\/agent\/sessions|\.local\/share\/keyrings|\.config\/gh|\.npmrc|\.docker\/config\.json|\.kube|\.git-credentials|\.config\/git\/credentials|\.pypirc|\.cargo\/credentials\.toml|\.azure|\.config\/gcloud)\b/, "reaches credentials"],
+  // The folder's own name only: WSL's mount point, not a project's mnt/c
+  [/(^|[\s'"=:;|&(<>])\/mnt\/c(?![\w.-])/, "reaches Windows' files or programs"],
   [/\/proc\/[^\s/]+\/environ\b/, "reads a process's environment"],
   [/\b(npm|pnpm|yarn)\s+publish\b|\bgh\s+(release\s+create|repo\s+(delete|edit))\b/, "publishes or changes something outside this machine"],
 ];

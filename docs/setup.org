@@ -38,6 +38,19 @@ What you run once per machine, or rarely. The [[file:../README.md][README]] has 
 5. The Lean MCP server (=lean-lsp=, registered by the base set) needs
    =lake build= run once in a project before it answers.
 
+* Logins, for the agents
+:PROPERTIES:
+:CUSTOM_ID: work-logins
+:END:
+
+- =~/.npmrc= can't be read by Claude's and Codex's commands, and npm then uses
+  the public registry without a word. With a company registry, put its
+  =registry== line, without the token, in the project's =.npmrc=, and run
+  =npm install= yourself when a package needs the login.
+- =~/.config/gh= stays readable for Codex, whose git and gh need it.
+- Maven's =~/.m2/settings.xml= isn't protected: builds need it. Keep an
+  encrypted password there, not a plain one.
+
 * pi on a cloud model
 :PROPERTIES:
 :CUSTOM_ID: pi-cloud
@@ -331,7 +344,7 @@ defaults made the shell and Emacs slow.
   bookmarks by hand, their URLs from =firefox/policies.json=, and tick
   "Always allow" the first time Firefox asks.
 - Keep projects in =~=: anything under =/mnt/c= crosses into Windows on every
-  file access. If IT allows it, excluding WSL's virtual disk from Windows
+  file access, and is off limits to the agents. If IT allows it, excluding WSL's virtual disk from Windows
   Defender's scans helps too.
 - To compare before and after: =time zsh -i -c exit=, and Emacs's startup
   time in =*Messages*=. =echo $PATH= shows no =/mnt/c= once it's applied.

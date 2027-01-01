@@ -66,7 +66,7 @@
 <!-- agents/settings&#45;&gt;agents/hooks -->
 <g id="edge7" class="edge">
 <title>agents/settings&#45;&gt;agents/hooks</title>
-<g id="a_edge7"><a xlink:title="events: PreToolUse (agents/claude&#45;settings.json:50)">
+<g id="a_edge7"><a xlink:title="events: PreToolUse (agents/claude&#45;settings.json:61)">
 <path fill="none" stroke="#8b949e" stroke-width="1.6" stroke-dasharray="1,5" d="M474.68,-719.12C480.91,-715.45 486.89,-711.34 492.2,-706.76 608.15,-606.89 689.14,-437.62 719.67,-366.63"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.6" points="721.88,-367.71 722.37,-360.31 717.37,-365.79 721.88,-367.71"/>
 </a>

@@ -21,6 +21,9 @@ SECRET_NOTES = "~/org/secrets"
 # Claude Code reads its own memory and settings; the others need nothing there
 CLAUDE_LOGIN = "~/.claude/.credentials.json"
 CLAUDE_DIR = "~/.claude"
+# Codex's git and gh run in its sandbox, and need gh's login there
+GH_LOGIN = "~/.config/gh"
+WINDOWS = "/mnt/c"
 
 
 def between(path: Path, start: str, end: str) -> str:
@@ -41,11 +44,13 @@ def claude_paths() -> set[str]:
     """Claude Code's Read deny rules on a path, without those on a pattern."""
     settings = json.loads((AGENTS / "claude-settings.json").read_text())
     paths = {
+        # "//" starts an absolute path in Claude Code's rules
         rule.removeprefix("Read(").removesuffix(")").removesuffix("/**")
         for rule in settings["permissions"]["deny"]
         if rule.startswith("Read(") and not rule.startswith("Read(//**/")
     }
-    assert CLAUDE_LOGIN in paths and SECRET_NOTES in paths
+    paths = {path.replace("//", "/", 1) for path in paths}
+    assert {CLAUDE_LOGIN, SECRET_NOTES, GH_LOGIN, WINDOWS} <= paths
     return paths
 
 
@@ -75,9 +80,12 @@ def shared_paths() -> set[str]:
 
 @pytest.mark.parametrize("profile", ["agents", "agents-read-only"])
 def test_codex_denies_the_same_paths(profile: str) -> None:
+    """All but gh's login."""
     config = tomllib.loads((AGENTS / "codex" / "config.toml").read_text())
     filesystem = config["permissions"][profile]["filesystem"]
-    assert {k for k, v in filesystem.items() if v == "deny"} == claude_paths()
+    assert {k for k, v in filesystem.items() if v == "deny"} == claude_paths() - {
+        GH_LOGIN
+    }
 
 
 def test_pi_denies_the_same_paths() -> None:
@@ -92,12 +100,13 @@ def test_gptel_denies_the_same_paths() -> None:
 
 
 def test_pi_asks_before_a_command_that_names_one() -> None:
-    line = next(
+    lines = [
         line
         for line in CONFIRM_BASH.read_text().splitlines()
-        if '"reaches credentials"' in line
-    )
-    # The rule matches a path as text, its dots and slashes escaped
-    text = line.replace("\\", "")
+        if '"reaches credentials"' in line or "\"reaches Windows'" in line
+    ]
+    assert len(lines) == 2
+    # The rules match a path as text, its dots and slashes escaped
+    text = "".join(lines).replace("\\", "")
     missing = {p for p in shared_paths() if p.removeprefix("~/") not in text}
     assert not missing

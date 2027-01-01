@@ -29,7 +29,13 @@
     "~/.claude/" "~/.codex/auth.json" "~/.pi/agent/auth.json"
     ;; What pi's local model was told, as plain text
     "~/.pi/agent/sessions/"
-    "~/.local/share/keyrings/")
+    "~/.local/share/keyrings/"
+    ;; The logins of the tools used at work
+    "~/.config/gh/" "~/.npmrc" "~/.docker/config.json" "~/.kube/"
+    "~/.git-credentials" "~/.config/git/credentials" "~/.pypirc"
+    "~/.cargo/credentials.toml" "~/.azure/" "~/.config/gcloud/"
+    ;; Windows' drive under WSL
+    "/mnt/c/")
   "Files, and directories (ending in /), that the tools refuse.
 They hold keys and credentials.  The same as DENIED_PATHS in
 agents/pi/extensions/lib/paths.ts, which gives pi on the local model the

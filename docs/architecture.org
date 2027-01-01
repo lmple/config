@@ -323,13 +323,13 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 - =claude-settings.json= is linked as =~/.claude/settings.json= and Claude
   Code writes to it too: review its =git diff=. The repo is public, so no key
   ever goes in it.
-- The hooks keep Claude out of =~/org/secrets= ([[file:../agents/claude-settings.json::60][claude-settings.json:60]]),
+- The hooks keep Claude out of =~/org/secrets= ([[file:../agents/claude-settings.json::71][claude-settings.json:71]]),
   ask before any =git push= or PR, Code Mode's included
-  ([[file:../agents/claude-settings.json::50][claude-settings.json:50]]) and before a =git= command that names
+  ([[file:../agents/claude-settings.json::61][claude-settings.json:61]]) and before a =git= command that names
   another to run (an alias, a pager, =rebase --exec=), and run rtk's command
   rewrite.
 - Claude's shell commands run in a sandbox
-  ([[file:../agents/claude-settings.json::90][claude-settings.json:90]]): they write in the project and the
+  ([[file:../agents/claude-settings.json::101][claude-settings.json:101]]): they write in the project and the
   package caches, reach the package registries, and can't read what the Read
   rules deny. The hooks and the MCP servers, Emacs's included, run outside it,
   so the hooks and pi's extensions are read-only inside: in this repo a
@@ -347,7 +347,8 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 - =codex/= sets Codex up like Claude Code, merged into
   =~/.codex/config.toml= ([[file:../installer/links.py::222][links.py:222]]). Its sandbox denies the same
   credential paths Claude's Read rules do, and a test keeps every agent's list
-  the same ([[file:../installer/tests/test_protected_paths.py::1][test_protected_paths.py]]); paths only, because a pattern makes Codex scan the workspace at
+  the same, but for gh's login, which its git needs
+  ([[file:../installer/tests/test_protected_paths.py::1][test_protected_paths.py]]); paths only, because a pattern makes Codex scan the workspace at
   start and fail on any unreadable directory. The patterns (encrypted files,
   =.env=) are left to the secrets hook, which also reads Codex's patches
   ([[file:../agents/codex/hooks.json::9][hooks.json:9]]). *Pitfall*: Codex runs a hook only once you trust it,

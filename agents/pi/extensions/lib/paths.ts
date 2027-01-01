@@ -19,6 +19,10 @@ export const DENIED_PATHS = [
   "~/.claude/", "~/.codex/auth.json", "~/.pi/agent/auth.json",
   "~/.pi/agent/sessions/", // what the local model was told, as plain text
   "~/.local/share/keyrings/", "/proc/",
+  "~/.config/gh/", "~/.npmrc", "~/.docker/config.json", "~/.kube/", // tools' logins
+  "~/.git-credentials", "~/.config/git/credentials", "~/.pypirc",
+  "~/.cargo/credentials.toml", "~/.azure/", "~/.config/gcloud/",
+  "/mnt/c/", // Windows' drive under WSL
 ];
 // Same as my/gptel-tool-denied-regexp: encrypted files, and .env ones, which
 // hold a project's keys (agents/test/secret-paths.json). gptel makes one

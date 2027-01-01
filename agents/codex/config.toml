@@ -15,7 +15,10 @@
 # those. Paths only, no patterns such as **/*.gpg: Codex expands a pattern
 # by scanning the workspace as the sandbox starts, and won't start where a
 # directory can't be read (paru's build folders under ~). Encrypted files
-# and .env files are left to the hook, as they are to Claude's.
+# and .env files are left to the hook, as they are to Claude's. gh's login
+# (~/.config/gh) is the one path Claude is denied and Codex isn't: its git and
+# gh run in the sandbox and need it, where there is no keyring (WSL). /mnt/c is
+# Windows' drive under WSL, its programs included: they'd run outside the sandbox.
 default_permissions = "agents"
 
 # A project's instructions in CLAUDE.md too, as Claude Code and pi read them,
@@ -63,6 +66,16 @@ enabled = true
 "~/.codex/auth.json" = "deny"
 "~/.pi/agent/auth.json" = "deny"
 "~/.pi/agent/sessions" = "deny"
+"~/.npmrc" = "deny"
+"~/.docker/config.json" = "deny"
+"~/.kube" = "deny"
+"~/.git-credentials" = "deny"
+"~/.config/git/credentials" = "deny"
+"~/.pypirc" = "deny"
+"~/.cargo/credentials.toml" = "deny"
+"~/.azure" = "deny"
+"~/.config/gcloud" = "deny"
+"/mnt/c" = "deny"
 # Godot's editor settings, its data and its shader cache: without them it
 # only runs with XDG_DATA_HOME moved to /tmp
 "~/.config/godot" = "write"
@@ -102,6 +115,16 @@ extends = ":read-only"
 "~/.codex/auth.json" = "deny"
 "~/.pi/agent/auth.json" = "deny"
 "~/.pi/agent/sessions" = "deny"
+"~/.npmrc" = "deny"
+"~/.docker/config.json" = "deny"
+"~/.kube" = "deny"
+"~/.git-credentials" = "deny"
+"~/.config/git/credentials" = "deny"
+"~/.pypirc" = "deny"
+"~/.cargo/credentials.toml" = "deny"
+"~/.azure" = "deny"
+"~/.config/gcloud" = "deny"
+"/mnt/c" = "deny"
 
 # Inline, as Claude Code runs: on the alternate screen Codex also tracks the
 # mouse, so a terminal in Emacs (ghostel) has no scrollback to select from
