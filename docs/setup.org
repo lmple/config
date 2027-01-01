@@ -55,6 +55,9 @@ What you run once per machine, or rarely. The [[file:../README.md][README]] has 
 - =~/.config/gh= stays readable for Codex, whose git and gh need it.
 - Maven's =~/.m2/settings.xml= isn't protected: builds need it. Keep an
   encrypted password there, not a plain one.
+- Claude Code stops with "sandbox required but unavailable" when bubblewrap
+  can't start. On Ubuntu that can be AppArmor:
+  [[https://code.claude.com/docs/en/sandbox-troubleshooting#apparmor-restriction-stops-bubblewrap][the fix]].
 
 * pi on a cloud model
 :PROPERTIES:

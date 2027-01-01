@@ -331,8 +331,8 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 - Claude's shell commands run in a sandbox
   ([[file:../agents/claude-settings.json::101][claude-settings.json:101]]): they write in the project and the
   package caches, reach the package registries, and can't read what the Read
-  rules deny, nor the usual keys in the environment.
-  The hooks and the MCP servers, Emacs's included, run outside it,
+  rules deny, nor the usual keys in the environment. Where the sandbox can't
+  start, neither does Claude Code. The hooks and the MCP servers, Emacs's included, run outside it,
   so the hooks and pi's extensions are read-only inside: in this repo a
   command could otherwise rewrite its own guard.
   =git=, =gh=, =emacsclient= and =agent-helper= run outside too, excluded by name: they need

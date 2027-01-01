@@ -208,7 +208,8 @@ says which one it waits in: it shows when you go there.
   ([details](docs/setup.org#work-logins)), and Windows' drive under WSL.
 - Claude's shell commands run in a sandbox, except `git`, `gh`, `emacsclient`
   and `agent-helper`: `/sandbox` shows it and turns it off for a project. On
-  Linux it needs `bubblewrap` and `socat`, which `--base` installs.
+  Linux it needs `bubblewrap` and `socat`, which `--base` installs: without
+  them Claude Code doesn't start.
 - No telemetry from any agent. Keys go in `~/.extra_config`, never here:
   the repo is public. The commands agents run don't get them
   ([which ones](docs/setup.org#work-logins)).

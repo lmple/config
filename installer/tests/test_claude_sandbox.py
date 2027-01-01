@@ -14,6 +14,11 @@ def test_the_sandbox_is_on() -> None:
     assert SANDBOX["enabled"] is True
 
 
+def test_claude_does_not_start_without_it() -> None:
+    """Otherwise commands run unsandboxed where bubblewrap can't start."""
+    assert SANDBOX["failIfUnavailable"] is True
+
+
 def test_keys_in_the_environment_stay_out_of_it() -> None:
     """Claude Code takes whole names only, so the usual ones are listed."""
     variables = SANDBOX["credentials"]["envVars"]
