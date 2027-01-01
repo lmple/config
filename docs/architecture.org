@@ -331,7 +331,8 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 - Claude's shell commands run in a sandbox
   ([[file:../agents/claude-settings.json::101][claude-settings.json:101]]): they write in the project and the
   package caches, reach the package registries, and can't read what the Read
-  rules deny. The hooks and the MCP servers, Emacs's included, run outside it,
+  rules deny, nor the usual keys in the environment.
+  The hooks and the MCP servers, Emacs's included, run outside it,
   so the hooks and pi's extensions are read-only inside: in this repo a
   command could otherwise rewrite its own guard.
   =git=, =gh=, =emacsclient= and =agent-helper= run outside too, excluded by name: they need
@@ -383,8 +384,8 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
 pi's own setup, on a cloud model or the local one.
 
 - Every pi loads the extensions: the secrets guard, a confirmation before
-  risky shell commands, and before what Claude's push-guard asks about, and
-  status reports in OSC 7501, so the agents list
+  risky shell commands, and before what Claude's push-guard asks about, a shell
+  without the environment's keys (=extensions/clean-env.ts=), and status reports in OSC 7501, so the agents list
   sees pi as it sees Claude ([[file:../agents/pi/extensions/status.ts::36][status.ts:36]]).
 - Plan mode, and a read-only helper, run a shell line only when every command
   on it is on the allowlist, with no option that writes a file or runs

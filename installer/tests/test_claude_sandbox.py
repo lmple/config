@@ -14,6 +14,25 @@ def test_the_sandbox_is_on() -> None:
     assert SANDBOX["enabled"] is True
 
 
+def test_keys_in_the_environment_stay_out_of_it() -> None:
+    """Claude Code takes whole names only, so the usual ones are listed."""
+    variables = SANDBOX["credentials"]["envVars"]
+    assert {v["mode"] for v in variables} == {"deny"}
+    names = [v["name"] for v in variables]
+    assert names == sorted(set(names))
+    assert {"ANTHROPIC_API_KEY", "GH_TOKEN", "NPM_TOKEN", "OPENAI_API_KEY"} <= set(
+        names
+    )
+
+
+def test_codex_drops_keys_from_the_environment_too() -> None:
+    """By pattern: its own, off by default, are KEY, SECRET and TOKEN."""
+    config = tomllib.loads((AGENTS / "codex" / "config.toml").read_text())
+    policy = config["shell_environment_policy"]
+    assert policy["ignore_default_excludes"] is False
+    assert "*PASSWORD*" in policy["exclude"]
+
+
 def test_unix_sockets_stay_closed() -> None:
     """On Linux it's all of them or none, and systemd's or Emacs's runs
     anything outside the sandbox: what needs one is excluded by name."""

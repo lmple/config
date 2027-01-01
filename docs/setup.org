@@ -38,11 +38,16 @@ What you run once per machine, or rarely. The [[file:../README.md][README]] has 
 5. The Lean MCP server (=lean-lsp=, registered by the base set) needs
    =lake build= run once in a project before it answers.
 
-* Logins, for the agents
+* Keys and logins, for the agents
 :PROPERTIES:
 :CUSTOM_ID: work-logins
 :END:
 
+- Keys exported in =~/.extra_config= reach the agents themselves, not the
+  commands they run. pi and Codex go by the name (=KEY=, =TOKEN=, =SECRET=,
+  =PASSWORD= in it). Claude Code only takes whole names: add yours to
+  =sandbox.credentials.envVars= in =agents/claude-settings.json= if it isn't
+  there. =git= and =gh= run outside Claude's sandbox and still get them.
 - =~/.npmrc= can't be read by Claude's and Codex's commands, and npm then uses
   the public registry without a word. With a company registry, put its
   =registry== line, without the token, in the project's =.npmrc=, and run

@@ -83,6 +83,13 @@ enabled = true
 "~/.local/share/godot" = "write"
 "~/.cache/godot" = "write"
 
+# A key exported in ~/.extra_config stays out of what Codex runs: this drops
+# the variables with KEY, SECRET or TOKEN in their name, which Codex keeps
+# unless told, and those with PASSWORD. What "set" adds below comes after.
+[shell_environment_policy]
+ignore_default_excludes = false
+exclude = ["*PASSWORD*", "*PASSWD*", "*CREDENTIAL*"]
+
 # git over HTTPS with gh's login, for Codex's commands only: SSH can't work in
 # the sandbox, which shows root's /etc/ssh files under another owner, and
 # ~/.ssh stays denied. The first pair turns a git@github.com: remote into

@@ -33,6 +33,8 @@ const RISKY: [RegExp, string][] = [
   // The folder's own name only: WSL's mount point, not a project's mnt/c
   [/(^|[\s'"=:;|&(<>])\/mnt\/c(?![\w.-])/, "reaches Windows' files or programs"],
   [/\/proc\/[^\s/]+\/environ\b/, "reads a process's environment"],
+  // BSD's e, as in ps auxe: on its own, -e lists every process
+  [/(^|[;|&(\n])\s*ps\s+(-\S+\s+)*[aeglrtuvwx]*e[aeglrtuvwx]*(?![\w=-])/, "reads other processes' environment"],
   [/\b(npm|pnpm|yarn)\s+publish\b/, "publishes a package"],
 ];
 
