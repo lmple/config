@@ -60,6 +60,7 @@ def test_the_order_on_arch(tmp_path: Path) -> None:
         "oh-my-zsh",
         "NVM and Node",
         "Coding agents",
+        "Codex's sites",
         "npm global packages",
         "pipx tools",
         "uv",
@@ -119,6 +120,9 @@ def test_what_is_there_is_skipped(tmp_path: Path) -> None:
     policies = tmp_path / "etc/firefox/policies/policies.json"
     policies.parent.mkdir(parents=True)
     policies.write_bytes((REPO / "firefox/policies.json").read_bytes())
+    sites = tmp_path / "etc/codex/requirements.toml"
+    sites.parent.mkdir(parents=True)
+    sites.write_bytes((REPO / "agents/codex/requirements.toml").read_bytes())
     claude = "/home/me/.local/bin/claude"
     probe = machine(
         tmp_path,
@@ -142,6 +146,7 @@ def test_what_is_there_is_skipped(tmp_path: Path) -> None:
     ):
         assert unwanted not in plan, unwanted
     assert "/etc/firefox/policies/policies.json already set" in sections(actions)
+    assert "/etc/codex/requirements.toml already set" in sections(actions)
     # Updated every time: they do nothing when current
     assert "nvm install --lts" in plan
     assert "pi-web-access@0.48.0" in plan
@@ -192,7 +197,9 @@ def test_a_mac(tmp_path: Path) -> None:
         f"{REPO}/firefox/policies.json "
         "/Applications/Firefox.app/Contents/Resources/distribution/policies.json"
     ) in plan
-    assert "sudo" not in plan
+    # Only for Codex's sites
+    sudo = [line for line in plan.splitlines() if "sudo" in line]
+    assert len(sudo) == 2 and all("/etc/codex" in line for line in sudo)
 
 
 def test_a_mac_with_homebrew(tmp_path: Path) -> None:

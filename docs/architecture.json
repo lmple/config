@@ -438,7 +438,7 @@
       "from": "setup/links",
       "to": "emacs/config",
       "kind": "data",
-      "evidence": "installer/links.py:106",
+      "evidence": "installer/links.py:107",
       "label": "links ~/.config/doom"
     },
     {
@@ -452,14 +452,14 @@
       "from": "setup/links",
       "to": "pi",
       "kind": "data",
-      "evidence": "installer/links.py:165",
+      "evidence": "installer/links.py:166",
       "label": "links ~/.config/pi"
     },
     {
       "from": "setup/links",
       "to": "theme/build",
       "kind": "calls",
-      "evidence": "installer/links.py:211",
+      "evidence": "installer/links.py:212",
       "label": "builds the theme"
     },
     {
@@ -683,14 +683,14 @@
       "from": "setup/links",
       "to": "pi/settings",
       "kind": "data",
-      "evidence": "installer/links.py:175",
+      "evidence": "installer/links.py:176",
       "label": "merged into each machine's"
     },
     {
       "from": "setup/links",
       "to": "emacs/backup",
       "kind": "data",
-      "evidence": "installer/links.py:123",
+      "evidence": "installer/links.py:124",
       "label": "links the script and timer"
     },
     {
@@ -773,14 +773,14 @@
       "from": "setup/links",
       "to": "setup/merge-toml",
       "kind": "calls",
-      "evidence": "installer/links.py:222",
+      "evidence": "installer/links.py:223",
       "label": "merge_toml"
     },
     {
       "from": "setup/links",
       "to": "agents/codex",
       "kind": "data",
-      "evidence": "installer/links.py:222",
+      "evidence": "installer/links.py:223",
       "label": "merged into ~/.codex/config.toml"
     },
     {
@@ -808,7 +808,7 @@
       "from": "setup/links",
       "to": "desktop/firefox",
       "kind": "data",
-      "evidence": "installer/links.py:277",
+      "evidence": "installer/links.py:278",
       "label": "user.js and colours in the profile in use"
     },
     {
@@ -822,7 +822,7 @@
       "from": "setup/links",
       "to": "emacs/org-protocol",
       "kind": "data",
-      "evidence": "installer/links.py:129",
+      "evidence": "installer/links.py:130",
       "label": "the org-protocol handler"
     },
     {

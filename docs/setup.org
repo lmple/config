@@ -55,6 +55,8 @@ What you run once per machine, or rarely. The [[file:../README.md][README]] has 
 - pi's commands reach the sites in =agents/claude-settings.json=. Add this
   machine's, such as the company registry, in =~/.pi/agent/sandbox.json=, which
   stays out of the repo: ={"allowedDomains": ["npm.example.com"]}=.
+- Codex asks about the company registry the first time: answer "always", which
+  it keeps in =~/.codex/rules=.
 - On a machine set up before pi had its sandbox, once:
   =npm ci --ignore-scripts --prefix agents/pi/extensions/sandbox=.
 - =~/.config/gh= stays readable for Codex, whose git and gh need it.
@@ -97,7 +99,10 @@ subscription, home or work, never the other's.
    before the first start.
 2. =codex login= and sign in with this machine's ChatGPT account. The login
    goes to =~/.codex/auth.json=, which makes the agent menu offer =codex=.
-3. Start =codex= in a project: it says hooks need review. Trust them in its
+3. =sudo mkdir -p /etc/codex && sudo install -m 644 agents/codex/requirements.toml /etc/codex/=,
+   unless the base set did it: the sites Codex's commands reach. Without it
+   they reach none, and =--links= says so.
+4. Start =codex= in a project: it says hooks need review. Trust them in its
    hooks list (the secrets guard and the state for the agents list); it asks
    again whenever a hook changes.
 

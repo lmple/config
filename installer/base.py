@@ -594,6 +594,14 @@ def _firefox_policies(system: System, probe: Probe) -> list[Action]:
     return [Section("Firefox policies"), *install_file(probe, src, dest, sudo=True)]
 
 
+def _codex_sites(probe: Probe) -> list[Action]:
+    """The sites Codex's commands reach without asking. It asks about the
+    others only when the list is in /etc."""
+    src = probe.repo / "agents/codex/requirements.toml"
+    dest = Path("/etc/codex/requirements.toml")
+    return [Section("Codex's sites"), *install_file(probe, src, dest, sudo=True)]
+
+
 CMD_EXE = "/mnt/c/Windows/System32/cmd.exe"
 
 
@@ -646,6 +654,7 @@ def plan(system: System, probe: Probe) -> list[Action]:
         *_oh_my_zsh(probe),
         *_nvm_node(probe),
         *_agents(probe),
+        *_codex_sites(probe),
         *_npm_globals(probe, system.distro),
         *_toolchains(probe),
         *(_wsl(system, probe) if system.wsl else _firefox_policies(system, probe)),

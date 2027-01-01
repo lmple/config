@@ -1,5 +1,5 @@
 # Codex asks before anything leaves the machine, as Claude's push-guard does:
-# the sandbox has network, so nothing else stops a push, or a gist. Codex splits a plain
+# the sandbox reaches GitHub, so nothing else stops a push, or a gist. Codex splits a plain
 # "zsh -lc 'a && b'" chain and checks each command, the strictest rule
 # winning over the prefixes it saved as allowed. A pattern matches a command's
 # first words, so the hook (agents/hooks/push-guard.sh) refuses a push or a

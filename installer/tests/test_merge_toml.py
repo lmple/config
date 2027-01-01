@@ -169,10 +169,24 @@ def test_codex_read_only_denies_the_same() -> None:
 
 
 def test_codex_reaches_the_network() -> None:
-    """gh and git reach GitHub; Godot its Wayland window and the localhost
-    sockets of its co-op tests, which the same switch lets through."""
+    """Through the proxy, which holds it to the list in requirements.toml."""
     profile = CODEX["permissions"][CODEX["default_permissions"]]
     assert profile["network"] == {"enabled": True}
+    assert CODEX["features"] == {"network_proxy": True}
+
+
+def test_codex_reaches_claude_s_sites_and_github() -> None:
+    """Any other is asked about, so no pattern for them all."""
+    path = AGENTS / "codex" / "requirements.toml"
+    network = tomllib.loads(path.read_text())["experimental_network"]
+    claude = json.loads((AGENTS / "claude-settings.json").read_text())
+    sites = set(claude["sandbox"]["network"]["allowedDomains"])
+    github = {"**.github.com", "**.githubusercontent.com"}
+    assert network["domains"] == {site: "allow" for site in sites | github}
+    # It would put the read-only profile on the network too
+    assert "enabled" not in network
+    # gh's keyring, Godot's window
+    assert network["dangerously_allow_all_unix_sockets"] is True
 
 
 def test_codex_writes_godot_s_folders() -> None:

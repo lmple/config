@@ -35,7 +35,7 @@
 <!-- setup&#45;&gt;theme -->
 <g id="edge4" class="edge">
 <title>setup&#45;&gt;theme</title>
-<g id="a_edge4"><a xlink:title="calls: builds the theme (installer/links.py:211)">
+<g id="a_edge4"><a xlink:title="calls: builds the theme (installer/links.py:212)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" d="M268.45,-874.29C314.03,-857.81 374.21,-836.06 421.09,-819.12"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="421.78,-821.47 427.53,-816.79 420.12,-816.86 421.78,-821.47"/>
 </a>
@@ -58,7 +58,7 @@
 <!-- setup&#45;&gt;desktop -->
 <g id="edge30" class="edge">
 <title>setup&#45;&gt;desktop</title>
-<g id="a_edge30"><a xlink:title="data: user.js and colours in the profile in use (installer/links.py:277)">
+<g id="a_edge30"><a xlink:title="data: user.js and colours in the profile in use (installer/links.py:278)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M203.72,-874.41C208.13,-845.59 219.34,-797.57 247,-767.14 273.8,-737.66 312.52,-717.38 348.03,-703.82"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="348.46,-706.27 354.17,-701.54 346.76,-701.68 348.46,-706.27"/>
 </a>
@@ -80,7 +80,7 @@
 <!-- setup&#45;&gt;emacs -->
 <g id="edge1" class="edge">
 <title>setup&#45;&gt;emacs</title>
-<g id="a_edge1"><a xlink:title="data: links ~/.config/doom (installer/links.py:106)">
+<g id="a_edge1"><a xlink:title="data: links ~/.config/doom (installer/links.py:107)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M275.11,-889.35C435.33,-867.47 805.13,-806.98 874,-707.39 888.54,-686.36 885.82,-672.54 874,-649.87 862.01,-626.9 840.45,-608.98 818.93,-595.77"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="820.31,-593.74 813.03,-592.29 817.82,-597.96 820.31,-593.74"/>
 </a>
@@ -124,7 +124,7 @@
 <!-- setup&#45;&gt;pi -->
 <g id="edge3" class="edge">
 <title>setup&#45;&gt;pi</title>
-<g id="a_edge3"><a xlink:title="data: links ~/.config/pi (installer/links.py:165)">
+<g id="a_edge3"><a xlink:title="data: links ~/.config/pi (installer/links.py:166)">
 <path fill="none" stroke="#8b949e" stroke-width="1.3" stroke-dasharray="5,2" d="M126.73,-889.67C69.47,-878.09 0,-851.81 0,-792.4 0,-792.4 0,-792.4 0,-231.05 0,-168.29 194.27,-140.97 305.36,-130.48"/>
 <polygon fill="#8b949e" stroke="#8b949e" stroke-width="1.3" points="305.49,-132.93 312.24,-129.85 305.04,-128.05 305.49,-132.93"/>
 </a>

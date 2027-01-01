@@ -5,8 +5,8 @@
 # stays there until removed by hand. "~/" becomes the home directory: Codex
 # wants absolute paths.
 
-# The sandbox every command runs in: the workspace writable, the network on,
-# and the credential paths out of reach, read or write, as Claude Code's deny
+# The sandbox every command runs in: the workspace writable, the network held
+# to a list of sites, and the credential paths out of reach, read or write, as Claude Code's deny
 # rules in agents/claude-settings.json (installer/tests/test_protected_paths.py
 # keeps the lists the same). Codex has no file-reading tool of its own,
 # it reads through the shell, and these rules hold for whatever a command does. A
@@ -51,6 +51,12 @@ extends = ":workspace"
 # Approving a command to run outside the sandbox doesn't turn this on.
 [permissions.agents.network]
 enabled = true
+
+# ...through a proxy that only lets the sites in agents/codex/requirements.toml
+# through, and has Codex ask about the others. Without that file in /etc/codex
+# it lets none through.
+[features]
+network_proxy = true
 
 [permissions.agents.filesystem]
 "~/org/secrets" = "deny"

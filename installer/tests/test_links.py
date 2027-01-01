@@ -85,6 +85,20 @@ def test_a_mac_without_emacs_client_app_is_told(tmp_path: Path) -> None:
     assert not told(links.plan(ARCH, probe(tmp_path)))
 
 
+def test_codex_s_sites_are_asked_for_until_they_are_in_etc(tmp_path: Path) -> None:
+    def told() -> bool:
+        actions = links.plan(ARCH, probe(tmp_path))
+        return any(isinstance(a, Note) and "/etc/codex" in a.text for a in actions)
+
+    assert told()
+    sites = tmp_path / "etc/codex/requirements.toml"
+    sites.parent.mkdir(parents=True)
+    sites.write_text("[experimental_network]\n")
+    assert told()
+    sites.write_text((REPO / "agents/codex/requirements.toml").read_text())
+    assert not told()
+
+
 def test_codex_is_kept_off_windows_drive_under_wsl_only(tmp_path: Path) -> None:
     def merged(system: System) -> list[str]:
         actions = links.plan(system, probe(tmp_path))

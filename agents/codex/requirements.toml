@@ -1,0 +1,29 @@
+# The sites Codex's commands reach without asking you. Codex asks about any
+# other, for once, the session or always ("always" goes to ~/.codex/rules),
+# but only when it finds the list here, in /etc/codex/requirements.toml: with
+# the same one in ~/.codex/config.toml it refuses without a question. So
+# ./bootstrap.py --base copies this file there, with sudo.
+#
+# The proxy that holds commands to the list is turned on in
+# agents/codex/config.toml, not here with "enabled = true": that would put the
+# read-only profile on the network as well.
+[experimental_network]
+# A server a command starts for itself. This machine's own, outside the
+# sandbox, still ask
+allow_local_binding = true
+# gh's login in the keyring and Godot's window are unix sockets, and on Linux
+# it's all of them or none. systemd's is one too, so a command built to get out
+# can: a guard rail, not a wall
+dangerously_allow_all_unix_sockets = true
+
+# Claude Code's sites (agents/claude-settings.json), and GitHub: Codex's git and
+# gh run inside the sandbox, where Claude's run outside
+[experimental_network.domains]
+"**.github.com" = "allow"
+"**.githubusercontent.com" = "allow"
+"registry.npmjs.org" = "allow"
+"pypi.org" = "allow"
+"files.pythonhosted.org" = "allow"
+"index.crates.io" = "allow"
+"static.crates.io" = "allow"
+"release.lean-lang.org" = "allow"

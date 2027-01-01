@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -355,6 +356,7 @@ def plan(system: System, probe: Probe) -> list[Action]:
             if system.wsl
             else []
         ),
+        *_codex_sites(probe),
         # Codex's sandbox guards ~/.aws itself when it runs in ~; its deny
         # rule on a missing one asks for a file in the same place, and the
         # sandbox won't start. An empty folder keeps both happy.
@@ -364,6 +366,21 @@ def plan(system: System, probe: Probe) -> list[Action]:
         IgnoreLine("HANDOFF.md", _ignore_file(probe)),
     ]
     return actions
+
+
+def _codex_sites(probe: Probe) -> list[Action]:
+    """What to run when /etc/codex lacks the repo's list of sites: linking
+    doesn't use sudo, and without the list Codex's commands reach none."""
+    src = probe.repo / "agents/codex/requirements.toml"
+    found = probe.under_root("/etc/codex/requirements.toml")
+    if found.exists() and found.read_text() == src.read_text():
+        return []
+    return [
+        Note(
+            "Codex's commands need their list of sites in /etc/codex: sudo mkdir -p"
+            f" /etc/codex && sudo install -m 644 {shlex.quote(str(src))} /etc/codex/"
+        )
+    ]
 
 
 def _ignore_file(probe: Probe) -> Path:

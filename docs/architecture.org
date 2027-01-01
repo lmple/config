@@ -28,16 +28,16 @@ Gets a machine from nothing to this config, safely re-runnable.
 
 - =bootstrap.py= is the one entry point: a curses menu of the steps this
   system offers, or flags. The work is planned as data first
-  ([[file:../installer/links.py::89][links.py:89]]), printed by a dry run and checked per system by
+  ([[file:../installer/links.py::90][links.py:90]]), printed by a dry run and checked per system by
   the tests. Every step that installs is planned the same way, when it
   runs, so it sees what the steps before it did.
   It runs on a fresh Mac's Python 3.9 just long enough to install
   Homebrew's and start again under it ([[file:../bootstrap.py::52][bootstrap.py:52]]).
 - =installer/links.py= only links: a link replaces a symlink but stops on a
-  real file or directory ([[file:../installer/links.py::231][links.py:231]]), so a re-run never destroys
+  real file or directory ([[file:../installer/links.py::232][links.py:232]]), so a re-run never destroys
   anything. It is planned again when it runs, so its second pass, after
   the packages, sees the tools the base set installed (=xdg-mime=, GnuPG).
-  It ends by building the theme ([[file:../installer/links.py::211][links.py:211]]),
+  It ends by building the theme ([[file:../installer/links.py::212][links.py:212]]),
   because every generated colour file is gitignored: a fresh clone has none.
 - =installer/base.py= plans the base set per system, leaving out what is
   already there, so a dry run shows only what would still run; it also
@@ -148,7 +148,7 @@ one file per topic from =doom/lisp/= with =my/load!=.
 - =notes.el= is the second brain: org-roam notes under =~/org/roam=, a daily
   note per day, capture templates and one agenda over the notes' TODOs. The
   notes stay on their machine; only the code is shared. =org-backup.sh=,
-  run hourly by a systemd timer ([[file:../installer/links.py::123][links.py:123]] links it), commits
+  run hourly by a systemd timer ([[file:../installer/links.py::124][links.py:124]] links it), commits
   =~/org= and pushes it to its own remote. *Invariant*: it only ever
   touches =~/org='s own repository, never one around it, pushes nothing
   unencrypted from =~/org/secrets=, and a failure
@@ -346,7 +346,7 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
   ([[file:../agents/agent-helper::97][agent-helper:97]]); its report lands in =done/=
   atomically, for Emacs to deliver ([[file:../agents/agent-helper::169][agent-helper:169]]).
 - =codex/= sets Codex up like Claude Code, merged into
-  =~/.codex/config.toml= ([[file:../installer/links.py::222][links.py:222]]). Its sandbox denies the same
+  =~/.codex/config.toml= ([[file:../installer/links.py::223][links.py:223]]). Its sandbox denies the same
   credential paths Claude's Read rules do, and a test keeps every agent's list
   the same, but for gh's login, which its git needs
   ([[file:../installer/tests/test_protected_paths.py::1][test_protected_paths.py]]); paths only, because a pattern makes Codex scan the workspace at
@@ -356,9 +356,13 @@ One set of rules for every agent: =AGENTS.md=, linked for Claude (through
   =.env=) are left to the secrets hook, which also reads Codex's patches
   ([[file:../agents/codex/hooks.json::9][hooks.json:9]]). *Pitfall*: Codex runs a hook only once you trust it,
   and asks again whenever it changes.
-- Codex's sandbox has the network on, for gh, git and Godot (its window's
-  Wayland socket and its co-op tests' localhost go through the same switch),
-  and Godot's folders are writable. Since a hook can't ask, an approval rule
+- Codex's sandbox lets its commands reach GitHub and Claude's sites, through a
+  proxy, and Codex asks about the others. It only asks when the list is in
+  =/etc/codex/requirements.toml= (=codex/requirements.toml=), so =--base= copies
+  it there. Without the file nothing gets through. Unix sockets stay open, for
+  gh's keyring and Godot's window, and Godot's folders are writable. *Pitfall*:
+  each command has its own localhost, so a server and its client start in the
+  same one. Since a hook can't ask, an approval rule
   stops pushes and changes on GitHub instead (=codex/rules/push.rules=). It
   matches a command's first words only, so the push-guard hook refuses the
   other forms, such as =git -C dir push=, and a test keeps the two in step. *Pitfall*: SSH
@@ -417,7 +421,7 @@ pi's own setup, on a cloud model or the local one.
   ([[file:../agents/pi/local.sh::59][local.sh:59]]): it waits for the server and picks the preset.
 - =settings.json= holds what every machine shares, today the compaction
   for the local models' small windows. =bootstrap.py= merges it into
-  each machine's own settings rather than linking it ([[file:../installer/links.py::175][links.py:175]]), since
+  each machine's own settings rather than linking it ([[file:../installer/links.py::176][links.py:176]]), since
   that file also holds the machine's default model and pi's markers.
   *Why the numbers*: pi caps an answer at the context left after a fixed
   4096-token margin, and by default compacts only within 16k tokens of the

@@ -193,12 +193,16 @@ says which one it waits in: it shows when you go there.
 | `HANDOFF.md`, in a project | the agents' notes on the task in progress, for the next agent; git ignores it |
 | `agents/claude-settings.json` | Claude Code's settings; it writes there too: check `git diff` |
 | `agents/codex/config.toml` | Codex's, merged into `~/.codex/config.toml`: `./bootstrap.py --links` |
+| `agents/codex/requirements.toml` | the sites Codex's commands reach without asking; after a change: `sudo install -m 644 agents/codex/requirements.toml /etc/codex/` |
 | `agents/codex/rules/push.rules` | Codex asks before `git push` and a `gh` command that changes something; its hook refuses them in any other form |
 | `agents/subagents/` | `implementer`, on Sonnet, for small specified tasks |
 | `agents/statusline.sh` | Claude's status line: context used, plan usage |
 
 - Codex runs inline, like Claude Code: its conversation stays in the
   terminal's scrollback, to select and copy.
+- Codex's commands reach GitHub and the package registries; for any other site
+  it asks: once, for the session, or always. A Codex helper can't ask, so it is
+  refused.
 - Every `git push` asks first, and so does every `gh` command that changes
   something on GitHub (a PR, an issue, a comment, a gist, `gh api -X POST`) or
   shows its token. In Claude and pi, so does a `git` command that runs another
